@@ -249,9 +249,7 @@ public class MediaEngineManager implements PreferenceStore.Listener {
 			}
 		} else if (prefs.contains(MediaLibPrefs.VLC_ENABLED)) {
 			if (lib.getPrefs().getVlcEnabledPref()) {
-				vlcPlayer = null;
-				FutureSupplier<Void> i = installPlayer(MODULE_VLC, R.string.engine_vlc_name);
-				i.main().onSuccess(v -> setVlcPlayer(false)).onFailure(this::installVlcFailed);
+				setVlcPlayer(true);
 			} else {
 				vlcPlayer = null;
 				Log.i("Uninstalling module ", MODULE_VLC);
