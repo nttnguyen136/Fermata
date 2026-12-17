@@ -1,0 +1,47 @@
+opt_out_usage
+require "fileutils"
+
+platform :android do
+  desc "Build Sumicar locally or publish a new version to Google Play"
+  lane :release do |options|
+    track = options[:track]
+    UI.user_error!("Unknown release track") unless %w[build internal production].include?(track)
+    publish = track != "build"
+    package = "com.nttng.dev.sumicar"
+    root = File.expand_path("..", __dir__)
+    catalog = File.join(root, "gradle/libs.versions.toml")
+    versions = File.read(catalog)
+    code = Integer(versions.match(/^appVersionCode = "([0-9]+)"/)[1])
+    name = versions.match(/^appVersionName = "([^"]+)"/)[1]
+    if publish
+      key = ENV.fetch("SUPPLY_JSON_KEY")
+      remote = google_play_track_version_codes(package_name: package, json_key: key, track: track)
+      code = ([code] + remote.map(&:to_i)).max + 1
+    end
+
+    output = File.join(root, "fermata/build/outputs")
+    source = File.join(output, "bundle/mobileRelease/fermata-#{name}-mobile-release.aab")
+    dest = File.join(output, "play/sumicar-#{name}-#{code}.aab")
+    Dir.chdir(root) do
+      sh("./gradlew", "-I", "fastlane/sign.gradle", "-PAPP_ID=#{package}",
+         "-PreleaseVersionCode=#{code}", ":fermata:bundleMobileRelease")
+      verification = sh("jarsigner", "-J-Duser.language=en", "-verify", source)
+      UI.user_error!("Unsigned bundle") unless verification.include?("jar verified.")
+      FileUtils.mkdir_p(File.dirname(dest))
+      FileUtils.cp(source, dest)
+    end
+    UI.success("AAB: #{dest}")
+
+    if publish
+      # Reserve this code even if the connection drops after Play accepts the upload.
+      UI.user_error!("Version catalog changed during build") unless File.read(catalog) == versions
+      File.write(catalog, versions.sub(/^appVersionCode = "[0-9]+"/, %(appVersionCode = "#{code}")))
+      upload_to_play_store(
+        package_name: package, json_key: key, aab: dest, track: track,
+        release_status: "completed", skip_upload_apk: true,
+        skip_upload_metadata: true, skip_upload_images: true,
+        skip_upload_screenshots: true, skip_upload_changelogs: true
+      )
+    end
+  end
+end

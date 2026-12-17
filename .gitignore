@@ -16,3 +16,12 @@ res/*.jks
 # Custom builds
 fermata/src/custom/
 build-custom.gradle
+
+# Local release tools and credentials
+.bundle/
+vendor/bundle/
+fastlane/report.xml
+fastlane/README.md
+fastlane/.env*
+*service-account*.json
+*.p12

@@ -1,3 +1,9 @@
+# Sumicar
+
+[Hướng dẫn build, ký và phát hành Sumicar lên Google Play](RELEASE.md) · `com.nttng.dev.sumicar`
+
+Phần dưới là tài liệu của dự án gốc Fermata. Các liên kết tải APK bên dưới trỏ đến bản gốc.
+
 ## !!!Be aware of scam!!! The sites like https :// fermata-auto . com  are 100% scam. This app is free and opensource!
 
 
