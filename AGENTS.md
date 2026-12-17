@@ -1,0 +1,17 @@
+## Agent skills
+
+### Issue tracker
+
+Track issues in GitHub Issues for `nttnguyen136/Fermata`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Map triage roles to the five default labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Use one glossary at the repo root and ADRs in `docs/adr/`. See `docs/agents/domain.md`.
+
+### Android release
+
+For signing, testing, or publishing Sumicar's `mobileRelease`, follow `RELEASE.md`.
