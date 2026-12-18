@@ -38,7 +38,6 @@ import me.aap.utils.ui.fragment.ActivityFragment;
 public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceStore {
 	@NonNull
 	private static final AddonInfo info = FermataAddon.findAddonInfo(WebBrowserAddon.class.getName());
-	private static final Pref<Supplier<String>> LAST_URL = Pref.s("LAST_URL", "http://google.com");
 	public static final int DARK_MODE_DISABLED = 0;
 	public static final int DARK_MODE_ENABLED = 1;
 	public static final int DARK_MODE_AUTO = 2;
@@ -55,10 +54,16 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 	private static final Pref<BooleanSupplier> WEB_OPEN_ON_START = Pref.b("WEB_OPEN_ON_START", false);
 	private static final Pref<Supplier<String[]>> BOOKMARKS = Pref.sa("BOOKMARKS");
 	private final SharedPreferences prefs;
+	private final Pref<Supplier<String>> lastUrl;
 	private boolean ignorePrefChange;
 
 	public WebBrowserAddon() {
-		prefs = App.get().getSharedPreferences("web", Context.MODE_PRIVATE);
+		this("web", "http://google.com");
+	}
+
+	protected WebBrowserAddon(String preferencesName, String homeUrl) {
+		prefs = App.get().getSharedPreferences(preferencesName, Context.MODE_PRIVATE);
+		lastUrl = Pref.s("LAST_URL", homeUrl);
 	}
 
 	@IdRes
@@ -96,12 +101,14 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 		});
 
 		if (getClass() == WebBrowserAddon.class) {
-			set.addBooleanPref(o -> {
-				o.store = getPreferenceStore();
-				o.pref = WEB_OPEN_ON_START;
-				o.title = R.string.open_on_start;
-				o.visibility = visibility;
-			});
+			if (!getInfo().isBuiltInOnPhone(ctx)) {
+				set.addBooleanPref(o -> {
+					o.store = getPreferenceStore();
+					o.pref = WEB_OPEN_ON_START;
+					o.title = R.string.open_on_start;
+					o.visibility = visibility;
+				});
+			}
 			set.addStringPref(o -> {
 				o.store = getPreferenceStore();
 				o.pref = getUserAgentPref();
@@ -258,10 +265,10 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 	}
 
 	String getLastUrl() {
-		return getPreferenceStore().getStringPref(LAST_URL);
+		return getPreferenceStore().getStringPref(lastUrl);
 	}
 
 	void setLastUrl(String url) {
-		getPreferenceStore().applyStringPref(LAST_URL, url);
+		getPreferenceStore().applyStringPref(lastUrl, url);
 	}
 }

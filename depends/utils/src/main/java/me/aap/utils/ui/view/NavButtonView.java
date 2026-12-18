@@ -35,6 +35,7 @@ import me.aap.utils.ui.UiUtils;
 public class NavButtonView extends LinearLayoutCompat {
 	private final NavBarView navBar;
 	private final int pad;
+	private boolean labelAlwaysVisible;
 
 	public NavButtonView(NavBarView navBar) {
 		super(navBar.getContext());
@@ -80,7 +81,13 @@ public class NavButtonView extends LinearLayoutCompat {
 			i.setPadding(0, pad, 0, pad);
 		}
 		TextView t = getText();
-		if (t != null) t.setVisibility(selected ? VISIBLE : GONE);
+		if (t != null) t.setVisibility((selected || labelAlwaysVisible) ? VISIBLE : GONE);
+	}
+
+	public void setLabelAlwaysVisible(boolean alwaysVisible) {
+		labelAlwaysVisible = alwaysVisible;
+		TextView t = getText();
+		if (t != null) t.setVisibility((isSelected() || alwaysVisible) ? VISIBLE : GONE);
 	}
 
 	public void setIcon(Drawable icon) {

@@ -1015,16 +1015,20 @@ public class SettingsFragment extends MainActivityFragment
 		void configure(PreferenceSet set) {
 			this.set = set;
 
-			set.addBooleanPref(o -> {
-				o.title = R.string.enable;
-				o.pref = info.enabledPref;
-				o.store = store;
-			});
+			boolean builtIn = info.isBuiltInOnPhone(FermataApplication.get());
+			if (!builtIn) {
+				set.addBooleanPref(o -> {
+					o.title = R.string.enable;
+					o.pref = info.enabledPref;
+					o.store = store;
+				});
+			}
 
 			FermataAddon a = amgr.getAddon(info.className);
 
 			if (a != null) {
-				ChangeableCondition cond = PrefCondition.create(store, info.enabledPref);
+				ChangeableCondition cond = new PrefCondition<>(store, info.enabledPref,
+						pref -> builtIn || store.getBooleanPref(pref));
 				a.contributeSettings(getContext(), store, set, cond);
 			}
 		}

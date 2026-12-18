@@ -19,6 +19,14 @@ ext {
                     icon : 'web',
                     class: 'me.aap.fermata.addon.web.WebBrowserAddon',
                     order: 3
+            ],
+            [
+                    name       : 'fpt_play',
+                    icon       : 'tv',
+                    class      : 'me.aap.fermata.addon.web.FptPlayAddon',
+                    order      : 4,
+                    hasSettings: false,
+                    enabled    : false
             ]
     ]
 }

@@ -15,6 +15,7 @@ import static me.aap.utils.ui.view.NavBarView.POSITION_RIGHT;
 
 import android.content.Context;
 import android.content.DialogInterface;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 
 import androidx.annotation.IdRes;
@@ -78,6 +79,17 @@ public class NavBarMediator extends PrefNavBarMediator
 		AddonManager amgr = getAddonManager();
 		Context ctx = nb.getContext();
 
+		if (MainActivityDelegate.get(ctx).usesPhoneNavigation()) {
+			if (amgr.hasAddon(R.id.youtube_fragment))
+				items.add(create(ctx, R.id.youtube_fragment, R.drawable.youtube, R.string.addon_name_youtube, true));
+			if (amgr.hasAddon(R.id.web_browser_fragment))
+				items.add(create(ctx, R.id.web_browser_fragment, R.drawable.web, R.string.addon_name_web_browser, true));
+			if (amgr.hasAddon(R.id.fpt_play_fragment))
+				items.add(create(ctx, R.id.fpt_play_fragment, R.drawable.tv, R.string.addon_name_fpt_play, true));
+			items.add(create(ctx, R.id.menu, R.drawable.more, R.string.nav_more, true));
+			return items;
+		}
+
 		for (String name : names) {
 			switch (name) {
 				case "folders":
@@ -114,7 +126,16 @@ public class NavBarMediator extends PrefNavBarMediator
 
 	@Override
 	protected boolean canSwap(NavBarView nb) {
-		return true;
+		return !MainActivityDelegate.get(nb.getContext()).usesPhoneNavigation();
+	}
+
+	@Override
+	public void initButton(NavButtonView button, Drawable icon, CharSequence text) {
+		super.initButton(button, icon, text);
+		if (MainActivityDelegate.get(button.getContext()).usesPhoneNavigation()) {
+			button.setLabelAlwaysVisible(true);
+			button.setContentDescription(text);
+		}
 	}
 
 	@Override
@@ -234,6 +255,24 @@ public class NavBarMediator extends PrefNavBarMediator
 		OverlayMenu menu = a.findViewById(R.id.nav_menu_view);
 		menu.show(b -> {
 			b.setSelectionHandler(this);
+
+			if (a.usesPhoneNavigation()) {
+				b.addItem(R.id.folders_fragment, me.aap.utils.R.drawable.folder, R.string.folders)
+						.setHandler(i -> a.showFragment(i.getItemId()) != null);
+				b.addItem(R.id.favorites_fragment, R.drawable.favorite_filled, R.string.favorites)
+						.setHandler(i -> a.showFragment(i.getItemId()) != null);
+				b.addItem(R.id.playlists_fragment, R.drawable.playlist, R.string.playlists)
+						.setHandler(i -> a.showFragment(i.getItemId()) != null);
+				for (FermataAddon addon : getAddonManager().getAddons()) {
+					if (!(addon instanceof FermataFragmentAddon f)) continue;
+					int id = f.getFragmentId();
+					if ((id == R.id.youtube_fragment) || (id == R.id.web_browser_fragment) ||
+							(id == R.id.fpt_play_fragment)) continue;
+					AddonInfo info = addon.getInfo();
+					b.addItem(id, info.icon, info.addonName)
+							.setHandler(i -> a.showFragment(i.getItemId()) != null);
+				}
+			}
 
 			if (a.hasCurrent())
 				b.addItem(R.id.nav_got_to_current, R.drawable.go_to_current, R.string.got_to_current);

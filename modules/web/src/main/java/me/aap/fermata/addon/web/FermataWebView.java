@@ -234,7 +234,8 @@ public class FermataWebView extends WebView
 
 			ToolBarView.Mediator m = f.getToolBarMediator();
 
-			if (m instanceof WebToolBarMediator wm) {
+			if ((m instanceof WebToolBarMediator wm) &&
+					(f instanceof WebBrowserFragment browser) && (browser.getWebView() == this)) {
 				ToolBarView tb = a.getToolBar();
 				wm.setAddress(tb, uri);
 				wm.setButtonsVisibility(tb, canGoBack(), canGoForward());

@@ -6,6 +6,7 @@ import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.provider.Settings.System.SCREEN_BRIGHTNESS;
 import static android.util.Base64.URL_SAFE;
+import static android.view.KeyEvent.KEYCODE_BACK;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
@@ -90,6 +91,7 @@ import me.aap.fermata.FermataApplication;
 import me.aap.fermata.R;
 import me.aap.fermata.action.Action;
 import me.aap.fermata.action.Key;
+import me.aap.fermata.addon.AddonInfo;
 import me.aap.fermata.addon.AddonManager;
 import me.aap.fermata.addon.FermataActivityAddon;
 import me.aap.fermata.addon.FermataAddon;
@@ -166,6 +168,7 @@ public class MainActivityDelegate extends ActivityDelegate
 	private ContentLoadingProgressBar progressBar;
 	private FutureSupplier<?> contentLoading;
 	private boolean barsHidden;
+	private boolean mediaPermissionsRequested;
 	private boolean videoMode;
 	private int brightness = 255;
 	private SpeechListener speechListener;
@@ -250,30 +253,23 @@ public class MainActivityDelegate extends ActivityDelegate
 				((FermataActivityAddon) addon).onActivityCreate(this);
 		}
 
-		String[] perms = getRequiredPermissions();
-		a.checkPermissions(perms).onCompletion((result, fail) -> {
-			if (fail != null) {
-				if (!isCarActivityNotMirror()) Log.e(fail);
-			} else {
-				Log.d("Requested permissions: ", Arrays.toString(perms),
-						". Result: " + Arrays.toString(result));
-			}
+		if (usesPhoneNavigation()) openInitialFragment(intent, navId, fragmentId);
+		else requestMediaPermissions().onCompletion((result, fail) ->
+				openInitialFragment(intent, navId, fragmentId));
+	}
 
-			if (fragmentId != ID_NULL) {
-				setActiveNavItemId(navId);
-				showFragment(fragmentId);
-				return;
-			}
-
-			if ((intent != null) && !Intent.ACTION_MAIN.equals(intent.getAction())) {
-				handleIntent(intent).onCompletion((r, err) -> {
-					if (err != null) Log.e(err, "Failed to handle intent ", intent);
-					if ((r == null) || !r) defaultIntent();
-				});
-			} else {
-				defaultIntent();
-			}
-		});
+	private void openInitialFragment(@Nullable Intent intent, int navId, int fragmentId) {
+		if (fragmentId != ID_NULL) {
+			setActiveNavItemId(navId);
+			showFragment(fragmentId);
+		} else if ((intent != null) && !Intent.ACTION_MAIN.equals(intent.getAction())) {
+			handleIntent(intent).onCompletion((handled, err) -> {
+				if (err != null) Log.e(err, "Failed to handle intent ", intent);
+				if (!Boolean.TRUE.equals(handled)) defaultIntent();
+			});
+		} else {
+			defaultIntent();
+		}
 	}
 
 	@Override
@@ -316,6 +312,11 @@ public class MainActivityDelegate extends ActivityDelegate
 			} else if (Intent.ACTION_VIEW.equals(intent.getAction())) {
 				PlayableItem i = new IntentPlayable(this, u);
 				getMediaServiceBinder().stop();
+				if (usesPhoneNavigation()) {
+					if (!(getActiveFragment() instanceof MediaLibFragment)) showFragment(R.id.folders_fragment);
+					getMediaServiceBinder().playItem(i);
+					return completed(true);
+				}
 				post(() -> {
 					if (!(getActiveFragment() instanceof MediaLibFragment))
 						goToCurrent().onSuccess(v -> getMediaServiceBinder().playItem(i));
@@ -330,6 +331,11 @@ public class MainActivityDelegate extends ActivityDelegate
 	private void defaultIntent() {
 		if (getActiveFragment() != null) {
 			checkUpdates();
+			return;
+		}
+
+		if (usesPhoneNavigation() && AddonManager.get().hasAddon(R.id.youtube_fragment)) {
+			showFragment(R.id.youtube_fragment);
 			return;
 		}
 
@@ -449,6 +455,10 @@ public class MainActivityDelegate extends ActivityDelegate
 		return AUTO && getAppActivity().isCarActivity() || FermataApplication.get().isMirroringMode();
 	}
 
+	public boolean usesPhoneNavigation() {
+		return !isCarActivity() && AddonInfo.usesPhoneNavigation(getContext());
+	}
+
 	public boolean isCarActivityNotMirror() {
 		return isCarActivity();
 	}
@@ -547,7 +557,9 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	@Override
 	public float getToolBarSize() {
-		return getPrefs().getToolBarSizePref(this);
+		float scale = getPrefs().getToolBarSizePref(this);
+		return usesPhoneNavigation() && (getActiveFragmentId() == R.id.web_browser_fragment)
+				? Math.max(1.2F, scale) : scale;
 	}
 
 	public NavBarView getNavBar() {
@@ -556,7 +568,8 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	@Override
 	public float getNavBarSize() {
-		return getPrefs().getNavBarSizePref(this);
+		float scale = getPrefs().getNavBarSizePref(this);
+		return usesPhoneNavigation() ? Math.max(1.4F, scale) : scale;
 	}
 
 	public BodyLayout getBody() {
@@ -694,7 +707,11 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	public void backToNavFragment() {
 		int id = getActiveNavItemId();
-		showFragment((id == ID_NULL) ? R.id.folders_fragment : id);
+		if (id == ID_NULL) {
+			id = usesPhoneNavigation() && AddonManager.get().hasAddon(R.id.youtube_fragment)
+					? R.id.youtube_fragment : R.id.folders_fragment;
+		}
+		showFragment(id);
 	}
 
 	@Override
@@ -707,7 +724,10 @@ public class MainActivityDelegate extends ActivityDelegate
 	public ActivityFragment showFragment(int id, Object input) {
 		BodyLayout b = getBody();
 		if (b.isVideoMode()) b.setMode(BodyLayout.Mode.BOTH);
-		return super.showFragment(id, input);
+		ActivityFragment fragment = super.showFragment(id, input);
+		if ((fragment instanceof MediaLibFragment) && usesPhoneNavigation() && !mediaPermissionsRequested)
+			requestMediaPermissions();
+		return fragment;
 	}
 
 	protected ActivityFragment createFragment(int id) {
@@ -1022,6 +1042,19 @@ public class MainActivityDelegate extends ActivityDelegate
 		};
 	}
 
+	private FutureSupplier<int[]> requestMediaPermissions() {
+		mediaPermissionsRequested = true;
+		String[] perms = getRequiredPermissions();
+		return getAppActivity().checkPermissions(perms).onCompletion((result, fail) -> {
+			if (fail != null) {
+				if (!isCarActivityNotMirror()) Log.e(fail);
+			} else {
+				Log.d("Requested permissions: ", Arrays.toString(perms),
+						". Result: " + Arrays.toString(result));
+			}
+		});
+	}
+
 	private static String[] getRequiredPermissions() {
 		List<String> perms = new ArrayList<>();
 		perms.add(permission.READ_EXTERNAL_STORAGE);
@@ -1051,9 +1084,9 @@ public class MainActivityDelegate extends ActivityDelegate
 		} else if (MainActivityPrefs.hasTextIconSizePref(this, prefs)) {
 			if (floatingButton != null) floatingButton.setScale(getPrefs().getTextIconSizePref(this));
 		} else if (MainActivityPrefs.hasNavBarSizePref(this, prefs)) {
-			if (navBar != null) navBar.setSize(getPrefs().getNavBarSizePref(this));
+			if (navBar != null) navBar.setSize(getNavBarSize());
 		} else if (MainActivityPrefs.hasToolBarSizePref(this, prefs)) {
-			if (toolBar != null) toolBar.setSize(getPrefs().getToolBarSizePref(this));
+			if (toolBar != null) toolBar.setSize(getToolBarSize());
 		} else if (MainActivityPrefs.hasFullscreenPref(this, prefs)) {
 			setSystemUiVisibility();
 		} else if (prefs.contains(CHANGE_BRIGHTNESS)) {
@@ -1088,17 +1121,23 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	@Override
 	public boolean onKeyDown(int code, KeyEvent event, IntObjectFunction<KeyEvent, Boolean> next) {
-		return handleKeyEvent(this, event, next);
+		return dispatchKey(code, event, next);
 	}
 
 	@Override
 	public boolean onKeyUp(int code, KeyEvent event, IntObjectFunction<KeyEvent, Boolean> next) {
-		return handleKeyEvent(this, event, next);
+		return dispatchKey(code, event, next);
 	}
 
 	@Override
 	public boolean onKeyLongPress(int code, KeyEvent event,
 																IntObjectFunction<KeyEvent, Boolean> next) {
+		return dispatchKey(code, event, next);
+	}
+
+	private boolean dispatchKey(int code, KeyEvent event, IntObjectFunction<KeyEvent, Boolean> next) {
+		// Let Android's Back dispatcher handle the key once on phones.
+		if ((code == KEYCODE_BACK) && usesPhoneNavigation()) return next.apply(code, event);
 		return handleKeyEvent(this, event, next);
 	}
 

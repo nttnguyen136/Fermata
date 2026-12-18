@@ -2,9 +2,14 @@ package me.aap.fermata.addon;
 
 import static java.util.Arrays.asList;
 
+import android.content.Context;
+import android.content.pm.PackageManager;
+
 import androidx.annotation.DrawableRes;
 import androidx.annotation.StringRes;
 
+import me.aap.fermata.BuildConfig;
+import me.aap.fermata.R;
 import me.aap.utils.collection.CollectionUtils;
 import me.aap.utils.function.BooleanSupplier;
 import me.aap.utils.pref.PreferenceStore;
@@ -38,6 +43,17 @@ public class AddonInfo implements Comparable<AddonInfo> {
 				.toArray(new String[0]);
 		enabledPref = PreferenceStore.Pref.b(className + "_enabled",
 				(enabled == null) ? this::isInstalled : () -> enabled);
+	}
+
+	public static boolean usesPhoneNavigation(Context context) {
+		return !BuildConfig.AUTO &&
+				!context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+	}
+
+	public boolean isBuiltInOnPhone(Context context) {
+		return ((addonName == R.string.addon_name_youtube) ||
+				(addonName == R.string.addon_name_web_browser) ||
+				(addonName == R.string.addon_name_fpt_play)) && usesPhoneNavigation(context);
 	}
 
 	public boolean isInstalled() {

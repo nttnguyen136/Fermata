@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Patterns;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -74,8 +75,20 @@ public class WebBrowserFragment extends MainActivityFragment
 		FermataWebClient webClient = new FermataWebClient();
 		FermataChromeClient chromeClient = new FermataChromeClient(webView, fullScreenView);
 		webView.init(addon, webClient, chromeClient);
-		webView.loadUrl(addon.getLastUrl());
+		Bundle history = savedInstanceState == null ? null : savedInstanceState.getBundle("webHistory");
+		if ((history == null) || (webView.restoreState(history) == null)) webView.loadUrl(addon.getLastUrl());
 		MainActivityDelegate.getActivityDelegate(ctx).onSuccess(this::registerListeners);
+	}
+
+	@Override
+	public void onSaveInstanceState(@NonNull Bundle state) {
+		super.onSaveInstanceState(state);
+		FermataWebView web = getWebView();
+		if (!(this instanceof YoutubeFragment) && (web != null) &&
+				getActivityDelegate().usesPhoneNavigation()) {
+			Bundle history = new Bundle();
+			if (web.saveState(history) != null) state.putBundle("webHistory", history);
+		}
 	}
 
 	@Override
@@ -149,6 +162,22 @@ public class WebBrowserFragment extends MainActivityFragment
 		loadUrl(input.toString());
 	}
 
+	void openAddress(String text) {
+		String input = text.trim();
+		if (input.isEmpty()) return;
+
+		Uri address = Uri.parse(input);
+		String scheme = address.getScheme();
+		if (("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) &&
+				(address.getHost() != null)) {
+			loadUrl(address.normalizeScheme().toString());
+		} else if (Patterns.WEB_URL.matcher(input).matches() && !input.contains("://")) {
+			loadUrl("https://" + input);
+		} else {
+			loadUrl(getSearchUrl() + Uri.encode(input));
+		}
+	}
+
 	public void loadUrl(String url) {
 		if (Uri.parse(url).getScheme() == null) {
 			url = getSearchUrl() + url;
@@ -168,7 +197,7 @@ public class WebBrowserFragment extends MainActivityFragment
 				v.loadUrl(url);
 			}
 		} else {
-			WebBrowserAddon addon = AddonManager.get().getAddon(WebBrowserAddon.class);
+			WebBrowserAddon addon = getAddon();
 			if (addon != null) addon.setLastUrl(url);
 		}
 	}
@@ -202,6 +231,19 @@ public class WebBrowserFragment extends MainActivityFragment
 			return true;
 		}
 
+		MainActivityDelegate activity = getActivityDelegate();
+		if (activity.usesPhoneNavigation()) {
+			int id = getFragmentId();
+			if (((id == me.aap.fermata.R.id.web_browser_fragment) ||
+					(id == me.aap.fermata.R.id.fpt_play_fragment)) &&
+					AddonManager.get().hasAddon(me.aap.fermata.R.id.youtube_fragment)) {
+				return activity.showFragment(me.aap.fermata.R.id.youtube_fragment) != null;
+			}
+			if (id == me.aap.fermata.R.id.youtube_fragment) {
+				if (!requireActivity().moveTaskToBack(false)) activity.finish();
+				return true;
+			}
+		}
 		return false;
 	}
 

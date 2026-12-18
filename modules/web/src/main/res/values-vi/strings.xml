@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Tìm kiếm hoặc nhập địa chỉ</string>
+    <string name="browser_back">Quay lại</string>
+    <string name="browser_next">Tiến tới</string>
+</resources>
