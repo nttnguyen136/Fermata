@@ -1,5 +1,5 @@
 gradle.settingsEvaluated {
     def dir = new File(System.getenv('SUMICAR_KEY_DIR'))
     def pass = new File(dir, 'password').text.trim()
-    gradle.ext.localProps.putAll([storeFile: new File(dir, 'upload.p12').absolutePath, storePassword: pass, keyAlias: 'upload', keyPassword: pass])
+    gradle.ext.localProps.putAll([storeFile: new File(dir, 'upload.p12').absolutePath, storePassword: pass, keyAlias: System.getenv('SUMICAR_UPLOAD_KEY_ALIAS') ?: 'upload', keyPassword: pass])
 }

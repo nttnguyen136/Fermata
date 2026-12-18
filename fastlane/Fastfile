@@ -1,47 +1,75 @@
 opt_out_usage
 require "fileutils"
+require_relative "sumicar_release"
 
 platform :android do
-  desc "Build Sumicar locally or publish a new version to Google Play"
+  desc "Build, prepare, verify, or publish a Sumicar release"
   lane :release do |options|
-    track = options[:track]
-    UI.user_error!("Unknown release track") unless %w[build internal production].include?(track)
-    publish = track != "build"
-    package = "com.nttng.dev.sumicar"
+    action = options[:action]
     root = File.expand_path("..", __dir__)
-    catalog = File.join(root, "gradle/libs.versions.toml")
-    versions = File.read(catalog)
-    code = Integer(versions.match(/^appVersionCode = "([0-9]+)"/)[1])
-    name = versions.match(/^appVersionName = "([^"]+)"/)[1]
-    if publish
-      key = ENV.fetch("SUPPLY_JSON_KEY")
-      remote = google_play_track_version_codes(package_name: package, json_key: key, track: track)
-      code = ([code] + remote.map(&:to_i)).max + 1
-    end
-
-    output = File.join(root, "fermata/build/outputs")
-    source = File.join(output, "bundle/mobileRelease/fermata-#{name}-mobile-release.aab")
-    dest = File.join(output, "play/sumicar-#{name}-#{code}.aab")
     Dir.chdir(root) do
-      sh("./gradlew", "-I", "fastlane/sign.gradle", "-PAPP_ID=#{package}",
-         "-PreleaseVersionCode=#{code}", ":fermata:bundleMobileRelease")
-      verification = sh("jarsigner", "-J-Duser.language=en", "-verify", source)
-      UI.user_error!("Unsigned bundle") unless verification.include?("jar verified.")
-      FileUtils.mkdir_p(File.dirname(dest))
-      FileUtils.cp(source, dest)
-    end
-    UI.success("AAB: #{dest}")
+      catalog = "gradle/libs.versions.toml"
+      versions = File.read(catalog)
+      code = Integer(versions.match(/^appVersionCode = "([0-9]+)"/)[1])
+      name = versions.match(/^appVersionName = "([^"]+)"/)[1]
+      output = File.join(root, "fermata/build/outputs")
+      if %w[build prepare].include?(action)
+        SumicarRelease.check_signing_key
+        if action == "prepare"
+          sh("git", "push", "--dry-run", "origin", "HEAD:master")
+          SumicarRelease.with_play_state do |tracks, bundles, apks|
+            code = [code, SumicarRelease.highest_version(tracks, bundles, apks)].max + 1
+          end
+        end
 
-    if publish
-      # Reserve this code even if the connection drops after Play accepts the upload.
-      UI.user_error!("Version catalog changed during build") unless File.read(catalog) == versions
-      File.write(catalog, versions.sub(/^appVersionCode = "[0-9]+"/, %(appVersionCode = "#{code}")))
-      upload_to_play_store(
-        package_name: package, json_key: key, aab: dest, track: track,
-        release_status: "completed", skip_upload_apk: true,
-        skip_upload_metadata: true, skip_upload_images: true,
-        skip_upload_screenshots: true, skip_upload_changelogs: true
-      )
+        source = File.join(output, "bundle/mobileRelease/fermata-#{name}-mobile-release.aab")
+        dest = File.join(output, "play/sumicar-#{name}-#{code}.aab")
+        sh("./gradlew", "-I", "fastlane/sign.gradle", "-PAPP_ID=#{SumicarRelease::PACKAGE}",
+           "-PreleaseVersionCode=#{code}", ":fermata:bundleMobileRelease")
+        SumicarRelease.check_bundle(source, code)
+        FileUtils.mkdir_p(File.dirname(dest))
+        FileUtils.cp(source, dest)
+        if action == "prepare"
+          UI.user_error!("Version catalog changed during build") unless File.read(catalog) == versions
+          File.write("#{dest}.sha256", Digest::SHA256.file(dest).hexdigest + "\n")
+          File.write(catalog, versions.sub(/^appVersionCode = "[0-9]+"/, %(appVersionCode = "#{code}")))
+        end
+        UI.success("AAB: #{dest}")
+      elsif action == "verify"
+        SumicarRelease.check_bundle(options.fetch(:aab), code)
+      elsif %w[internal production].include?(action)
+        aab = options.fetch(:aab)
+        SumicarRelease.check_bundle(aab, code)
+        sha256 = Digest::SHA256.file(aab).hexdigest
+        receipt = "#{aab}.sha256"
+        UI.user_error!("AAB SHA-256 differs from the prepare receipt") unless
+          File.file?(receipt) && File.read(receipt).strip == sha256
+
+        already_published = SumicarRelease.with_play_state do |tracks, bundles, apks|
+          if SumicarRelease.published?(tracks, bundles, action, code, sha256)
+            true
+          else
+            highest = SumicarRelease.highest_version(tracks, bundles, apks)
+            UI.user_error!("Play already has versionCode #{highest}. Prepare a version newer than #{code}.") if highest >= code
+            false
+          end
+        end
+        unless already_published
+          upload_to_play_store(
+            package_name: SumicarRelease::PACKAGE, json_key: ENV.fetch("SUPPLY_JSON_KEY"),
+            aab: aab, track: action, release_status: "completed", skip_upload_apk: true,
+            skip_upload_metadata: true, skip_upload_images: true,
+            skip_upload_screenshots: true, skip_upload_changelogs: true
+          )
+        end
+        SumicarRelease.with_play_state do |tracks, bundles, _|
+          UI.user_error!("Play did not return completed version #{code} with the expected SHA-256") unless
+            SumicarRelease.published?(tracks, bundles, action, code, sha256)
+        end
+        UI.success("Google Play #{action} confirmed version #{code} and SHA-256 #{sha256}")
+      else
+        UI.user_error!("Unknown release action")
+      end
     end
   end
 end

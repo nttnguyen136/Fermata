@@ -117,3 +117,10 @@ dependencies {
     implementation libs.javaxInject
     autoImplementation libs.androidxCarApp
 }
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        // App aliases reference resources owned by the app, outside the test APK.
+        variant.androidTest?.resValues?.set([:])
+    }
+}

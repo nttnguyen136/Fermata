@@ -1,0 +1,105 @@
+package me.aap.fermata.ui;
+
+import static android.view.KeyEvent.KEYCODE_BACK;
+import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.fail;
+
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebView;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
+
+import me.aap.fermata.R;
+import me.aap.fermata.ui.activity.MainActivity;
+
+@RunWith(AndroidJUnit4.class)
+public class PhoneNavigationTest {
+	private static final String FIRST_PAGE = "https://sumicar.test/first";
+	private static final String SECOND_PAGE = "https://sumicar.test/second";
+
+	@Test
+	public void mainTabsAndBackNavigation() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
+			scenario.onActivity(a -> {
+				assertNotNull(a.findViewById(R.id.web_browser_fragment));
+				assertNotNull(a.findViewById(R.id.fpt_play_fragment));
+				assertNotNull(a.findViewById(R.id.menu));
+				a.findViewById(R.id.fpt_play_fragment).performClick();
+			});
+			await(scenario, a -> selected(a, R.id.fpt_play_fragment), "selects FPT Play");
+			scenario.onActivity(a -> a.findViewById(R.id.web_browser_fragment).performClick());
+			await(scenario, a -> selected(a, R.id.web_browser_fragment) && visibleWebView(a) != null,
+					"switches to Browser");
+
+			scenario.onActivity(a -> loadPage(visibleWebView(a), FIRST_PAGE, "First page"));
+			await(scenario, a -> onPage(a, FIRST_PAGE), "loads first local page");
+			scenario.onActivity(a -> visibleWebView(a).clearHistory());
+			await(scenario, a -> onPage(a, FIRST_PAGE) && !visibleWebView(a).canGoBack(),
+					"first local page is the root");
+			scenario.onActivity(a -> loadPage(visibleWebView(a), SECOND_PAGE, "Second page"));
+			await(scenario, a -> onPage(a, SECOND_PAGE) && visibleWebView(a).canGoBack(),
+					"loads second local page and records history");
+
+			getInstrumentation().sendKeyDownUpSync(KEYCODE_BACK);
+			await(scenario, a -> selected(a, R.id.web_browser_fragment) && onPage(a, FIRST_PAGE),
+					"one Back stays in Browser and returns to the first page");
+			getInstrumentation().sendKeyDownUpSync(KEYCODE_BACK);
+			await(scenario, a -> selected(a, R.id.youtube_fragment) && a.hasWindowFocus(),
+					"one Back from Browser root returns to foreground YouTube");
+		}
+	}
+
+	private static void loadPage(WebView web, String url, String title) {
+		web.loadDataWithBaseURL(url, "<html><title>" + title + "</title><p>" + title + "</p></html>",
+				"text/html", "UTF-8", url);
+	}
+
+	private static boolean onPage(MainActivity activity, String url) {
+		WebView web = visibleWebView(activity);
+		return (web != null) && url.equals(web.getUrl()) && (web.getProgress() == 100);
+	}
+
+	private static boolean selected(MainActivity activity, int id) {
+		View tab = activity.findViewById(id);
+		return (tab != null) && tab.isSelected();
+	}
+
+	private static WebView visibleWebView(MainActivity activity) {
+		return findWebView(activity.findViewById(R.id.frame_layout));
+	}
+
+	private static WebView findWebView(View view) {
+		if ((view == null) || (view.getVisibility() != View.VISIBLE)) return null;
+		if (view instanceof WebView web) return web;
+		if (view instanceof ViewGroup group) {
+			for (int i = 0; i < group.getChildCount(); i++) {
+				WebView web = findWebView(group.getChildAt(i));
+				if (web != null) return web;
+			}
+		}
+		return null;
+	}
+
+	private static void await(ActivityScenario<MainActivity> scenario,
+														Predicate<MainActivity> condition, String expectation) {
+		long deadline = SystemClock.uptimeMillis() + 15_000;
+		AtomicBoolean satisfied = new AtomicBoolean();
+		do {
+			scenario.onActivity(activity -> satisfied.set(condition.test(activity)));
+			if (satisfied.get()) return;
+			SystemClock.sleep(100);
+		} while (SystemClock.uptimeMillis() < deadline);
+		fail("Expected Sumicar " + expectation);
+	}
+}
