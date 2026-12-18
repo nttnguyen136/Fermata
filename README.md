@@ -2,6 +2,10 @@
 
 [Hướng dẫn build, ký và phát hành Sumicar lên Google Play](RELEASE.md) · `com.nttng.dev.sumicar`
 
+[Android Auto: chọn bản build, kiểm tra bằng DHU và xử lý khi thiếu YouTube hoặc Browser](docs/android-auto.md)
+
+Để cập nhật Sumicar trên Google Play, dùng `mobileRelease`. Bản `autoRelease` có package riêng, không cài đè lên Sumicar.
+
 Phần dưới là tài liệu của dự án gốc Fermata. Các liên kết tải APK bên dưới trỏ đến bản gốc.
 
 ## !!!Be aware of scam!!! The sites like https :// fermata-auto . com  are 100% scam. This app is free and opensource!
@@ -52,8 +56,8 @@ find $PWD -name *.aab
 
 ### Build APK
 ```bash
-./gradlew bundleAutoRelease -PAPP_ID_SFX=.type.your.pkg.sfx.here
-find $PWD -name *.apk
+NO_GS=true ./gradlew :fermata:packageAutoReleaseUniversalApk -PABI=arm64-v8a
+find fermata/build/outputs/apk_from_bundle/autoRelease -name '*.apk'
 ```
 
 ### Building in docker

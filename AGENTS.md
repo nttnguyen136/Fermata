@@ -12,6 +12,10 @@ Map triage roles to the five default labels. See `docs/agents/triage-labels.md`.
 
 Use one glossary at the repo root and ADRs in `docs/adr/`. See `docs/agents/domain.md`.
 
+### Android Auto
+
+For missing car tabs, projection testing, or changes to shared mobile/auto behavior, see `docs/android-auto.md`.
+
 ### Android release
 
 For signing, testing, or publishing Sumicar's `mobileRelease`, follow `RELEASE.md`.

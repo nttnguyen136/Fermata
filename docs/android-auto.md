@@ -1,0 +1,54 @@
+# Android Auto trên Sumicar
+
+## Khi xe chỉ hiện Thư mục, Yêu thích, Danh sách phát và TV
+
+Trước tiên, xác định xe đang mở **danh mục media** hay **giao diện chiếu của ứng dụng**. Hai giao diện lấy danh sách mục từ hai nơi khác nhau.
+
+- **Media:** `FermataMediaService.onLoadChildren()` gọi `DefaultMediaLib.getChildren()`. Ở thư mục gốc, ngoài nội dung phát gần nhất nếu có, ứng dụng trả về Thư mục, Yêu thích, Danh sách phát và các `MediaLibAddon` đang bật, ví dụ TV. YouTube và Browser là giao diện WebView, không phải thư mục media. Chỉ thấy bốn mục này chưa đủ để kết luận thiếu module `web`.
+- **Projection:** `CarService` cung cấp `MainCarActivity`. `NavBarMediator.getItems()` chọn các mục theo bố cục và addon đang hoạt động. Kiểm tra cả menu phụ nếu màn hình hẹp. Khai báo dịch vụ trong APK không đảm bảo Android Auto trên thiết bị sẽ cho phép mở giao diện này.
+
+Nếu chỉ có danh mục media, ghi lại cách mở ứng dụng từ màn hình xe và kiểm tra Android Auto có khởi chạy `CarService` không. Nếu giao diện chiếu đã mở nhưng thiếu tab, kiểm tra `AddonManager`, cấu hình thanh điều hướng và module `web`. Nếu có tab nhưng trang trống, kiểm tra WebView và kết nối mạng riêng.
+
+## Chọn bản build
+
+| Mục tiêu | Biến thể | Package mặc định |
+| --- | --- | --- |
+| Cập nhật Sumicar qua Play, kể cả thay đổi Android Auto | `mobileRelease` | `com.nttng.dev.sumicar` |
+| Thử bản Auto độc lập | `autoRelease` | `com.nttng.dev.sumicar.auto` |
+
+Từ bản 273, hai flavor dùng chung `fermata/src/main/AndroidManifest.xml`, `fermata/src/main/res/xml/automotive_app_desc.xml` và mã trong `fermata/src/main/java/me/aap/fermata/auto/` cho Projection. Manifest `fermata/src/auto/AndroidManifest.xml` còn yêu cầu phần cứng Automotive và khai báo các dịch vụ riêng như Mirror. Không dùng bản Auto độc lập để kết luận bản Play hoạt động trên điện thoại.
+
+Khi sửa hành vi dùng chung, phân biệt:
+
+- `BuildConfig.AUTO` hiện là `true` cho cả hai flavor. Cờ này không cho biết ứng dụng đang hiển thị trên xe.
+- `BuildConfig.STANDALONE_AUTO` phân biệt bản Auto độc lập với bản mobile, ví dụ khi xử lý tự cập nhật ngoài Play.
+- `MainActivityDelegate.isCarActivity()` xác định ngữ cảnh giao diện xe khi chạy; `usesPhoneNavigation()` xác định bố cục điện thoại.
+
+Khi đổi các điều kiện này, kiểm tra cả hành vi WebView và phát nhạc/video trên điện thoại. Ví dụ, `YoutubeAddon` dùng `!AUTO` làm giá trị mặc định của `YT_PAUSE_ON_LEAVE`. Thử trên cả lượt cài mới và lượt cập nhật vì tùy chọn đã lưu có thể che khuất thay đổi mặc định.
+
+## Kiểm thử Android Auto
+
+Dùng điện thoại hỗ trợ Android Auto và [Desktop Head Unit (DHU) của Google](https://developer.android.com/training/cars/testing/dhu) hoặc xe đang đỗ. Máy ảo điện thoại chỉ chạy bài kiểm tra điều hướng không thay thế được bước này.
+
+### Kết nối DHU qua ADB trên Linux
+
+1. Trong Android Studio → SDK Manager → SDK Tools, cài **Android Auto Desktop Head Unit Emulator**. Trên điện thoại, bật USB debugging và chế độ nhà phát triển của Android Auto, sau đó chọn **Start head unit server** trong menu Android Auto.
+2. Kết nối USB, chấp nhận yêu cầu gỡ lỗi và chọn đúng serial từ `adb devices`. Cài bản cần thử theo [hướng dẫn phát hành](../RELEASE.md#kiểm-tra-bản-mobile). Để xác minh bản phân phối, cài từ CH Play bằng tài khoản tester.
+3. Chạy các lệnh sau, thay `SERIAL` bằng mã điện thoại:
+
+```bash
+export ANDROID_SERIAL=SERIAL
+adb shell dumpsys package com.nttng.dev.sumicar | grep -E 'versionCode=|CarService'
+adb forward tcp:5277 tcp:5277
+cd "${ANDROID_HOME:-$HOME/Android/Sdk}/extras/google/auto"
+./desktop-head-unit
+```
+
+4. Chấp nhận các bước thiết lập trên điện thoại. Sau khi thử, đóng DHU, chạy `adb forward --remove tcp:5277` trong cùng terminal và dừng head unit server trên điện thoại.
+
+### Kết quả cần ghi lại
+
+- **Trước khi kết nối:** xác nhận versionCode, nguồn cài và các tab YouTube, Web browser, FPT Play trên điện thoại. Thử nhập URL, Quay lại và rời YouTube khi đang phát.
+- **Trên DHU hoặc xe đang đỗ:** ghi rõ Android Auto có liệt kê ứng dụng không, mở được danh mục media hay giao diện chiếu, có mở và tải được từng tab YouTube và Browser không. Nếu chỉ thấy media, ghi nhận Projection chưa mở được, không đánh dấu đạt dựa trên kết quả điện thoại.
+- **Sau khi ngắt kết nối:** kiểm tra trạng thái phát, thử lại bàn phím, Quay lại và điều hướng điện thoại. Kết nối lại để kiểm tra khả năng mở lại giao diện xe.
+- **Nếu lỗi:** ghi phiên bản Android, Android Auto, loại đầu xe hoặc DHU, thời điểm và bước tái hiện. Thu log trong lúc mở ứng dụng bằng `adb logcat -v time` và đối chiếu với `CarService`, `MainCarActivity`, `AndroidRuntime`. Chỉ chia sẻ đoạn liên quan sau khi loại bỏ thông tin cá nhân, URL riêng tư và token. Không có dòng log không đủ để kết luận dịch vụ không chạy.
