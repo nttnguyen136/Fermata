@@ -113,9 +113,13 @@ public class FermataChromeClient extends WebChromeClient {
 			}
 		}
 
+		addCustomView(view);
+		beginFullScreen(view, callback);
+	}
+
+	protected void beginFullScreen(View view, CustomViewCallback callback) {
 		customView = view;
 		customViewCallback = callback;
-		addCustomView(view);
 		MainActivityDelegate a = MainActivityDelegate.get(view.getContext());
 		setFullScreen(a, true);
 
@@ -133,7 +137,7 @@ public class FermataChromeClient extends WebChromeClient {
 		if (customViewCallback == null) return;
 		touchStamp = 0;
 		MainActivityDelegate a = MainActivityDelegate.get(customView.getContext());
-		removeCustomView(customView);
+		if (customView != web) removeCustomView(customView);
 		getWebView().setVisibility(VISIBLE);
 		setFullScreen(a, false);
 		customViewCallback.onCustomViewHidden();
@@ -147,6 +151,10 @@ public class FermataChromeClient extends WebChromeClient {
 		}
 
 		a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED);
+	}
+
+	protected boolean hasPendingFullScreenRequest() {
+		return fullScreenReq != null;
 	}
 
 	public boolean isFullScreen() {
@@ -180,6 +188,10 @@ public class FermataChromeClient extends WebChromeClient {
 
 	@SuppressWarnings("UnusedReturnValue")
 	public FutureSupplier<Void> enterFullScreen() {
+		return enterFullScreen(false);
+	}
+
+	FutureSupplier<Void> enterFullScreen(boolean fromNavButton) {
 		if (isFullScreen()) return completedVoid();
 
 		Promise<Void> req;
@@ -192,7 +204,7 @@ public class FermataChromeClient extends WebChromeClient {
 
 		fullScreenReq = req = new Promise<>();
 
-		if (!web.requestFullScreen()) {
+		if (!web.requestFullScreen(fromNavButton)) {
 			onShowCustomView(new FrameLayout(web.getContext()), () -> {
 			});
 		}

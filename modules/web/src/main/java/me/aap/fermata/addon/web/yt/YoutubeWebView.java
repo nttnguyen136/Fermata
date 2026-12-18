@@ -3,6 +3,7 @@ package me.aap.fermata.addon.web.yt;
 import static me.aap.fermata.addon.web.yt.YoutubeJsInterface.JS_ERR;
 import static me.aap.fermata.addon.web.yt.YoutubeJsInterface.JS_EVENT;
 import static me.aap.fermata.addon.web.yt.YoutubeJsInterface.JS_FULL_SCREEN;
+import static me.aap.fermata.addon.web.yt.YoutubeJsInterface.JS_INLINE_FULLSCREEN;
 import static me.aap.fermata.addon.web.yt.YoutubeJsInterface.JS_VIDEO_ENDED;
 import static me.aap.fermata.addon.web.yt.YoutubeJsInterface.JS_VIDEO_FOUND;
 import static me.aap.fermata.addon.web.yt.YoutubeJsInterface.JS_VIDEO_PAUSED;
@@ -331,13 +332,21 @@ public class YoutubeWebView extends FermataWebView {
 				YoutubeSponsorBlock.getConfigJson(getAddon().getPreferenceStore()) + ");", null);
 	}
 
-	protected boolean requestFullScreen() {
+	@Override
+	protected boolean requestFullScreen(boolean fromNavButton) {
 		// With YouTube's controls, its own button lets YouTube switch to its full screen layout. Without the
 		// button (e.g. Shorts) the player goes full screen, and without the player the bare video, as without
 		// the option. A refused request falls back to the next one. Only the click can't tell, so whether
 		// full screen started is checked after a while.
 		loadUrl("javascript:(function() {\n" +
-				"  var v = document.querySelector('video');\n" +
+				"  var manual = " + fromNavButton + ";\n" +
+				"  var videos = Array.from(document.querySelectorAll('video'));\n" +
+				"  var visible = videos.filter(function(v) {\n" +
+				"    var r = v.getBoundingClientRect();\n" +
+				"    return r.width && r.height && r.bottom > 0 && r.top < innerHeight &&\n" +
+				"      r.right > 0 && r.left < innerWidth && getComputedStyle(v).visibility === 'visible';\n" +
+				"  });\n" +
+				"  var v = manual ? visible.find(function(v) { return !v.paused && !v.ended; }) || visible[0] : videos[0];\n" +
 				"  if (!v) return;\n" +
 				"  var p = " + getAddon().youtubePlayerControls() + " && v.closest('#player-container-id');\n" +
 				"  var b = p && p.querySelector('button.fullscreen-icon');\n" +
@@ -347,8 +356,49 @@ public class YoutubeWebView extends FermataWebView {
 				"    return Promise.reject('Method requestFullscreen not found in ' + e);\n" +
 				"  }\n" +
 				"  function video() {\n" +
-				"    fs(v).catch(function(err) { " + JS_EVENT + "(" + JS_ERR + ", '' + err); });\n" +
+				"    fs(v).catch(function(err) {\n" +
+				"      if (manual) inlineVideo(v);\n" +
+				"      else " + JS_EVENT + "(" + JS_ERR + ", '' + err);\n" +
+				"    });\n" +
 				"  }\n" +
+				// A native nav tap doesn't grant transient user activation to the document.
+				// A manual popover keeps the original video playing above the feed without reparenting it.
+				"""
+				  function inlineVideo(v) {
+				    if (!v.isConnected || !v.showPopover || v.hasAttribute('popover') || document.fullscreenElement) return;
+				    const style = document.createElement('style');
+				    style.textContent = `video[data-fermata-inline]:popover-open {
+				      position: fixed !important; inset: 0 !important; margin: 0 !important;
+				      width: 100vw !important; height: 100vh !important; max-width: none !important;
+				      max-height: none !important; padding: 0 !important; border: none !important;
+				      transform: none !important; background: black !important; object-fit: contain !important;
+				    }`;
+				    document.head.append(style);
+				    const controls = v.controls;
+				    v.controls = true;
+				    v.setAttribute('data-fermata-inline', '');
+				    v.setAttribute('popover', 'manual');
+				    const exit = window.fermataExitInline = () => {
+				      if (window.fermataExitInline !== exit) return;
+				      delete window.fermataExitInline;
+				      window.removeEventListener('pagehide', exit);
+				      v.removeEventListener('toggle', onToggle);
+				      observer.disconnect();
+				      v.removeAttribute('popover');
+				      v.removeAttribute('data-fermata-inline');
+				      v.controls = controls;
+				      style.remove();
+				      %1$s(%2$d, 'off');
+				    };
+				    const onToggle = e => { if (e.newState === 'closed') exit(); };
+				    v.addEventListener('toggle', onToggle);
+				    const observer = new MutationObserver(() => { if (!v.isConnected) exit(); });
+				    observer.observe(document, {childList:true, subtree:true});
+				    window.addEventListener('pagehide', exit);
+				    try { v.showPopover(); } catch (e) { exit(); return; }
+				    %1$s(%2$d, 'on');
+				  }
+				""".formatted(JS_EVENT, JS_INLINE_FULLSCREEN) +
 				"  function player() { fs(p).catch(video); }\n" +
 				"  if (!p) video();\n" +
 				"  else if (!b) player();\n" +

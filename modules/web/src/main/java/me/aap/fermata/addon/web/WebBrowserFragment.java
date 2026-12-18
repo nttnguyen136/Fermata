@@ -221,7 +221,8 @@ public class WebBrowserFragment extends MainActivityFragment
 		FermataChromeClient chrome = (web == null) ? null : web.getWebChromeClient();
 		if (chrome == null) return;
 		if (chrome.isFullScreen()) chrome.exitFullScreen();
-		else if (chrome.canEnterFullScreen()) chrome.enterFullScreen();
+		// An explicit tap can target a muted YouTube preview without a media session.
+		else chrome.enterFullScreen(true);
 	}
 
 	@Override

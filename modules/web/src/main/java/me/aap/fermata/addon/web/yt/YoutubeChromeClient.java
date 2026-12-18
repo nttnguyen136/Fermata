@@ -20,6 +20,7 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
  * @author Andrey Pavlenko
  */
 public class YoutubeChromeClient extends FermataChromeClient {
+	private boolean inline;
 
 	public YoutubeChromeClient(FermataWebView web, VideoView videoView) {
 		super(web, videoView);
@@ -48,8 +49,26 @@ public class YoutubeChromeClient extends FermataChromeClient {
 
 	@Override
 	public void onShowCustomView(View view, CustomViewCallback callback) {
+		if (inline) onHideCustomView();
 		getWebView().setVisibility(GONE);
 		super.onShowCustomView(view, callback);
+	}
+
+	void inlineFullScreen(boolean active) {
+		FermataWebView web = getWebView();
+		if (!active) {
+			if (inline) onHideCustomView();
+			return;
+		}
+		if (!hasPendingFullScreenRequest() || !web.isShown() || isFullScreen()) {
+			web.evaluateJavascript("window.fermataExitInline?.()", null);
+			return;
+		}
+		inline = true;
+		beginFullScreen(web, () -> {
+			inline = false;
+			web.evaluateJavascript("window.fermataExitInline?.()", null);
+		});
 	}
 
 	@Override

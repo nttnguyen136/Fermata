@@ -292,7 +292,7 @@ public class FermataWebView extends WebView
 				})()""", null);
 	}
 
-	protected boolean requestFullScreen() {
+	protected boolean requestFullScreen(boolean fromNavButton) {
 		return false;
 	}
 

@@ -30,6 +30,46 @@ public class PhoneNavigationTest {
 	private static final String SECOND_PAGE = "https://sumicar.test/second";
 
 	@Test
+	public void youtubeInlinePreviewFullscreen() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null,
+					"opens YouTube WebView");
+			scenario.onActivity(a -> visibleWebView(a).loadDataWithBaseURL(FIRST_PAGE, """
+					<video hidden></video><video id="preview" muted playsinline></video>
+					<script>
+					const canvas = document.createElement('canvas');
+					const video = document.getElementById('preview');
+					video.srcObject = canvas.captureStream(10);
+					setInterval(() => canvas.getContext('2d').fillRect(0, 0, 100, 100), 100);
+					video.onplaying = () => document.title = 'playing';
+					setInterval(() => {
+					  if (video.paused) return;
+					  const r = video.getBoundingClientRect();
+					  document.title = r.width >= innerWidth - 1 && r.height >= innerHeight - 1 ? 'expanded' : 'playing';
+					}, 100);
+					video.play();
+					</script>
+					""", "text/html", "UTF-8", FIRST_PAGE));
+			await(scenario, a -> visibleWebView(a) != null && "playing".equals(visibleWebView(a).getTitle()),
+					"muted inline preview is playing");
+			scenario.onActivity(a -> {
+				ViewGroup button = a.findViewById(R.id.nav_fullscreen);
+				assertEquals(a.getString(R.string.nav_fullscreen), button.getContentDescription());
+				assertEquals(View.GONE, button.getChildAt(1).getVisibility());
+				button.performClick();
+			});
+			await(scenario, a -> !a.findViewById(R.id.nav_bar).isShown() &&
+					(visibleWebView(a) == null || "expanded".equals(visibleWebView(a).getTitle())),
+					"preview fills the screen");
+			// Android's first-use immersive mode tutorial can intercept an injected key event.
+			scenario.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
+			await(scenario, a -> a.findViewById(R.id.nav_bar).isShown() && visibleWebView(a) != null &&
+					"playing".equals(visibleWebView(a).getTitle()) && selected(a, R.id.youtube_fragment),
+					"Back exits fullscreen on YouTube");
+		}
+	}
+
+	@Test
 	public void mainTabsAndBackNavigation() {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");

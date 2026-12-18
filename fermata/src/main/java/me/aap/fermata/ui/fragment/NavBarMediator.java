@@ -137,6 +137,12 @@ public class NavBarMediator extends PrefNavBarMediator
 	}
 
 	@Override
+	public void addView(NavBarView nb, View view, int id, View.OnClickListener onClick) {
+		super.addView(nb, view, id, onClick);
+		if (id == R.id.nav_fullscreen) ((NavButtonView) view).setLabelAlwaysVisible(false);
+	}
+
+	@Override
 	protected boolean swap(NavBarView nb, @IdRes int id1, @IdRes int id2) {
 		List<String> names = new ArrayList<>(getLayout(nb));
 		String name1 = idToName(id1);
