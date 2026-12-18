@@ -6,6 +6,8 @@
 
 Để cập nhật Sumicar trên Google Play, dùng `mobileRelease`. Bản `autoRelease` có package riêng, không cài đè lên Sumicar.
 
+Sumicar đóng gói Web browser, YouTube và FPT Play trong module `web`.
+
 Phần dưới là tài liệu của dự án gốc Fermata. Các liên kết tải APK bên dưới trỏ đến bản gốc.
 
 ## !!!Be aware of scam!!! The sites like https :// fermata-auto . com  are 100% scam. This app is free and opensource!
@@ -56,7 +58,7 @@ find $PWD -name *.aab
 
 ### Build APK
 ```bash
-NO_GS=true ./gradlew :fermata:packageAutoReleaseUniversalApk -PABI=arm64-v8a
+./gradlew :fermata:packageAutoReleaseUniversalApk -PABI=arm64-v8a
 find fermata/build/outputs/apk_from_bundle/autoRelease -name '*.apk'
 ```
 

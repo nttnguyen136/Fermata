@@ -15,21 +15,6 @@ ext {
     ANDROIDX_CONSTRAINTLAYOUT_VERSION = libs.versions.androidxConstraintlayout.get()
     ANDROIDX_SWIPEREFRESHLAYOUT_VERSION = libs.versions.androidxSwiperefreshlayout.get()
     GUAVA_VERSION = libs.versions.guava.get()
-
-    addons = [
-            [
-                    name       : 'translate',
-                    icon       : 'translate',
-                    class      : 'me.aap.fermata.addon.TranslateAddon',
-                    hasSettings: false
-            ],
-            [
-                    name   : 'subgen',
-                    icon   : 'subgen',
-                    class  : 'me.aap.fermata.addon.SubGenAddon',
-                    depends: 'exoplayer,translate'
-            ],
-    ]
 }
 
 buildscript {
@@ -42,7 +27,6 @@ buildscript {
 
     dependencies {
         classpath "com.android.tools.build:gradle:${libs.versions.agp.get()}"
-        classpath "com.google.gms:google-services:${libs.versions.googleServices.get()}"
     }
 }
 
@@ -140,7 +124,7 @@ subprojects {
 }
 
 gradle.projectsEvaluated {
-    def addons = new ArrayList<HashMap>(ext.addons)
+    def addons = new ArrayList<HashMap>()
     gradle.ext.modules.forEach {
         def p = project(it)
         if (p.ext.has('addons')) {

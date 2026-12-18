@@ -3,12 +3,6 @@ package me.aap.fermata.ui.fragment;
 import static android.os.Build.VERSION.SDK_INT;
 import static android.os.Build.VERSION_CODES.N;
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static me.aap.fermata.media.pref.MediaPrefs.MEDIA_ENG_EXO;
-import static me.aap.fermata.media.pref.MediaPrefs.MEDIA_ENG_MP;
-import static me.aap.fermata.media.pref.MediaPrefs.MEDIA_ENG_VLC;
-import static me.aap.fermata.media.pref.MediaPrefs.MEDIA_SCANNER_DEFAULT;
-import static me.aap.fermata.media.pref.MediaPrefs.MEDIA_SCANNER_SYSTEM;
-import static me.aap.fermata.media.pref.MediaPrefs.MEDIA_SCANNER_VLC;
 import static me.aap.fermata.media.pref.MediaPrefs.SUB_LANG;
 import static me.aap.fermata.media.pref.MediaPrefs.SUB_SIZE;
 import static me.aap.fermata.ui.activity.MainActivityPrefs.VOICE_CONTROL_LANG;
@@ -61,7 +55,6 @@ import me.aap.fermata.action.Key;
 import me.aap.fermata.addon.AddonInfo;
 import me.aap.fermata.addon.AddonManager;
 import me.aap.fermata.addon.FermataAddon;
-import me.aap.fermata.addon.SubGenAddon;
 import me.aap.fermata.media.lib.MediaLib;
 import me.aap.fermata.media.pref.BrowsableItemPrefs;
 import me.aap.fermata.media.pref.MediaLibPrefs;
@@ -242,7 +235,7 @@ public class SettingsFragment extends MainActivityFragment
 		}
 	}
 
-	public static void addSubtitlePrefs(Context ctx, PreferenceSet set, PreferenceStore store,
+	public static void addSubtitlePrefs(PreferenceSet set, PreferenceStore store,
 																			boolean isCar) {
 		set.addBooleanPref(o -> {
 			o.store = store;
@@ -251,7 +244,6 @@ public class SettingsFragment extends MainActivityFragment
 		});
 
 		var enabled = PrefCondition.create(store, MediaLibPrefs.SUB_ENABLED);
-		addAutoSubPrefs(ctx, set, store, enabled.copy(), true);
 		addDelayPrefs(set, store, MediaLibPrefs.SUB_DELAY, R.string.subtitle_delay, enabled.copy());
 		addSubSizePrefs(set, store, enabled.copy());
 
@@ -271,25 +263,6 @@ public class SettingsFragment extends MainActivityFragment
 				o.visibility = enabled.copy();
 			});
 		}
-	}
-
-	public static void addAutoSubPrefs(Context ctx, PreferenceSet set, PreferenceStore ps,
-																		 ChangeableCondition cond, boolean isGlobalSettings) {
-		var subGen = FermataApplication.get().getAddonManager().getAddon(SubGenAddon.class);
-		if (subGen == null) return;
-
-		var subGenSet = set.subSet(o -> {
-			o.title = R.string.subtitles_auto;
-			o.visibility = cond;
-			if (!isGlobalSettings) o.icon = R.drawable.subgen;
-		});
-		subGenSet.addBooleanPref(o -> {
-			o.store = ps;
-			o.title = R.string.enable;
-			o.pref = SubGenAddon.ENABLED;
-		});
-		subGen.contributeSettings(ctx, ps, subGenSet, PrefCondition.create(ps, SubGenAddon.ENABLED),
-				false);
 	}
 
 	private PreferenceViewAdapter createAdapter(MainActivityDelegate a) {
@@ -535,66 +508,6 @@ public class SettingsFragment extends MainActivityFragment
 			});
 		}
 
-		PrefCondition<BooleanSupplier> exoCond =
-				PrefCondition.create(mediaPrefs, MediaLibPrefs.EXO_ENABLED);
-		PrefCondition<BooleanSupplier> vlcCond =
-				PrefCondition.create(mediaPrefs, MediaLibPrefs.VLC_ENABLED);
-		Consumer<PreferenceView.ListOpts> initList = o -> {
-			if (o.visibility == null) o.visibility = exoCond.or(vlcCond);
-
-			o.values =
-					new int[]{R.string.engine_mp_name, R.string.engine_exo_name, R.string.engine_vlc_name};
-			o.valuesMap = new int[]{MEDIA_ENG_MP, MEDIA_ENG_EXO, MEDIA_ENG_VLC};
-			o.valuesFilter = i -> {
-				if (i == 1) return exoCond.get();
-				if (i == 2) return vlcCond.get();
-				return true;
-			};
-		};
-		sub1 = set.subSet(o -> o.title = R.string.engine_prefs);
-		sub1.addBooleanPref(o -> {
-			o.store = mediaPrefs;
-			o.removeDefault = false;
-			o.pref = MediaLibPrefs.EXO_ENABLED;
-			o.title = R.string.enable_exoplayer;
-		});
-		sub1.addBooleanPref(o -> {
-			o.store = mediaPrefs;
-			o.removeDefault = false;
-			o.pref = MediaLibPrefs.VLC_ENABLED;
-			o.title = R.string.enable_vlcplayer;
-		});
-		sub1.addListPref(o -> {
-			o.store = mediaPrefs;
-			o.removeDefault = false;
-			o.pref = MediaLibPrefs.AUDIO_ENGINE;
-			o.title = R.string.preferred_audio_engine;
-			o.subtitle = R.string.string_format;
-			o.formatSubtitle = true;
-			o.initList = initList;
-		});
-		sub1.addListPref(o -> {
-			o.store = mediaPrefs;
-			o.removeDefault = false;
-			o.pref = MediaLibPrefs.VIDEO_ENGINE;
-			o.title = R.string.preferred_video_engine;
-			o.subtitle = R.string.string_format;
-			o.formatSubtitle = true;
-			o.initList = initList;
-		});
-		sub1.addListPref(o -> {
-			o.store = mediaPrefs;
-			o.removeDefault = false;
-			o.pref = MediaLibPrefs.MEDIA_SCANNER;
-			o.title = R.string.preferred_media_scanner;
-			o.subtitle = R.string.string_format;
-			o.formatSubtitle = true;
-			o.visibility = vlcCond;
-			o.values = new int[]{R.string.preferred_media_scanner_default,
-					R.string.preferred_media_scanner_system, R.string.engine_vlc_name};
-			o.valuesMap = new int[]{MEDIA_SCANNER_DEFAULT, MEDIA_SCANNER_SYSTEM, MEDIA_SCANNER_VLC};
-		});
-
 		sub1 = set.subSet(o -> o.title = R.string.video_settings);
 		sub1.addListPref(o -> {
 			o.store = mediaPrefs;
@@ -604,17 +517,6 @@ public class SettingsFragment extends MainActivityFragment
 			o.formatSubtitle = true;
 			o.values = new int[]{R.string.video_scaling_best, R.string.video_scaling_fill,
 					R.string.video_scaling_orig, R.string.video_scaling_4, R.string.video_scaling_16};
-		});
-		sub1.addListPref(o -> {
-			o.store = mediaPrefs;
-			o.pref = MediaLibPrefs.HW_ACCEL;
-			o.title = R.string.hw_accel;
-			o.subtitle = R.string.string_format;
-			o.formatSubtitle = true;
-			o.values =
-					new int[]{R.string.hw_accel_auto, R.string.hw_accel_full, R.string.hw_accel_decoding,
-							R.string.hw_accel_disabled};
-			o.visibility = vlcCond;
 		});
 		sub1.addListPref(o -> {
 			o.store = a.getPrefs();
@@ -651,12 +553,6 @@ public class SettingsFragment extends MainActivityFragment
 			o.visibility = PrefCondition.create(a.getPrefs(), MainActivityPrefs.CHANGE_BRIGHTNESS);
 		});
 
-		sub2 = sub1.subSet(o -> {
-			o.title = R.string.audio;
-			o.visibility = vlcCond;
-		});
-		addAudioPrefs(sub2, mediaPrefs, isCar);
-
 		sub1.addIntPref(o -> {
 			o.store = mediaPrefs;
 			o.pref = MediaPrefs.WATCHED_THRESHOLD;
@@ -668,7 +564,7 @@ public class SettingsFragment extends MainActivityFragment
 		});
 
 		sub1 = set.subSet(o -> o.title = R.string.subtitles);
-		addSubtitlePrefs(a.getContext(), sub1, mediaPrefs, isCar);
+		addSubtitlePrefs(sub1, mediaPrefs, isCar);
 
 		addAddons(set);
 

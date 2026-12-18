@@ -888,15 +888,6 @@
                 android:value="conversations|alerting|ongoing|silent" />
         </service>
 
-        <service
-            android:name="me.aap.fermata.service.SpeechRecognitionService"
-            android:exported="false"
-            android:permission="android.permission.BIND_VOICE_INTERACTION">
-            <intent-filter>
-                <action android:name="android.speech.RecognitionService" />
-            </intent-filter>
-        </service>
-
         <receiver
             android:name="androidx.media.session.MediaButtonReceiver"
             android:exported="false">
@@ -913,12 +904,6 @@
             android:exported="true"
             android:grantUriPermissions="true"
             tools:ignore="ExportedContentProvider" />
-
-        <!-- Remove ML Kit provider from base APK -->
-        <provider
-            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
-            android:authorities="${applicationId}.mlkitinitprovider"
-            tools:node="remove" />
     </application>
 
 </manifest>

@@ -4,9 +4,6 @@ import static android.os.Build.VERSION.SDK_INT;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.emptyMap;
-import static me.aap.fermata.media.pref.MediaPrefs.MEDIA_SCANNER_DEFAULT;
-import static me.aap.fermata.media.pref.MediaPrefs.MEDIA_SCANNER_SYSTEM;
-import static me.aap.fermata.media.pref.MediaPrefs.MEDIA_SCANNER_VLC;
 import static me.aap.utils.async.Completed.completedEmptyList;
 import static me.aap.utils.async.Completed.completedVoid;
 import static me.aap.utils.security.SecurityUtils.SHA1_DIGEST_LEN;
@@ -166,17 +163,7 @@ public class MetadataRetriever implements Closeable {
 			}
 		}
 
-		int scanner = (mgr.vlcPlayer == null) ? MEDIA_SCANNER_DEFAULT :
-				item.getLib().getPrefs().getMediaScannerPref();
-
-		switch (scanner) {
-			case MEDIA_SCANNER_DEFAULT:
-			case MEDIA_SCANNER_SYSTEM:
-				if (mgr.mediaPlayer.getMediaMetadata(mb, item)) break;
-				if ((scanner == MEDIA_SCANNER_SYSTEM) && mgr.mediaPlayer.getDuration(mb, item)) break;
-			case MEDIA_SCANNER_VLC:
-				if (mgr.vlcPlayer != null) mgr.vlcPlayer.getMediaMetadata(mb, item);
-		}
+		mgr.mediaPlayer.getMediaMetadata(mb, item);
 
 		if (item.isCacheable()) {
 			try {

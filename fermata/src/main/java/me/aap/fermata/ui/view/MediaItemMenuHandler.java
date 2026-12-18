@@ -1,10 +1,6 @@
 package me.aap.fermata.ui.view;
 
 import static java.util.Objects.requireNonNull;
-import static me.aap.fermata.media.pref.MediaPrefs.HW_ACCEL_AUTO;
-import static me.aap.fermata.media.pref.MediaPrefs.HW_ACCEL_DECODING;
-import static me.aap.fermata.media.pref.MediaPrefs.HW_ACCEL_DISABLED;
-import static me.aap.fermata.media.pref.MediaPrefs.HW_ACCEL_FULL;
 import static me.aap.fermata.media.pref.MediaPrefs.SCALE_16_9;
 import static me.aap.fermata.media.pref.MediaPrefs.SCALE_4_3;
 import static me.aap.fermata.media.pref.MediaPrefs.SCALE_BEST;
@@ -14,7 +10,6 @@ import static me.aap.fermata.media.pref.MediaPrefs.VIDEO_SCALE;
 import static me.aap.fermata.media.pref.PlayableItemPrefs.BOOKMARKS;
 import static me.aap.fermata.media.pref.PlayableItemPrefs.bookmarkTime;
 import static me.aap.fermata.ui.fragment.SettingsFragment.addAudioPrefs;
-import static me.aap.fermata.ui.fragment.SettingsFragment.addAutoSubPrefs;
 import static me.aap.fermata.ui.fragment.SettingsFragment.addDelayPrefs;
 import static me.aap.fermata.ui.fragment.SettingsFragment.addSubSizePrefs;
 import static me.aap.fermata.ui.fragment.SettingsFragment.addSubtitlePrefs;
@@ -28,10 +23,8 @@ import androidx.annotation.Nullable;
 import java.util.Collections;
 import java.util.List;
 
-import me.aap.fermata.FermataApplication;
 import me.aap.fermata.R;
 import me.aap.fermata.media.engine.MediaEngine;
-import me.aap.fermata.media.engine.MediaEngineManager;
 import me.aap.fermata.media.lib.FileItem;
 import me.aap.fermata.media.lib.FolderItem;
 import me.aap.fermata.media.lib.M3uItem;
@@ -180,12 +173,6 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 			b.addItem(R.id.subtitle_prefs, R.drawable.subtitles, R.string.subtitles)
 					.setSubmenu(this::buildSubtitlesMenu);
 		}
-
-		if (addMediaEngMenu()) {
-			b.addItem(R.id.preferred_media_engine, R.drawable.media_engine,
-							R.string.preferred_media_engine)
-					.setSubmenu(pi.isVideo() ? this::buildVideoEngMenu : this::buildAudioEngMenu);
-		}
 	}
 
 	protected boolean addVideoMenu() {
@@ -204,15 +191,9 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 			}
 		}
 
-		if (addAudioMenu()) {
-			b.addItem(R.id.audio_prefs, R.string.audio).setSubmenu(this::buildAudioMenu);
-		}
+		addAudioMenu(b);
 
 		b.addItem(R.id.video_scaling, R.string.video_scaling).setSubmenu(this::buildVideoScalingMenu);
-
-		if (getMainActivity().getMediaSessionCallback().getEngineManager().isVlcPlayerSupported()) {
-			b.addItem(R.id.hw_accel, R.string.hw_accel).setSubmenu(this::buildHwAccelMenu);
-		}
 
 		if (!item.isExternal()) {
 			b.addItem(R.id.watched_threshold, R.string.watched_threshold)
@@ -220,18 +201,7 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 		}
 	}
 
-	protected boolean addAudioMenu() {
-		return item.getLib().getPrefs().getVlcEnabledPref();
-	}
-
-	protected void buildAudioMenu(OverlayMenu.Builder b) {
-		if (!getMainActivity().getMediaSessionCallback().getEngineManager().isVlcPlayerSupported())
-			return;
-		PreferenceSet prefSet = new PreferenceSet();
-		Pref<IntSupplier> pref = FermataApplication.get().isConnectedToAuto()
-				? MediaLibPrefs.AUDIO_DELAY_AA : MediaLibPrefs.AUDIO_DELAY;
-		addDelayPrefs(prefSet, item.getPrefs(), pref, R.string.audio_delay, null);
-		prefSet.addToMenu(b, true);
+	protected void addAudioMenu(OverlayMenu.Builder b) {
 	}
 
 	protected boolean addSubtitlesMenu() {
@@ -240,16 +210,10 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 
 	protected void buildSubtitlesMenu(OverlayMenu.Builder b) {
 		PreferenceSet prefSet = new PreferenceSet();
-		addAutoSubPrefs(getContext(), prefSet, item.getPrefs(), null, false);
 		addDelayPrefs(prefSet, item.getPrefs(), MediaLibPrefs.SUB_DELAY, R.string.subtitle_delay,
 				null);
 		addSubSizePrefs(prefSet, item.getPrefs(), null);
 		prefSet.addToMenu(b, true);
-	}
-
-	protected boolean addMediaEngMenu() {
-		return (view != null) && getMainActivity().getMediaSessionCallback().getEngineManager()
-				.isAdditionalPlayerSupported();
 	}
 
 	private FutureSupplier<Void> buildBrowsableMenu(MainActivityDelegate a, OverlayMenu.Builder b,
@@ -306,11 +270,6 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 					sb.addItem(R.id.video_scaling, R.string.video_scaling)
 							.setSubmenu(this::buildVideoScalingMenu);
 
-					if (a.getMediaSessionCallback().getEngineManager().isVlcPlayerSupported()) {
-						sb.addItem(R.id.hw_accel, R.string.hw_accel)
-								.setSubmenu(this::buildHwAccelMenu);
-					}
-
 					sb.addItem(R.id.watched_threshold, R.string.watched_threshold)
 							.setSubmenu(this::buildWatchedThresholdMenu);
 				});
@@ -330,68 +289,8 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 								.setChecked(bi.getPrefs().getPlayNextPref());
 					});
 
-			if ((hasVideo || hasAudio) && addMediaEngMenu()) {
-				if (hasAudio && hasVideo) {
-					b.addItem(R.id.preferred_media_engine, R.drawable.media_engine,
-							R.string.preferred_media_engine).setSubmenu(sb -> {
-						sb.setSelectionHandler(this);
-						sb.addItem(R.id.preferred_audio_engine, R.string.preferred_audio_engine)
-								.setSubmenu(this::buildAudioEngMenu);
-						sb.addItem(R.id.preferred_video_engine, R.string.preferred_video_engine)
-								.setSubmenu(this::buildVideoEngMenu);
-					});
-				} else if (hasAudio) {
-					b.addItem(R.id.preferred_audio_engine, R.drawable.media_engine,
-							R.string.preferred_audio_engine).setSubmenu(this::buildAudioEngMenu);
-				} else {
-					b.addItem(R.id.preferred_video_engine, R.drawable.media_engine,
-							R.string.preferred_video_engine).setSubmenu(this::buildVideoEngMenu);
-				}
-			}
-
 			return completedVoid();
 		});
-	}
-
-	private void buildAudioEngMenu(OverlayMenu.Builder b) {
-		buildMediaEngMenu(b, false);
-	}
-
-	private void buildVideoEngMenu(OverlayMenu.Builder b) {
-		buildMediaEngMenu(b, true);
-	}
-
-	private void buildMediaEngMenu(OverlayMenu.Builder b, boolean video) {
-		MediaPrefs prefs = item.getPrefs();
-		MediaEngineManager mgr = getMainActivity().getMediaSessionCallback().getEngineManager();
-		Pref<IntSupplier> p = video ? MediaPrefs.VIDEO_ENGINE.withInheritance(false) :
-				MediaPrefs.AUDIO_ENGINE.withInheritance(false);
-		int eng =
-				prefs.hasPref(p) ? (video ? prefs.getVideoEnginePref() : prefs.getAudioEnginePref()) : -1;
-		b.setSelectionHandler(this);
-
-		OverlayMenuItem i =
-				b.addItem(video ? R.id.preferred_video_engine_default :
-								R.id.preferred_audio_engine_default,
-						null, R.string.by_default);
-		i.setChecked(eng == -1, true);
-		i = b.addItem(video ? R.id.preferred_video_engine_mp : R.id.preferred_audio_engine_mp, null,
-				R.string.engine_mp_name);
-		i.setChecked(eng == MediaPrefs.MEDIA_ENG_MP, true);
-
-		if (mgr.isExoPlayerSupported()) {
-			i = b.addItem(video ? R.id.preferred_video_engine_exo : R.id.preferred_audio_engine_exo,
-					null,
-					R.string.engine_exo_name);
-			i.setChecked(eng == MediaPrefs.MEDIA_ENG_EXO, true);
-		}
-
-		if (mgr.isVlcPlayerSupported()) {
-			i = b.addItem(video ? R.id.preferred_video_engine_vlc : R.id.preferred_audio_engine_vlc,
-					null,
-					R.string.engine_vlc_name);
-			i.setChecked(eng == MediaPrefs.MEDIA_ENG_VLC, true);
-		}
 	}
 
 	private FutureSupplier<Void> buildBookmarksMenu(OverlayMenu.Builder b) {
@@ -462,19 +361,6 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 		b.setSelectionHandler(this);
 	}
 
-	private void buildHwAccelMenu(OverlayMenu.Builder b) {
-		int accel = item.getPrefs().getHwAccelPref();
-		b.addItem(R.id.hw_accel_auto, null, R.string.hw_accel_auto)
-				.setChecked(accel == HW_ACCEL_AUTO, true);
-		b.addItem(R.id.hw_accel_full, null, R.string.hw_accel_full)
-				.setChecked(accel == HW_ACCEL_FULL, true);
-		b.addItem(R.id.hw_accel_decoding, null, R.string.hw_accel_decoding)
-				.setChecked(accel == HW_ACCEL_DECODING, true);
-		b.addItem(R.id.hw_accel_disabled, null, R.string.hw_accel_disabled)
-				.setChecked(accel == HW_ACCEL_DISABLED, true);
-		b.setSelectionHandler(this);
-	}
-
 	private void buildAudioPrefsMenu(OverlayMenu.Builder b) {
 		PreferenceSet prefSet = new PreferenceSet();
 		addAudioPrefs(prefSet, item.getPrefs(), getMainActivity().isCarActivityNotMirror());
@@ -484,7 +370,7 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 
 	private void buildSubtitlePrefsMenu(OverlayMenu.Builder b) {
 		PreferenceSet prefSet = new PreferenceSet();
-		addSubtitlePrefs(getContext(), prefSet, item.getPrefs(),
+		addSubtitlePrefs(prefSet, item.getPrefs(),
 				getMainActivity().isCarActivityNotMirror());
 		b.setTitle(R.string.subtitles);
 		prefSet.addToMenu(b, true);
@@ -571,23 +457,6 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 				ActivityFragment mf = getMainActivity().getActiveFragment();
 				if (mf instanceof MediaLibFragment) ((MediaLibFragment) mf).getAdapter().refresh();
 			}
-		} else if (id == R.id.preferred_audio_engine_default ||
-				id == R.id.preferred_video_engine_default) {
-			item.getPrefs().removePref(
-					(id == R.id.preferred_audio_engine_default) ? MediaPrefs.AUDIO_ENGINE :
-							MediaPrefs.VIDEO_ENGINE);
-		} else if (id == R.id.preferred_audio_engine_mp) {
-			item.getPrefs().setAudioEnginePref(MediaPrefs.MEDIA_ENG_MP);
-		} else if (id == R.id.preferred_video_engine_mp) {
-			item.getPrefs().setVideoEnginePref(MediaPrefs.MEDIA_ENG_MP);
-		} else if (id == R.id.preferred_audio_engine_exo) {
-			item.getPrefs().setAudioEnginePref(MediaPrefs.MEDIA_ENG_EXO);
-		} else if (id == R.id.preferred_video_engine_exo) {
-			item.getPrefs().setVideoEnginePref(MediaPrefs.MEDIA_ENG_EXO);
-		} else if (id == R.id.preferred_audio_engine_vlc) {
-			item.getPrefs().setAudioEnginePref(MediaPrefs.MEDIA_ENG_VLC);
-		} else if (id == R.id.preferred_video_engine_vlc) {
-			item.getPrefs().setVideoEnginePref(MediaPrefs.MEDIA_ENG_VLC);
 		} else if (id == R.id.video_scaling_default) {
 			item.getPrefs().removePref(VIDEO_SCALE);
 		} else if (id == R.id.video_scaling_best) {
@@ -600,14 +469,6 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 			item.getPrefs().setVideoScalePref(SCALE_4_3);
 		} else if (id == R.id.video_scaling_16) {
 			item.getPrefs().setVideoScalePref(SCALE_16_9);
-		} else if (id == R.id.hw_accel_auto) {
-			item.getPrefs().setHwAccelPref(HW_ACCEL_AUTO);
-		} else if (id == R.id.hw_accel_full) {
-			item.getPrefs().setHwAccelPref(HW_ACCEL_FULL);
-		} else if (id == R.id.hw_accel_decoding) {
-			item.getPrefs().setHwAccelPref(HW_ACCEL_DECODING);
-		} else if (id == R.id.hw_accel_disabled) {
-			item.getPrefs().setHwAccelPref(HW_ACCEL_DISABLED);
 		} else if (id == R.id.delete) {
 			UiUtils.showQuestion(getContext(), R.string.delete_file_title, R.string.delete_file_question,
 					R.drawable.delete).onSuccess(v -> {

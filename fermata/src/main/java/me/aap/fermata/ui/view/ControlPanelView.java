@@ -585,19 +585,13 @@ public class ControlPanelView extends ConstraintLayout
 		}
 
 		@Override
-		protected boolean addAudioMenu() {
+		protected void addAudioMenu(OverlayMenu.Builder b) {
 			PlayableItem pi = engine.getSource();
-			return (pi != null) && pi.isVideo() && ((engine.getAudioStreamInfo().size() > 1) ||
-					getActivity().getMediaSessionCallback().getEngineManager().isVlcPlayerSupported());
-		}
-
-		@Override
-		protected void buildAudioMenu(OverlayMenu.Builder b) {
-			if (engine.getAudioStreamInfo().size() > 1) {
-				b.addItem(R.id.select_audio_stream, R.string.select_audio_stream)
-						.setSubmenu(this::buildAudioStreamMenu);
+			if ((pi != null) && pi.isVideo() && (engine.getAudioStreamInfo().size() > 1)) {
+				b.addItem(R.id.audio_prefs, R.string.audio).setSubmenu(sb ->
+						sb.addItem(R.id.select_audio_stream, R.string.select_audio_stream)
+								.setSubmenu(this::buildAudioStreamMenu));
 			}
-			super.buildAudioMenu(b);
 		}
 
 		private void buildAudioStreamMenu(OverlayMenu.Builder b) {

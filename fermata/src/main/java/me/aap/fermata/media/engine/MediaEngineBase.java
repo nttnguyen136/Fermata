@@ -22,7 +22,6 @@ import java.util.Collections;
 import java.util.List;
 
 import me.aap.fermata.BuildConfig;
-import me.aap.fermata.addon.SubGenAddon;
 import me.aap.fermata.media.sub.FileSubtitles;
 import me.aap.fermata.media.sub.SubGrid;
 import me.aap.fermata.media.sub.SubScheduler;
@@ -182,9 +181,6 @@ public abstract class MediaEngineBase implements MediaEngine {
 		if (videoView != null) {
 			if (subMgr != null) subMgr.addSubtitleConsumer(videoView);
 			else selectSubtitleStream();
-		} else {
-			var src = getSource();
-			if (src != null && src.getPrefs().getBooleanPref(SubGenAddon.ENABLED)) selectSubtitleStream();
 		}
 	}
 

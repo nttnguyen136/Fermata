@@ -1,10 +1,10 @@
 # Android Auto trên Sumicar
 
-## Khi xe chỉ hiện Thư mục, Yêu thích, Danh sách phát và TV
+## Khi xe chỉ hiện Thư mục, Yêu thích và Danh sách phát
 
 Trước tiên, xác định xe đang mở **danh mục media** hay **giao diện chiếu của ứng dụng**. Hai giao diện lấy danh sách mục từ hai nơi khác nhau.
 
-- **Media:** `FermataMediaService.onLoadChildren()` gọi `DefaultMediaLib.getChildren()`. Ở thư mục gốc, ngoài nội dung phát gần nhất nếu có, ứng dụng trả về Thư mục, Yêu thích, Danh sách phát và các `MediaLibAddon` đang bật, ví dụ TV. YouTube và Browser là giao diện WebView, không phải thư mục media. Chỉ thấy bốn mục này chưa đủ để kết luận thiếu module `web`.
+- **Media:** `FermataMediaService.onLoadChildren()` gọi `DefaultMediaLib.getChildren()`. Ở thư mục gốc, ngoài nội dung phát gần nhất nếu có, ứng dụng trả về Thư mục, Yêu thích, Danh sách phát. YouTube và Browser là giao diện WebView, không phải thư mục media. Chỉ thấy các mục media này chưa đủ để kết luận thiếu module `web`.
 - **Projection:** `CarService` cung cấp `MainCarActivity`. `NavBarMediator.getItems()` chọn các mục theo bố cục và addon đang hoạt động. Thanh dưới trên điện thoại và xe có thứ tự Toàn màn hình → YouTube → FPT Play → Thêm. Mở Web browser trong Thêm. Khai báo dịch vụ trong APK không đảm bảo Android Auto trên thiết bị sẽ cho phép mở giao diện này.
 
 Nếu chỉ có danh mục media, ghi lại cách mở ứng dụng từ màn hình xe và kiểm tra Android Auto có khởi chạy `CarService` không. Nếu giao diện chiếu đã mở nhưng thiếu tab, kiểm tra `AddonManager`, cấu hình thanh điều hướng và module `web`. Nếu có tab nhưng trang trống, kiểm tra WebView và kết nối mạng riêng.

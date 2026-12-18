@@ -105,8 +105,6 @@ jobs:
           EOF
 
       - name: Build APKs
-        env:
-          NO_GS: true
         run: |
           out=fermata/build/outputs/apk_from_bundle/autoRelease
           mkdir -p dist/arm64 dist/arm

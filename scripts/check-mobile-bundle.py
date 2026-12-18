@@ -30,9 +30,8 @@ def check_bundle(bundle, version_code):
         modules = sorted(path.split("/")[0] for path in archive.namelist()
                          if path.endswith("/manifest/AndroidManifest.xml")
                          and not path.startswith("base/"))
-    required = {"web", "vlc", "exoplayer"}
-    if not required.issubset(modules):
-        raise ValueError(f"Missing required modules: {', '.join(sorted(required - set(modules)))}")
+    if modules != ["web"]:
+        raise ValueError(f"Expected only the web feature module, found: {', '.join(modules) or 'none'}")
 
     for module in modules:
         delivery = manifest(module).find(f"{DIST}module/{DIST}delivery")

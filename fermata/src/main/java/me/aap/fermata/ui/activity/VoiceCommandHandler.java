@@ -2,7 +2,6 @@ package me.aap.fermata.ui.activity;
 
 import static me.aap.fermata.media.pref.PlaybackControlPrefs.TIME_UNIT_SECOND;
 import static me.aap.fermata.ui.activity.MainActivityPrefs.VOICE_CONTROL_SUBST;
-import static me.aap.fermata.ui.activity.VoiceCommand.ACTION_CHAT;
 import static me.aap.utils.ui.UiUtils.ID_NULL;
 
 import android.content.Context;
@@ -25,9 +24,6 @@ import java.util.regex.Pattern;
 
 import me.aap.fermata.R;
 import me.aap.fermata.addon.AddonManager;
-import me.aap.fermata.media.engine.MediaEngine;
-import me.aap.fermata.media.engine.MediaEngineManager;
-import me.aap.fermata.media.service.MediaSessionCallback;
 import me.aap.fermata.ui.fragment.FavoritesFragment;
 import me.aap.fermata.ui.fragment.MainActivityFragment;
 import me.aap.fermata.ui.fragment.MediaLibFragment;
@@ -52,14 +48,9 @@ class VoiceCommandHandler {
 	private Pattern aStop;
 	private Pattern aPlay;
 	private Pattern aPlayFavorites;
-	private Pattern aSubOn;
-	private Pattern aSubOff;
-	private Pattern aSubChange;
-	private Pattern aAudioChange;
 	private Pattern lFolders;
 	private Pattern lFavorites;
 	private Pattern lPlaylists;
-	private Pattern lTV;
 	private Pattern lYoutube;
 	private Pattern lBrowser;
 	private Pattern uMinute;
@@ -68,7 +59,6 @@ class VoiceCommandHandler {
 	private PatternCompat cFF;
 	private PatternCompat cRW;
 	private PatternCompat cFindPlayOpen;
-	private PatternCompat cChat;
 	private String[] nums;
 	private Map<String, String> subst = Collections.emptyMap();
 
@@ -90,14 +80,9 @@ class VoiceCommandHandler {
 		aStop = compile(res, R.string.vcmd_action_stop);
 		aPlay = compile(res, R.string.vcmd_action_play);
 		aPlayFavorites = compile(res, R.string.vcmd_action_play_favorites);
-		aSubOn = compile(res, R.string.vcmd_action_sub_on);
-		aSubOff = compile(res, R.string.vcmd_action_sub_off);
-		aSubChange = compile(res, R.string.vcmd_action_sub_change);
-		aAudioChange = compile(res, R.string.vcmd_action_audio_change);
 		lFolders = compile(res, R.string.vcmd_location_folders);
 		lFavorites = compile(res, R.string.vcmd_location_favorites);
 		lPlaylists = compile(res, R.string.vcmd_location_playlists);
-		lTV = compile(res, R.string.vcmd_location_tv);
 		lYoutube = compile(res, R.string.vcmd_location_youtube);
 		lBrowser = compile(res, R.string.vcmd_location_browser);
 		uMinute = compile(res, R.string.vcmd_time_unit_minute);
@@ -106,7 +91,6 @@ class VoiceCommandHandler {
 		cFF = PatternCompat.compile(res.getString(R.string.vcmd_ff));
 		cRW = PatternCompat.compile(res.getString(R.string.vcmd_rw));
 		cFindPlayOpen = PatternCompat.compile(res.getString(R.string.vcmd_find_play_open));
-		cChat = PatternCompat.compile(res.getString(R.string.vcmd_chat));
 		nums = res.getString(R.string.vcmd_nums).split(" ");
 		updateWordSubst();
 		this.lang = lang;
@@ -121,15 +105,6 @@ class VoiceCommandHandler {
 		cmd = subst(cmd);
 
 		AddonManager amgr = AddonManager.get();
-
-		if (amgr.hasAddon(R.id.chat_addon)) {
-			Matcher m = cChat.matcher(cmd);
-			if (m.matches() &&
-					(activity.showFragment(R.id.chat_addon) instanceof MainActivityFragment f)) {
-				f.voiceCommand(new VoiceCommand(cChat.group(m, QUERY), ACTION_CHAT));
-				return true;
-			}
-		}
 
 		if (aPlay.matcher(cmd).matches()) {
 			activity.getMediaSessionCallback().play().thenRun(activity::goToCurrent);
@@ -151,37 +126,6 @@ class VoiceCommandHandler {
 		if (cCurTrack.matcher(cmd).matches()) {
 			activity.goToCurrent();
 			return true;
-		}
-
-		MediaSessionCallback cb = activity.getMediaSessionCallback();
-		MediaEngineManager mgr = cb.getEngineManager();
-		MediaEngine eng;
-
-		if (mgr.isVlcPlayerSupported() && ((eng = cb.getEngine()) != null)) {
-			if (aSubOn.matcher(cmd).matches()) {
-				if (eng.getCurrentSubtitleStreamInfo() != null) return true;
-				eng.getSubtitleStreamInfo().main().onSuccess(sub -> {
-					if (!sub.isEmpty()) eng.setCurrentSubtitleStream(sub.get(0));
-				});
-				return true;
-			}
-			if (aSubOff.matcher(cmd).matches()) {
-				eng.setCurrentSubtitleStream(null);
-				return true;
-			}
-			if (aSubChange.matcher(cmd).matches()) {
-				eng.getSubtitleStreamInfo().main().onSuccess(sub -> {
-					if (!sub.isEmpty()) return;
-					var cur = eng.getCurrentSubtitleStreamInfo();
-					if (cur == null) eng.setCurrentSubtitleStream(sub.get(0));
-					else eng.setCurrentSubtitleStream(next(sub, cur));
-				});
-				return true;
-			}
-			if (aAudioChange.matcher(cmd).matches()) {
-				eng.setCurrentAudioStream(next(eng.getAudioStreamInfo(), eng.getCurrentAudioStreamInfo()));
-				return true;
-			}
 		}
 
 		Matcher m;
@@ -223,8 +167,7 @@ class VoiceCommandHandler {
 			else if (matches(lPlaylists, location)) fid = R.id.playlists_fragment;
 
 			if (fid == ID_NULL) {
-				if (amgr.hasAddon(R.id.tv_fragment) && matches(lTV, location)) fid = R.id.tv_fragment;
-				else if (amgr.hasAddon(R.id.youtube_fragment) && matches(lYoutube, location))
+				if (amgr.hasAddon(R.id.youtube_fragment) && matches(lYoutube, location))
 					fid = R.id.youtube_fragment;
 				else if (amgr.hasAddon(R.id.web_browser_fragment) && matches(lBrowser, location))
 					fid = R.id.web_browser_fragment;
@@ -342,10 +285,5 @@ class VoiceCommandHandler {
 			if (nums[i].equals(n) || nums[i].contains(v1) || nums[i].contains(v2)) return i;
 		}
 		return -1;
-	}
-
-	private static <T> T next(List<T> l, T t) {
-		int idx = l.indexOf(t);
-		return (idx < 0) ? t : l.get((++idx == l.size()) ? 0 : idx);
 	}
 }

@@ -2,12 +2,8 @@ package me.aap.fermata.ui.fragment;
 
 import static android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION;
 import static android.os.Build.VERSION.SDK_INT;
-import static me.aap.fermata.BuildConfig.ENABLE_GS;
 import static me.aap.fermata.util.Utils.isSafSupported;
-import static me.aap.fermata.vfs.FermataVfsManager.GDRIVE_ID;
 import static me.aap.fermata.vfs.FermataVfsManager.M3U_ID;
-import static me.aap.fermata.vfs.FermataVfsManager.SFTP_ID;
-import static me.aap.fermata.vfs.FermataVfsManager.SMB_ID;
 import static me.aap.utils.async.Completed.completed;
 import static me.aap.utils.function.ResultConsumer.Cancel.isCancellation;
 
@@ -22,9 +18,6 @@ import android.view.animation.AnimationUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
-
-import com.google.android.play.core.install.InstallException;
-import com.google.android.play.core.splitinstall.SplitInstallException;
 
 import java.util.List;
 
@@ -134,15 +127,9 @@ public class FoldersFragment extends MediaLibFragment {
 			if (isSafSupported(a)) {
 				if ((SDK_INT < Build.VERSION_CODES.TIRAMISU) ||
 						App.get().hasManifestPermission(Manifest.permission.MANAGE_EXTERNAL_STORAGE)) {
-					b.addItem(R.id.vfs_file_system, R.string.vfs_file_system);
 				}
-				b.addItem(R.id.vfs_content, R.string.vfs_content);
 			} else {
-				b.addItem(R.id.vfs_file_system, R.string.vfs_file_system);
 			}
-			b.addItem(R.id.vfs_sftp, R.string.vfs_sftp);
-			b.addItem(R.id.vfs_smb, R.string.vfs_smb);
-			if (ENABLE_GS) b.addItem(R.id.vfs_gdrive, R.string.vfs_gdrive);
 			b.addItem(R.id.m3u_playlist, R.string.m3u_playlist);
 		});
 	}
@@ -155,15 +142,6 @@ public class FoldersFragment extends MediaLibFragment {
 			return true;
 		} else if (itemId == R.id.vfs_content) {
 			addFolderIntent();
-			return true;
-		} else if (ENABLE_GS && (itemId == R.id.vfs_gdrive)) {
-			addFolderVfs(GDRIVE_ID, R.string.vfs_gdrive);
-			return true;
-		} else if (itemId == R.id.vfs_sftp) {
-			addFolderVfs(SFTP_ID, R.string.vfs_sftp);
-			return true;
-		} else if (itemId == R.id.vfs_smb) {
-			addFolderVfs(SMB_ID, R.string.vfs_smb);
 			return true;
 		} else if (itemId == R.id.m3u_playlist) {
 			addFolderVfs(M3U_ID, R.string.m3u_playlist);
@@ -204,24 +182,18 @@ public class FoldersFragment extends MediaLibFragment {
 	private void addFolderVfs(String provId, @StringRes int name) {
 		FermataVfsManager mgr = getLib().getVfsManager();
 		mgr.getProvider(provId).then(p -> p.select(getMainActivity(), mgr.getFileSystems(provId)))
-				.main().onFailure(fail -> failedToLoadModule(name, fail)).onSuccess(this::addFolderResult);
+				.main().onFailure(fail -> failedToAddFolder(name, fail)).onSuccess(this::addFolderResult);
 	}
 
-	private void failedToLoadModule(@StringRes int name, Throwable ex) {
+	private void failedToAddFolder(@StringRes int name, Throwable ex) {
 		getMainActivity().showFragment(R.id.folders_fragment);
 		if (isCancellation(ex)) return;
 
 		App.get().getHandler().post(() -> {
-			String n = getString(name);
-			Log.e(ex, "Failed to add folder: ", name);
-
-			if (ex instanceof InstallException || ex instanceof SplitInstallException) {
-				UiUtils.showAlert(getContext(), getString(R.string.err_failed_install_module, n));
-			} else {
-				String msg = ex.getLocalizedMessage();
-				UiUtils.showAlert(getContext(),
-						getString(R.string.err_failed_add_folder, (msg != null) ? msg : ex.toString()));
-			}
+			Log.e(ex, "Failed to add folder: ", getString(name));
+			String msg = ex.getLocalizedMessage();
+			UiUtils.showAlert(getContext(),
+					getString(R.string.err_failed_add_folder, (msg != null) ? msg : ex.toString()));
 		});
 	}
 

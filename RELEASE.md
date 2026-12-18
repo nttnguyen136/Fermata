@@ -24,8 +24,8 @@ Dùng `./release.sh build` để build và kiểm tra tại chỗ với mã hi�
 
 - Trên máy ảo điện thoại, dùng `bundletool build-apks` và `install-apks` với AAB chuẩn bị phát hành. Khi kiểm tra cập nhật, cài bản Internal testing trước với cùng khóa dùng để tạo APK kiểm thử, rồi cài đè bản mới. Kiểm tra mã phiên bản, ứng dụng lên foreground và crash log.
 - Chạy `python3 scripts/test-phone-navigation.py` trên máy ảo x86_64. Lệnh kiểm tra `mobileDebug`, không phải AAB release hay màn hình ô tô. Bài kiểm tra dùng trang WebView cục bộ để xác minh lịch sử và nút Quay lại. Workflow `Sumicar mobile checks` chạy bài kiểm tra và kiểm tra chế độ cài cùng app của module trong AAB `mobileRelease`.
-- Mở các tính năng đã thay đổi trên AAB release. Ví dụ, mở YouTube và phát MP4 mẫu bằng VLC. Với FPT Play, mở tab và xác nhận trang thật tải được qua HTTPS. Địa chỉ chính thức là `https://fptplay.vn/`.
-- Sau khi phát hành, xác nhận mã phiên bản rồi thử lại các tính năng trên lượt cài từ CH Play. Google Drive đi kèm bản build có Google Services.
+- Mở các tính năng đã thay đổi trên AAB release. Ví dụ, mở YouTube và phát video trong WebView. Với FPT Play, mở tab và xác nhận trang thật tải được qua HTTPS. Địa chỉ chính thức là `https://fptplay.vn/`.
+- Sau khi phát hành, xác nhận mã phiên bản rồi thử lại các tính năng trên lượt cài từ CH Play.
 
 ## Ghi nhận kết quả
 
