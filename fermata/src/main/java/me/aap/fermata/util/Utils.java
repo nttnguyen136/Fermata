@@ -83,7 +83,7 @@ public class Utils {
 
 	// A workaround for Resources$NotFoundException
 	public static Context dynCtx(Context ctx) {
-		if (!BuildConfig.AUTO) SplitCompat.install(ctx);
+		if (!BuildConfig.STANDALONE_AUTO) SplitCompat.install(ctx);
 		return ctx;
 	}
 

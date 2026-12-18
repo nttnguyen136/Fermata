@@ -6,6 +6,8 @@ android {
         applicationId project.getProperties().getOrDefault('APP_ID', 'com.nttng.dev.sumicar')
         versionCode VERSION_CODE
         versionName VERSION_NAME
+        // Both distributions support the projected car UI.
+        buildConfigField "boolean", 'AUTO', 'true'
         base.archivesName = "fermata-$versionName"
 
         ndk {
@@ -64,7 +66,7 @@ android {
                     .getOrDefault('APP_NAME', "@string/app_name_mobile")
             resValue "string", "media_service_name", "@string/media_service_name_mobile"
             resValue "drawable", "media_service_icon", "@drawable/launcher"
-            buildConfigField "boolean", 'AUTO', 'false'
+            buildConfigField "boolean", 'STANDALONE_AUTO', 'false'
             buildConfigField "boolean", 'ENABLE_GS', "${gradle.ext.enableGoogleServices}"
         }
 
@@ -75,13 +77,8 @@ android {
                     .getOrDefault('APP_NAME', "@string/app_name_auto")
             resValue "string", "media_service_name", "@string/media_service_name_auto"
             resValue "drawable", "media_service_icon", "@drawable/media_service"
-            buildConfigField "boolean", 'AUTO', 'true'
+            buildConfigField "boolean", 'STANDALONE_AUTO', 'true'
             buildConfigField "boolean", 'ENABLE_GS', "${gradle.ext.enableGoogleServices}"
-
-            dependencies {
-                implementation files('lib/auto/aauto.aar')
-                compileOnly files('lib/auto/xposed-api-82.jar')
-            }
         }
     }
     packagingOptions {
@@ -115,6 +112,8 @@ dependencies {
     implementation libs.firebaseEncodersJson
     implementation libs.firebaseEncoders
     implementation libs.javaxInject
+    implementation files('lib/auto/aauto.aar')
+    autoCompileOnly files('lib/auto/xposed-api-82.jar')
     autoImplementation libs.androidxCarApp
 }
 

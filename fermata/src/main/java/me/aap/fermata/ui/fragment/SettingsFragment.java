@@ -685,7 +685,7 @@ public class SettingsFragment extends MainActivityFragment
 				o.onClick = () -> importPrefs(a);
 			});
 		}
-		if (BuildConfig.AUTO) {
+		if (BuildConfig.STANDALONE_AUTO) {
 			sub1.addBooleanPref(o -> {
 				o.store = a.getPrefs();
 				o.pref = MainActivityPrefs.CHECK_UPDATES;

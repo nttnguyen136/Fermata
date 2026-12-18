@@ -46,7 +46,7 @@ public class AddonInfo implements Comparable<AddonInfo> {
 	}
 
 	public static boolean usesPhoneNavigation(Context context) {
-		return !BuildConfig.AUTO &&
+		return !BuildConfig.STANDALONE_AUTO &&
 				!context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
 	}
 

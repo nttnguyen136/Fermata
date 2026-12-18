@@ -17,6 +17,7 @@ import static android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED;
 import static android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON;
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static me.aap.fermata.BuildConfig.AUTO;
+import static me.aap.fermata.BuildConfig.STANDALONE_AUTO;
 import static me.aap.fermata.action.KeyEventHandler.handleKeyEvent;
 import static me.aap.fermata.ui.activity.MainActivityPrefs.BRIGHTNESS;
 import static me.aap.fermata.ui.activity.MainActivityPrefs.CHANGE_BRIGHTNESS;
@@ -365,7 +366,7 @@ public class MainActivityDelegate extends ActivityDelegate
 	}
 
 	private void checkUpdates() {
-		if (!AUTO) return;
+		if (!STANDALONE_AUTO) return;
 		if (getAppActivity() instanceof MainActivity a) a.uninstallControl().thenRun(() -> {
 			if (getPrefs().getCheckUpdatesPref()) a.checkUpdates();
 		});
@@ -373,7 +374,7 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	@Override
 	protected void setUncaughtExceptionHandler() {
-		if (!AUTO || getAppActivity().isCarActivity()) return;
+		if (!STANDALONE_AUTO || getAppActivity().isCarActivity()) return;
 		super.setUncaughtExceptionHandler();
 	}
 
