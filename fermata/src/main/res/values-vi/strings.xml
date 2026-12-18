@@ -380,5 +380,6 @@
     <string name="err_failed_install_module">Không cài đặt được mô-đun: %1$s</string>
     <string name="err_failed_to_download">Không thể tải xuống %1$s</string>
     <string name="err_no_audio_record_perm">Không được cấp quyền ghi âm</string>
+    <string name="nav_fullscreen">Toàn màn hình</string>
     <string name="nav_more">Thêm</string>
 </resources>

@@ -456,6 +456,10 @@ public class MainActivityDelegate extends ActivityDelegate
 		return AUTO && getAppActivity().isCarActivity() || FermataApplication.get().isMirroringMode();
 	}
 
+	public boolean usesFixedNavigation() {
+		return isCarActivity() || AddonInfo.usesFixedNavigation(getContext());
+	}
+
 	public boolean usesPhoneNavigation() {
 		return !isCarActivity() && AddonInfo.usesPhoneNavigation(getContext());
 	}
@@ -570,7 +574,7 @@ public class MainActivityDelegate extends ActivityDelegate
 	@Override
 	public float getNavBarSize() {
 		float scale = getPrefs().getNavBarSizePref(this);
-		return usesPhoneNavigation() ? Math.max(1.4F, scale) : scale;
+		return usesFixedNavigation() ? Math.max(1.4F, scale) : scale;
 	}
 
 	public BodyLayout getBody() {
@@ -1035,6 +1039,7 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	@LayoutRes
 	private int getLayout() {
+		if (usesFixedNavigation()) return R.layout.main_activity;
 		MainActivityPrefs prefs = getPrefs();
 		return switch (prefs.getNavBarPosPref(this)) {
 			case NavBarView.POSITION_LEFT -> R.layout.main_activity_left;

@@ -101,7 +101,7 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 		});
 
 		if (getClass() == WebBrowserAddon.class) {
-			if (!getInfo().isBuiltInOnPhone(ctx)) {
+			if (!getInfo().isBuiltInForNavigation(ctx)) {
 				set.addBooleanPref(o -> {
 					o.store = getPreferenceStore();
 					o.pref = WEB_OPEN_ON_START;

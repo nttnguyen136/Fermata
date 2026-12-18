@@ -52,6 +52,9 @@ public abstract class MainActivityFragment extends ActivityFragment {
 		return super.onBackPressed();
 	}
 
+	public void toggleFullScreen() {
+	}
+
 	public void contributeToNavBarMenu(OverlayMenu.Builder builder) {
 	}
 

@@ -757,7 +757,7 @@ public class SettingsFragment extends MainActivityFragment
 				o.title = R.string.use_dpad_cursor;
 			});
 		}
-		ps.addListPref(o -> {
+		if (!a.usesFixedNavigation() && nbPos != MainActivityPrefs.NAV_BAR_POS_AA) ps.addListPref(o -> {
 			o.store = a.getPrefs();
 			o.pref = nbPos;
 			o.title = R.string.nav_bar_pos;
@@ -1015,7 +1015,7 @@ public class SettingsFragment extends MainActivityFragment
 		void configure(PreferenceSet set) {
 			this.set = set;
 
-			boolean builtIn = info.isBuiltInOnPhone(FermataApplication.get());
+			boolean builtIn = info.isBuiltInForNavigation(FermataApplication.get());
 			if (!builtIn) {
 				set.addBooleanPref(o -> {
 					o.title = R.string.enable;

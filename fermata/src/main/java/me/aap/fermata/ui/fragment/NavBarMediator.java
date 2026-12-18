@@ -73,24 +73,22 @@ public class NavBarMediator extends PrefNavBarMediator
 
 	@Override
 	protected Collection<NavBarItem> getItems(NavBarView nb) {
-		int max = nb.suggestItemCount() - 1;
-		Collection<String> names = getLayout(nb);
-		List<NavBarItem> items = new ArrayList<>(names.size());
+		List<NavBarItem> items = new ArrayList<>(4);
 		AddonManager amgr = getAddonManager();
 		Context ctx = nb.getContext();
 
-		if (MainActivityDelegate.get(ctx).usesPhoneNavigation()) {
+		if (MainActivityDelegate.get(ctx).usesFixedNavigation()) {
+			items.add(create(ctx, R.id.nav_fullscreen, R.drawable.fullscreen, R.string.nav_fullscreen, true));
 			if (amgr.hasAddon(R.id.youtube_fragment))
 				items.add(create(ctx, R.id.youtube_fragment, R.drawable.youtube, R.string.addon_name_youtube, true));
-			if (amgr.hasAddon(R.id.web_browser_fragment))
-				items.add(create(ctx, R.id.web_browser_fragment, R.drawable.web, R.string.addon_name_web_browser, true));
 			if (amgr.hasAddon(R.id.fpt_play_fragment))
 				items.add(create(ctx, R.id.fpt_play_fragment, R.drawable.tv, R.string.addon_name_fpt_play, true));
 			items.add(create(ctx, R.id.menu, R.drawable.more, R.string.nav_more, true));
 			return items;
 		}
 
-		for (String name : names) {
+		int max = nb.suggestItemCount() - 1;
+		for (String name : getLayout(nb)) {
 			switch (name) {
 				case "folders":
 					items.add(
@@ -126,13 +124,13 @@ public class NavBarMediator extends PrefNavBarMediator
 
 	@Override
 	protected boolean canSwap(NavBarView nb) {
-		return !MainActivityDelegate.get(nb.getContext()).usesPhoneNavigation();
+		return !MainActivityDelegate.get(nb.getContext()).usesFixedNavigation();
 	}
 
 	@Override
 	public void initButton(NavButtonView button, Drawable icon, CharSequence text) {
 		super.initButton(button, icon, text);
-		if (MainActivityDelegate.get(button.getContext()).usesPhoneNavigation()) {
+		if (MainActivityDelegate.get(button.getContext()).usesFixedNavigation()) {
 			button.setLabelAlwaysVisible(true);
 			button.setContentDescription(text);
 		}
@@ -193,7 +191,9 @@ public class NavBarMediator extends PrefNavBarMediator
 
 	@Override
 	public void itemSelected(View item, int id, ActivityDelegate a) {
-		if (id == R.id.menu) {
+		if (id == R.id.nav_fullscreen) {
+			if (a.getActiveFragment() instanceof MainActivityFragment f) f.toggleFullScreen();
+		} else if (id == R.id.menu) {
 			showMenu(MainActivityDelegate.get(item.getContext()));
 		} else {
 			super.itemSelected(item, id, a);
@@ -256,7 +256,7 @@ public class NavBarMediator extends PrefNavBarMediator
 		menu.show(b -> {
 			b.setSelectionHandler(this);
 
-			if (a.usesPhoneNavigation()) {
+			if (a.usesFixedNavigation()) {
 				b.addItem(R.id.folders_fragment, me.aap.utils.R.drawable.folder, R.string.folders)
 						.setHandler(i -> a.showFragment(i.getItemId()) != null);
 				b.addItem(R.id.favorites_fragment, R.drawable.favorite_filled, R.string.favorites)
@@ -266,8 +266,7 @@ public class NavBarMediator extends PrefNavBarMediator
 				for (FermataAddon addon : getAddonManager().getAddons()) {
 					if (!(addon instanceof FermataFragmentAddon f)) continue;
 					int id = f.getFragmentId();
-					if ((id == R.id.youtube_fragment) || (id == R.id.web_browser_fragment) ||
-							(id == R.id.fpt_play_fragment)) continue;
+					if ((id == R.id.youtube_fragment) || (id == R.id.fpt_play_fragment)) continue;
 					AddonInfo info = addon.getInfo();
 					b.addItem(id, info.icon, info.addonName)
 							.setHandler(i -> a.showFragment(i.getItemId()) != null);

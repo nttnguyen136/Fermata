@@ -216,6 +216,15 @@ public class WebBrowserFragment extends MainActivityFragment
 	}
 
 	@Override
+	public void toggleFullScreen() {
+		FermataWebView web = getWebView();
+		FermataChromeClient chrome = (web == null) ? null : web.getWebChromeClient();
+		if (chrome == null) return;
+		if (chrome.isFullScreen()) chrome.exitFullScreen();
+		else if (chrome.canEnterFullScreen()) chrome.enterFullScreen();
+	}
+
+	@Override
 	public boolean onBackPressed() {
 		FermataWebView v = getWebView();
 		if (v == null) return false;
@@ -289,7 +298,7 @@ public class WebBrowserFragment extends MainActivityFragment
 		if (!chrome.isFullScreen()) {
 			if (chrome.canEnterFullScreen()) {
 				b.addItem(R.id.fullscreen,
-						ResourcesCompat.getDrawable(res, R.drawable.fullscreen, theme),
+						ResourcesCompat.getDrawable(res, me.aap.fermata.R.drawable.fullscreen, theme),
 						res.getString(R.string.full_screen)).setHandler(this);
 			}
 		} else {

@@ -2,7 +2,8 @@ package me.aap.fermata.ui;
 
 import static android.view.KeyEvent.KEYCODE_BACK;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 
 import android.os.SystemClock;
@@ -21,6 +22,7 @@ import java.util.function.Predicate;
 
 import me.aap.fermata.R;
 import me.aap.fermata.ui.activity.MainActivity;
+import me.aap.fermata.ui.activity.MainActivityDelegate;
 
 @RunWith(AndroidJUnit4.class)
 public class PhoneNavigationTest {
@@ -32,14 +34,19 @@ public class PhoneNavigationTest {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
 			scenario.onActivity(a -> {
-				assertNotNull(a.findViewById(R.id.web_browser_fragment));
-				assertNotNull(a.findViewById(R.id.fpt_play_fragment));
-				assertNotNull(a.findViewById(R.id.menu));
+				ViewGroup bar = a.findViewById(R.id.nav_bar);
+				int[] ids = {R.id.nav_fullscreen, R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.menu};
+				assertEquals(ids.length, bar.getChildCount());
+				for (int i = 0; i < ids.length; i++) assertEquals(ids[i], bar.getChildAt(i).getId());
+				assertNull(bar.findViewById(R.id.web_browser_fragment));
 				a.findViewById(R.id.fpt_play_fragment).performClick();
 			});
 			await(scenario, a -> selected(a, R.id.fpt_play_fragment), "selects FPT Play");
+			scenario.onActivity(a -> a.findViewById(R.id.menu).performClick());
+			await(scenario, a -> a.findViewById(R.id.web_browser_fragment) != null, "Browser in More");
 			scenario.onActivity(a -> a.findViewById(R.id.web_browser_fragment).performClick());
-			await(scenario, a -> selected(a, R.id.web_browser_fragment) && visibleWebView(a) != null,
+			await(scenario, a -> MainActivityDelegate.get(a).getActiveFragmentId() == R.id.web_browser_fragment
+					&& visibleWebView(a) != null,
 					"switches to Browser");
 
 			scenario.onActivity(a -> loadPage(visibleWebView(a), FIRST_PAGE, "First page"));
@@ -52,7 +59,8 @@ public class PhoneNavigationTest {
 					"loads second local page and records history");
 
 			getInstrumentation().sendKeyDownUpSync(KEYCODE_BACK);
-			await(scenario, a -> selected(a, R.id.web_browser_fragment) && onPage(a, FIRST_PAGE),
+			await(scenario, a -> MainActivityDelegate.get(a).getActiveFragmentId() == R.id.web_browser_fragment
+					&& onPage(a, FIRST_PAGE),
 					"one Back stays in Browser and returns to the first page");
 			getInstrumentation().sendKeyDownUpSync(KEYCODE_BACK);
 			await(scenario, a -> selected(a, R.id.youtube_fragment) && a.hasWindowFocus(),

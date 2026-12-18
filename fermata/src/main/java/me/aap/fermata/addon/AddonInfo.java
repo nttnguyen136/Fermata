@@ -46,14 +46,17 @@ public class AddonInfo implements Comparable<AddonInfo> {
 	}
 
 	public static boolean usesPhoneNavigation(Context context) {
-		return !BuildConfig.STANDALONE_AUTO &&
-				!context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+		return !BuildConfig.STANDALONE_AUTO && usesFixedNavigation(context);
 	}
 
-	public boolean isBuiltInOnPhone(Context context) {
+	public static boolean usesFixedNavigation(Context context) {
+		return !context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+	}
+
+	public boolean isBuiltInForNavigation(Context context) {
 		return ((addonName == R.string.addon_name_youtube) ||
 				(addonName == R.string.addon_name_web_browser) ||
-				(addonName == R.string.addon_name_fpt_play)) && usesPhoneNavigation(context);
+				(addonName == R.string.addon_name_fpt_play)) && usesFixedNavigation(context);
 	}
 
 	public boolean isInstalled() {
