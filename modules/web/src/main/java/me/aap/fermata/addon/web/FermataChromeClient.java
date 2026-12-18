@@ -21,7 +21,6 @@ import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -117,7 +116,7 @@ public class FermataChromeClient extends WebChromeClient {
 		beginFullScreen(view, callback);
 	}
 
-	protected void beginFullScreen(View view, CustomViewCallback callback) {
+	private void beginFullScreen(View view, CustomViewCallback callback) {
 		customView = view;
 		customViewCallback = callback;
 		MainActivityDelegate a = MainActivityDelegate.get(view.getContext());
@@ -153,8 +152,8 @@ public class FermataChromeClient extends WebChromeClient {
 		a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED);
 	}
 
-	protected boolean hasPendingFullScreenRequest() {
-		return fullScreenReq != null;
+	public boolean isPageFullScreen() {
+		return customView == web;
 	}
 
 	public boolean isFullScreen() {
@@ -188,10 +187,6 @@ public class FermataChromeClient extends WebChromeClient {
 
 	@SuppressWarnings("UnusedReturnValue")
 	public FutureSupplier<Void> enterFullScreen() {
-		return enterFullScreen(false);
-	}
-
-	FutureSupplier<Void> enterFullScreen(boolean fromNavButton) {
 		if (isFullScreen()) return completedVoid();
 
 		Promise<Void> req;
@@ -204,12 +199,13 @@ public class FermataChromeClient extends WebChromeClient {
 
 		fullScreenReq = req = new Promise<>();
 
-		if (!web.requestFullScreen(fromNavButton)) {
-			onShowCustomView(new FrameLayout(web.getContext()), () -> {
-			});
-		}
+		if (!web.requestFullScreen()) enterPageFullScreen();
 
 		return req;
+	}
+
+	void enterPageFullScreen() {
+		if (!isFullScreen()) beginFullScreen(web, () -> {});
 	}
 
 	public FutureSupplier<Void> exitFullScreen() {

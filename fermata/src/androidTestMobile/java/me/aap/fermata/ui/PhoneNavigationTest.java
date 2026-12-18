@@ -30,13 +30,14 @@ public class PhoneNavigationTest {
 	private static final String SECOND_PAGE = "https://sumicar.test/second";
 
 	@Test
-	public void youtubeInlinePreviewFullscreen() {
+	public void youtubePageFullscreenWithInlinePreview() {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null,
 					"opens YouTube WebView");
 			scenario.onActivity(a -> visibleWebView(a).loadDataWithBaseURL(FIRST_PAGE, """
 					<video hidden></video><video id="preview" muted playsinline></video>
 					<script>
+					const initialHeight = innerHeight;
 					const canvas = document.createElement('canvas');
 					const video = document.getElementById('preview');
 					video.srcObject = canvas.captureStream(10);
@@ -45,7 +46,8 @@ public class PhoneNavigationTest {
 					setInterval(() => {
 					  if (video.paused) return;
 					  const r = video.getBoundingClientRect();
-					  document.title = r.width >= innerWidth - 1 && r.height >= innerHeight - 1 ? 'expanded' : 'playing';
+					  document.title = r.width >= innerWidth - 1 && r.height >= innerHeight - 1 ? 'expanded' :
+					    innerHeight > initialHeight ? 'page' : 'playing';
 					}, 100);
 					video.play();
 					</script>
@@ -59,13 +61,37 @@ public class PhoneNavigationTest {
 				button.performClick();
 			});
 			await(scenario, a -> !a.findViewById(R.id.nav_bar).isShown() &&
-					(visibleWebView(a) == null || "expanded".equals(visibleWebView(a).getTitle())),
-					"preview fills the screen");
+					visibleWebView(a) != null && "page".equals(visibleWebView(a).getTitle()),
+					"YouTube page expands while the preview stays inline");
 			// Android's first-use immersive mode tutorial can intercept an injected key event.
 			scenario.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
 			await(scenario, a -> a.findViewById(R.id.nav_bar).isShown() && visibleWebView(a) != null &&
 					"playing".equals(visibleWebView(a).getTitle()) && selected(a, R.id.youtube_fragment),
 					"Back exits fullscreen on YouTube");
+		}
+	}
+
+	@Test
+	public void pageFullscreenWithoutVideo() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
+			for (int tab : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment}) {
+				scenario.onActivity(a -> {
+					if (!selected(a, tab)) a.findViewById(tab).performClick();
+				});
+				await(scenario, a -> selected(a, tab) && visibleWebView(a) != null, "opens web tab");
+				String title = "Page without video " + tab;
+				scenario.onActivity(a -> loadPage(visibleWebView(a), FIRST_PAGE, title));
+				Predicate<MainActivity> loaded = a -> visibleWebView(a) != null &&
+						title.equals(visibleWebView(a).getTitle());
+				await(scenario, loaded, "loads " + title);
+				scenario.onActivity(a -> a.findViewById(R.id.nav_fullscreen).performClick());
+				await(scenario, a -> !a.findViewById(R.id.nav_bar).isShown() && loaded.test(a),
+						"shows the page fullscreen without a video");
+				scenario.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
+				await(scenario, a -> a.findViewById(R.id.nav_bar).isShown() && selected(a, tab) &&
+						loaded.test(a), "Back restores the same page and tab");
+			}
 		}
 	}
 

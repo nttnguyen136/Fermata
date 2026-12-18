@@ -20,7 +20,6 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
  * @author Andrey Pavlenko
  */
 public class YoutubeChromeClient extends FermataChromeClient {
-	private boolean inline;
 
 	public YoutubeChromeClient(FermataWebView web, VideoView videoView) {
 		super(web, videoView);
@@ -44,31 +43,15 @@ public class YoutubeChromeClient extends FermataChromeClient {
 	}
 
 	protected void setFullScreen(MainActivityDelegate a, boolean fullScreen) {
-		a.setVideoMode(fullScreen, getFullScreenView());
+		if (isPageFullScreen()) super.setFullScreen(a, fullScreen);
+		else a.setVideoMode(fullScreen, getFullScreenView());
 	}
 
 	@Override
 	public void onShowCustomView(View view, CustomViewCallback callback) {
-		if (inline) onHideCustomView();
+		if (isPageFullScreen()) onHideCustomView();
 		getWebView().setVisibility(GONE);
 		super.onShowCustomView(view, callback);
-	}
-
-	void inlineFullScreen(boolean active) {
-		FermataWebView web = getWebView();
-		if (!active) {
-			if (inline) onHideCustomView();
-			return;
-		}
-		if (!hasPendingFullScreenRequest() || !web.isShown() || isFullScreen()) {
-			web.evaluateJavascript("window.fermataExitInline?.()", null);
-			return;
-		}
-		inline = true;
-		beginFullScreen(web, () -> {
-			inline = false;
-			web.evaluateJavascript("window.fermataExitInline?.()", null);
-		});
 	}
 
 	@Override
@@ -81,6 +64,7 @@ public class YoutubeChromeClient extends FermataChromeClient {
 	}
 
 	protected boolean onTouchEvent(View v, MotionEvent event) {
+		if (isPageFullScreen()) return super.onTouchEvent(v, event);
 		if (!isFullScreen()) return false;
 		YoutubeWebView w = (YoutubeWebView) getWebView();
 		// Leave the touches to YouTube's controls, only show the floating button

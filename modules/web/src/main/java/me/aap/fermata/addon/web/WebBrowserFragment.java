@@ -50,6 +50,7 @@ import me.aap.utils.ui.view.ToolBarView;
 public class WebBrowserFragment extends MainActivityFragment
 		implements OverlayMenu.SelectionHandler, MainActivityListener {
 	private boolean fullScreenOnResume;
+	private boolean pageFullScreenOnResume;
 
 	@Override
 	public int getFragmentId() {
@@ -118,6 +119,7 @@ public class WebBrowserFragment extends MainActivityFragment
 		FermataChromeClient chrome = v.getWebChromeClient();
 		if (chrome != null) {
 			if (chrome.isFullScreen()) {
+				pageFullScreenOnResume = chrome.isPageFullScreen();
 				chrome.exitFullScreen();
 				fullScreenOnResume = true;
 			} else {
@@ -137,7 +139,9 @@ public class WebBrowserFragment extends MainActivityFragment
 		v.onResume();
 		MainActivityDelegate.getActivityDelegate(getContext()).onSuccess(a -> a.post(() -> {
 			FermataChromeClient chrome = v.getWebChromeClient();
-			if (chrome != null) chrome.enterFullScreen();
+			if (chrome == null) return;
+			if (pageFullScreenOnResume) chrome.enterPageFullScreen();
+			else chrome.enterFullScreen();
 		}));
 	}
 
@@ -221,8 +225,7 @@ public class WebBrowserFragment extends MainActivityFragment
 		FermataChromeClient chrome = (web == null) ? null : web.getWebChromeClient();
 		if (chrome == null) return;
 		if (chrome.isFullScreen()) chrome.exitFullScreen();
-		// An explicit tap can target a muted YouTube preview without a media session.
-		else chrome.enterFullScreen(true);
+		else chrome.enterPageFullScreen();
 	}
 
 	@Override
