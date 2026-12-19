@@ -1,0 +1,27 @@
+<resources>
+    <style name="PlaybackPanelTheme">
+        <item name="appControlPanelStyle">@style/PlaybackPanelStyle</item>
+        <item name="appSeekBarStyle">@style/PlaybackSeekStyle</item>
+        <item name="colorAccent">@color/nav_accent</item>
+    </style>
+
+    <style name="PlaybackPanelStyle" parent="AppTheme.ControlPanelStyle">
+        <item name="size">78dp</item>
+        <item name="tint">@color/nav_selected</item>
+        <item name="textAppearance">@style/PlaybackTime</item>
+    </style>
+
+    <style name="PlaybackTime" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/nav_selected</item>
+    </style>
+
+    <style name="PlaybackSeekStyle" parent="AppTheme.SeekBarStyle">
+        <item name="android:textColor">@color/nav_selected</item>
+        <item name="android:thumbTint">@color/nav_selected</item>
+        <item name="android:progressTint">@color/nav_accent</item>
+        <item name="android:progressBackgroundTint">#535356</item>
+        <item name="android:secondaryProgressTint">#808084</item>
+    </style>
+</resources>

@@ -91,7 +91,9 @@ public class ControlPanelView extends ConstraintLayout
 				R.attr.appControlPanelStyle, R.style.AppTheme_ControlPanelStyle);
 		size = ta.getLayoutDimension(R.styleable.ControlPanelView_size, 0);
 		textAppearance = ta.getResourceId(R.styleable.ControlPanelView_textAppearance, 0);
-		setBackgroundColor(ta.getColor(R.styleable.ControlPanelView_android_colorBackground, 0));
+		if (getBackground() == null) {
+			setBackgroundColor(ta.getColor(R.styleable.ControlPanelView_android_colorBackground, 0));
+		}
 		ta.recycle();
 
 		MainActivityDelegate a = getActivity();
@@ -103,6 +105,13 @@ public class ControlPanelView extends ConstraintLayout
 		g.setOnClickListener(this::showHideBars);
 		g = findViewById(R.id.control_menu_button);
 		g.setOnClickListener(this::showMenu);
+		if (a.usesFixedNavigation()) {
+			ImageView play = findViewById(R.id.control_play_pause);
+			play.setBackgroundResource(R.drawable.playback_action);
+			play.setImageResource(R.drawable.playback_state);
+			play.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+			play.setPadding(0, 0, 0, 0);
+		}
 		setShowHideBarsIcon(a);
 	}
 
@@ -153,7 +162,14 @@ public class ControlPanelView extends ConstraintLayout
 		int pad = 2 * toIntPx(getContext(), 4) + textPad;
 		int iconSize = (int) (textSize + pad);
 		int panelSize = (int) (size * scale);
-		int buttonSize = (int) (panelSize - textSize - pad);
+		int buttonSize = panelSize - iconSize;
+		if (getActivity().usesFixedNavigation()) {
+			buttonSize = Math.max(toIntPx(getContext(), 48), buttonSize);
+			panelSize = iconSize + buttonSize;
+			int buttonPad = Math.round(buttonSize * 0.12f);
+			for (int id : new int[]{R.id.control_prev, R.id.control_rw, R.id.control_ff, R.id.control_next})
+				findViewById(id).setPadding(0, buttonPad, 0, buttonPad);
+		}
 		ControlPanelSeekView seek = findViewById(R.id.seek_bar);
 
 		if (seek.isEnabled()) {
@@ -175,7 +191,7 @@ public class ControlPanelView extends ConstraintLayout
 		}
 
 		setHeight(R.id.control_next, buttonSize);
-		getLayoutParams().height = panelSize;
+		getLayoutParams().height = panelSize + getPaddingTop() + getPaddingBottom();
 	}
 
 	private void seTextAppearance(TextView t, float size) {

@@ -1033,6 +1033,11 @@ public class MainActivityDelegate extends ActivityDelegate
 		floatingButton.setScale(getPrefs().getTextIconSizePref(this));
 		if (usesFixedNavigation()) {
 			a.findViewById(R.id.main_activity).setBackgroundColor(android.graphics.Color.BLACK);
+			for (int id : new int[]{R.id.control_menu, R.id.nav_menu_view}) {
+				View menu = a.findViewById(id);
+				menu.setBackgroundResource(R.drawable.settings_popup);
+				menu.setClipToOutline(true);
+			}
 			floatingButton.setBackgroundTintList(ColorStateList.valueOf(getContext().getColor(R.color.nav_surface)));
 			floatingButton.setImageTintList(ColorStateList.valueOf(getContext().getColor(R.color.nav_selected)));
 			floatingButton.setAlpha(0.94F);

@@ -30,8 +30,14 @@
 
     <me.aap.fermata.ui.view.ControlPanelView
         android:id="@+id/control_panel"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/playback_panel"
+        android:theme="@style/PlaybackPanelTheme"
+        app:layout_constraintWidth_max="480dp"
+        app:layout_goneMarginBottom="8dp"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/nav_bar"
         app:layout_constraintEnd_toEndOf="parent"
@@ -94,20 +100,30 @@
         android:id="@+id/control_menu"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:theme="@style/SettingsPopupTheme"
         android:elevation="10dp"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/control_panel"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/control_panel"
         app:layout_constraintVertical_bias="1" />
 
     <me.aap.utils.ui.menu.OverlayMenuView
         android:id="@+id/nav_menu_view"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:elevation="10dp"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginVertical="8dp"
+        android:theme="@style/SettingsPopupTheme"
+        android:elevation="12dp"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/nav_bar"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constrainedHeight="true"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintHorizontal_bias="1"
         app:layout_constraintVertical_bias="1" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

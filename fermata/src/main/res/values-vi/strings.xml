@@ -361,7 +361,7 @@
     <string name="accessibility_dsc">Dịch vụ trợ năng được Fermata Mirror sử dụng để mô phỏng các sự kiện trên màn hình cảm ứng.</string>
     <string name="media_projection_action_text">Bắt đầu ngay</string>
 
-    <string name="about">About</string>
+    <string name="about">Giới thiệu</string>
     <string name="about_html"><![CDATA[<H1 align="center">Fermata Media Player</H1>
         <p>Fermata Media Player is a free, open source audio and video player with a simple and
         intuitive interface.</p>

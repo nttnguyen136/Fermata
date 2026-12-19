@@ -3,4 +3,7 @@
     <string name="browser_address_hint">Tìm kiếm hoặc nhập địa chỉ</string>
     <string name="browser_back">Quay lại</string>
     <string name="browser_next">Tiến tới</string>
+    <string name="desktop_version">Phiên bản máy tính</string>
+    <string name="full_screen">Toàn màn hình</string>
+    <string name="full_screen_exit">Thoát toàn màn hình</string>
 </resources>
