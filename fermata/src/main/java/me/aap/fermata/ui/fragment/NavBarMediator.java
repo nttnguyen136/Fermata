@@ -4,6 +4,8 @@ import static android.view.View.FOCUS_DOWN;
 import static android.view.View.FOCUS_LEFT;
 import static android.view.View.FOCUS_RIGHT;
 import static android.view.View.FOCUS_UP;
+import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static me.aap.fermata.BuildConfig.VERSION_CODE;
 import static me.aap.fermata.BuildConfig.VERSION_NAME;
 import static me.aap.utils.collection.CollectionUtils.newLinkedHashSet;
@@ -15,11 +17,16 @@ import static me.aap.utils.ui.view.NavBarView.POSITION_RIGHT;
 
 import android.content.Context;
 import android.content.DialogInterface;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.LinearLayoutCompat;
 import androidx.core.text.HtmlCompat;
 
 import java.util.ArrayList;
@@ -83,7 +90,6 @@ public class NavBarMediator extends PrefNavBarMediator
 				items.add(create(ctx, R.id.youtube_fragment, R.drawable.youtube, R.string.addon_name_youtube, true));
 			if (amgr.hasAddon(R.id.fpt_play_fragment))
 				items.add(create(ctx, R.id.fpt_play_fragment, R.drawable.tv, R.string.addon_name_fpt_play, true));
-			items.add(create(ctx, R.id.menu, R.drawable.more, R.string.nav_more, true));
 			return items;
 		}
 
@@ -139,7 +145,34 @@ public class NavBarMediator extends PrefNavBarMediator
 	@Override
 	public void addView(NavBarView nb, View view, int id, View.OnClickListener onClick) {
 		super.addView(nb, view, id, onClick);
-		if (id == R.id.nav_fullscreen) ((NavButtonView) view).setLabelAlwaysVisible(false);
+		if (!MainActivityDelegate.get(nb.getContext()).usesFixedNavigation()) return;
+
+		NavButtonView button = (NavButtonView) view;
+		Context ctx = nb.getContext();
+		boolean fullScreen = id == R.id.nav_fullscreen;
+		button.setLabelAlwaysVisible(!fullScreen);
+		button.setOrientation(LinearLayoutCompat.HORIZONTAL);
+		button.setGravity(Gravity.CENTER);
+		button.setBackgroundResource(R.drawable.nav_dock_item);
+		button.setLayoutParams(new LinearLayoutCompat.LayoutParams(
+				fullScreen ? UiUtils.toIntPx(ctx, 48) : WRAP_CONTENT, MATCH_PARENT, fullScreen ? 0 : 1));
+		var icon = button.getIcon();
+		int size = UiUtils.toIntPx(ctx, fullScreen ? 30 : 22);
+		icon.setLayoutParams(new LinearLayoutCompat.LayoutParams(size, size));
+		icon.setDuplicateParentStateEnabled(true);
+		icon.setImageTintList(ctx.getColorStateList(R.color.nav_dock_icon));
+		if (fullScreen) return;
+
+		int padding = UiUtils.toIntPx(ctx, 14);
+		button.setPadding(padding, 0, padding, 0);
+		TextView label = (TextView) button.getChildAt(1);
+		label.setTextSize(14);
+		label.setSingleLine();
+		label.setDuplicateParentStateEnabled(true);
+		label.setTextColor(ctx.getColorStateList(R.color.nav_dock_label));
+		label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+		label.setPaddingRelative(UiUtils.toIntPx(ctx, 6), 0, 0, 0);
+		label.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, TypedValue.COMPLEX_UNIT_SP);
 	}
 
 	@Override
@@ -258,7 +291,8 @@ public class NavBarMediator extends PrefNavBarMediator
 	}
 
 	public void showMenu(MainActivityDelegate a) {
-		OverlayMenu menu = a.findViewById(R.id.nav_menu_view);
+		OverlayMenu menu = a.findViewById(a.getActiveFragmentId() == R.id.settings_fragment ?
+				R.id.settings_popup : R.id.nav_menu_view);
 		menu.show(b -> {
 			b.setSelectionHandler(this);
 

@@ -1,0 +1,70 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/black"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp">
+
+            <ImageButton
+                android:id="@+id/settings_back"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/settings_action"
+                android:contentDescription="@string/abc_action_bar_up_description"
+                android:src="@drawable/back"
+                android:tint="@color/nav_selected" />
+
+            <TextView
+                android:id="@+id/settings_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="14dp"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif"
+                android:maxLines="2"
+                android:text="@string/settings"
+                android:textColor="@color/nav_selected"
+                android:textSize="28sp" />
+
+            <ImageButton
+                android:id="@+id/settings_menu"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/settings_action"
+                android:contentDescription="@string/menu"
+                android:src="@drawable/settings_dots" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@id/prefs_list_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="14dp"
+            android:paddingBottom="12dp"
+            android:scrollbars="vertical" />
+    </LinearLayout>
+
+    <me.aap.utils.ui.menu.OverlayMenuView
+        android:id="@+id/settings_popup"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_margin="16dp"
+        android:elevation="12dp"
+        android:minWidth="208dp"
+        android:theme="@style/SettingsPopupTheme"
+        android:visibility="gone" />
+</FrameLayout>

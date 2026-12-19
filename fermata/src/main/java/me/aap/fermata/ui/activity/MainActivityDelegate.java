@@ -122,6 +122,7 @@ import me.aap.fermata.ui.fragment.MediaLibFragment;
 import me.aap.fermata.ui.fragment.NavBarMediator;
 import me.aap.fermata.ui.fragment.PlaylistsFragment;
 import me.aap.fermata.ui.fragment.SettingsFragment;
+import me.aap.fermata.ui.view.SettingsPreferenceView;
 import me.aap.fermata.ui.fragment.SubtitlesFragment;
 import me.aap.fermata.ui.view.BodyLayout;
 import me.aap.fermata.ui.view.ControlPanelView;
@@ -609,8 +610,13 @@ public class MainActivityDelegate extends ActivityDelegate
 			int visibility = barsHidden ? GONE : VISIBLE;
 			ToolBarView tb = getToolBar();
 			if (tb.getMediator() != ToolBarView.Mediator.Invisible.instance) tb.setVisibility(visibility);
-			getNavBar().setVisibility(visibility);
+			updateNavBarVisibility();
 		});
+	}
+
+	private void updateNavBarVisibility() {
+		boolean hide = barsHidden || (navBar.isBottom() && getActiveFragmentId() == R.id.settings_fragment);
+		navBar.setVisibility(hide ? GONE : VISIBLE);
 	}
 
 	public void setVideoMode(boolean videoMode, @Nullable VideoView v) {
@@ -730,6 +736,7 @@ public class MainActivityDelegate extends ActivityDelegate
 		BodyLayout b = getBody();
 		if (b.isVideoMode()) b.setMode(BodyLayout.Mode.BOTH);
 		ActivityFragment fragment = super.showFragment(id, input);
+		updateNavBarVisibility();
 		if ((fragment instanceof MediaLibFragment) && usesPhoneNavigation() && !mediaPermissionsRequested)
 			requestMediaPermissions();
 		return fragment;
@@ -832,6 +839,7 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	@Override
 	public OverlayMenu createMenu(View anchor) {
+		if (anchor instanceof SettingsPreferenceView) return findViewById(R.id.settings_popup);
 		return findViewById(R.id.context_menu);
 	}
 
@@ -1023,6 +1031,19 @@ public class MainActivityDelegate extends ActivityDelegate
 		controlPanel = a.findViewById(R.id.control_panel);
 		floatingButton = a.findViewById(R.id.floating_button);
 		floatingButton.setScale(getPrefs().getTextIconSizePref(this));
+		if (usesFixedNavigation()) {
+			a.findViewById(R.id.main_activity).setBackgroundColor(android.graphics.Color.BLACK);
+			floatingButton.setBackgroundTintList(ColorStateList.valueOf(getContext().getColor(R.color.nav_surface)));
+			floatingButton.setImageTintList(ColorStateList.valueOf(getContext().getColor(R.color.nav_selected)));
+			floatingButton.setAlpha(0.94F);
+			floatingButton.setBorderColor(getContext().getColor(R.color.nav_outline));
+			// Keep the default position above the website's own bottom navigation.
+			if (usesPhoneNavigation()) {
+				var params = (ConstraintLayout.LayoutParams) floatingButton.getLayoutParams();
+				params.bottomMargin = toIntPx(getContext(), 64);
+				floatingButton.setLayoutParams(params);
+			}
+		}
 		controlPanel.bind(getMediaServiceBinder());
 
 		if (VERSION.SDK_INT >= VERSION_CODES.VANILLA_ICE_CREAM && !a.isCarActivity()) {

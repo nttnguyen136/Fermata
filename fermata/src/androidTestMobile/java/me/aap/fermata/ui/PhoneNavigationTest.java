@@ -4,12 +4,14 @@ import static android.view.KeyEvent.KEYCODE_BACK;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -96,20 +98,61 @@ public class PhoneNavigationTest {
 	}
 
 	@Test
+	public void settingsNavigationAndMenu() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
+			scenario.onActivity(a -> a.findViewById(R.id.floating_button).performClick());
+			await(scenario, a -> a.findViewById(R.id.settings_fragment) != null, "shows Settings in menu");
+			scenario.onActivity(a -> a.findViewById(R.id.settings_fragment).performClick());
+			await(scenario, a -> settingsPage(a, R.string.settings), "opens Settings");
+			scenario.onActivity(a -> {
+				assertTrue(!a.findViewById(R.id.floating_button).isShown());
+				ViewGroup list = a.findViewById(me.aap.utils.R.id.prefs_list_view);
+				list.getChildAt(0).performClick();
+			});
+			await(scenario, a -> settingsPage(a, R.string.interface_prefs), "opens Interface");
+			scenario.onActivity(a -> a.findViewById(R.id.settings_menu).performClick());
+			await(scenario, a -> a.findViewById(R.id.settings_popup).isShown(), "opens Settings menu");
+			scenario.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
+			await(scenario, a -> !a.findViewById(R.id.settings_popup).isShown() &&
+					settingsPage(a, R.string.interface_prefs), "dismisses only the menu");
+			scenario.onActivity(a -> a.findViewById(R.id.settings_back).performClick());
+			await(scenario, a -> settingsPage(a, R.string.settings), "returns to Settings");
+			scenario.onActivity(a -> a.findViewById(R.id.settings_back).performClick());
+			await(scenario, a -> visibleWebView(a) != null && a.findViewById(R.id.floating_button).isShown() &&
+					a.findViewById(R.id.nav_bar).isShown(), "restores both navigation controls on YouTube");
+		}
+	}
+
+	private static boolean settingsPage(MainActivity a, int label) {
+		TextView title = a.findViewById(R.id.settings_title);
+		ViewGroup list = a.findViewById(me.aap.utils.R.id.prefs_list_view);
+		return title != null && title.isShown() && a.getString(label).contentEquals(title.getText()) &&
+				list.getChildCount() > 0 && a.findViewById(R.id.nav_bar).getVisibility() == View.GONE;
+	}
+
+	@Test
 	public void mainTabsAndBackNavigation() {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
 			scenario.onActivity(a -> {
 				ViewGroup bar = a.findViewById(R.id.nav_bar);
-				int[] ids = {R.id.nav_fullscreen, R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.menu};
+				int[] ids = {R.id.nav_fullscreen, R.id.youtube_fragment, R.id.fpt_play_fragment};
 				assertEquals(ids.length, bar.getChildCount());
+				assertTrue(bar.getLeft() > 0 && bar.getRight() < ((View) bar.getParent()).getWidth());
+				assertNull(bar.findViewById(R.id.menu));
 				for (int i = 0; i < ids.length; i++) assertEquals(ids[i], bar.getChildAt(i).getId());
 				assertNull(bar.findViewById(R.id.web_browser_fragment));
 				a.findViewById(R.id.fpt_play_fragment).performClick();
 			});
 			await(scenario, a -> selected(a, R.id.fpt_play_fragment), "selects FPT Play");
-			scenario.onActivity(a -> a.findViewById(R.id.menu).performClick());
-			await(scenario, a -> a.findViewById(R.id.web_browser_fragment) != null, "Browser in More");
+			scenario.onActivity(a -> {
+				View menu = a.findViewById(R.id.floating_button);
+				assertTrue(menu.isShown());
+				assertEquals(a.getString(R.string.menu), menu.getContentDescription());
+				menu.performClick();
+			});
+			await(scenario, a -> a.findViewById(R.id.web_browser_fragment) != null, "Browser in floating menu");
 			scenario.onActivity(a -> a.findViewById(R.id.web_browser_fragment).performClick());
 			await(scenario, a -> MainActivityDelegate.get(a).getActiveFragmentId() == R.id.web_browser_fragment
 					&& visibleWebView(a) != null,

@@ -23,6 +23,7 @@ import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -64,6 +65,7 @@ import me.aap.fermata.media.pref.PlaybackControlPrefs;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.MainActivityListener;
 import me.aap.fermata.ui.activity.MainActivityPrefs;
+import me.aap.fermata.ui.view.SettingsPreferenceView;
 import me.aap.fermata.util.Utils;
 import me.aap.utils.app.App;
 import me.aap.utils.collection.CollectionUtils;
@@ -81,7 +83,10 @@ import me.aap.utils.pref.PreferenceStore.Pref;
 import me.aap.utils.pref.PreferenceView;
 import me.aap.utils.pref.PreferenceViewAdapter;
 import me.aap.utils.ui.UiUtils;
+import me.aap.utils.ui.fragment.ActivityFragment;
 import me.aap.utils.ui.fragment.FilePickerFragment;
+import me.aap.utils.ui.view.FloatingButton;
+import me.aap.utils.ui.view.ToolBarView;
 import me.aap.utils.vfs.local.LocalFileSystem;
 
 /**
@@ -112,7 +117,27 @@ public class SettingsFragment extends MainActivityFragment
 	@Override
 	public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
 													 @Nullable Bundle savedInstanceState) {
-		return inflater.inflate(me.aap.utils.R.layout.pref_list_view, container, false);
+		return inflater.inflate(R.layout.settings_screen, container, false);
+	}
+
+	@Override
+	public ToolBarView.Mediator getToolBarMediator() {
+		return ToolBarView.Mediator.Invisible.instance;
+	}
+
+	@Override
+	public FloatingButton.Mediator getFloatingButtonMediator() {
+		return new FloatingButton.Mediator() {
+			@Override
+			public void enable(FloatingButton button, ActivityFragment fragment) {
+				button.setVisibility(View.GONE);
+			}
+
+			@Override
+			public void disable(FloatingButton button) {
+				button.setVisibility(View.VISIBLE);
+			}
+		};
 	}
 
 	@Override
@@ -124,7 +149,13 @@ public class SettingsFragment extends MainActivityFragment
 	public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
 		super.onViewCreated(view, state);
 		MainActivityDelegate.getActivityDelegate(requireContext()).onSuccess(a -> {
-			adapter = createAdapter(a);
+			TextView title = view.findViewById(R.id.settings_title);
+			View popup = view.findViewById(R.id.settings_popup);
+			popup.setBackgroundResource(R.drawable.settings_popup);
+			popup.setClipToOutline(true);
+			view.findViewById(R.id.settings_back).setOnClickListener(v -> a.onBackPressed());
+			view.findViewById(R.id.settings_menu).setOnClickListener(v -> a.getNavBar().showMenu());
+			adapter = createAdapter(a, title);
 			a.addBroadcastListener(this);
 			a.getPrefs().addBroadcastListener(this);
 
@@ -265,7 +296,7 @@ public class SettingsFragment extends MainActivityFragment
 		}
 	}
 
-	private PreferenceViewAdapter createAdapter(MainActivityDelegate a) {
+	private PreferenceViewAdapter createAdapter(MainActivityDelegate a, TextView heading) {
 		MediaLibPrefs mediaPrefs = a.getMediaServiceBinder().getLib().getPrefs();
 		int[] timeUnits =
 				new int[]{R.string.time_unit_second, R.string.time_unit_minute,
@@ -275,7 +306,7 @@ public class SettingsFragment extends MainActivityFragment
 		PreferenceSet sub1;
 		PreferenceSet sub2;
 
-		sub1 = set.subSet(o -> o.title = R.string.interface_prefs);
+		sub1 = category(set, R.string.interface_prefs, R.drawable.horizontal_split);
 
 		if (BuildConfig.AUTO && a.isCarActivityNotMirror()) {
 			addAAInterface(a, sub1);
@@ -307,7 +338,7 @@ public class SettingsFragment extends MainActivityFragment
 					v -> v.locale.getDisplayName(), String[]::new);
 		});
 
-		sub1 = set.subSet(o -> o.title = R.string.key_bindings);
+		sub1 = category(set, R.string.key_bindings, R.drawable.keyboard);
 		var actions = Action.getAll();
 		var actionNames = new int[actions.size()];
 		var actionOrdinals = new int[actions.size()];
@@ -348,7 +379,7 @@ public class SettingsFragment extends MainActivityFragment
 		}
 
 
-		sub1 = set.subSet(o -> o.title = R.string.playback_settings);
+		sub1 = category(set, R.string.playback_settings, R.drawable.playback_settings);
 		sub1.addBooleanPref(o -> {
 			o.store = mediaPrefs;
 			o.pref = BrowsableItemPrefs.PLAY_NEXT;
@@ -391,7 +422,7 @@ public class SettingsFragment extends MainActivityFragment
 			};
 		});
 
-		sub1 = set.subSet(o -> o.title = R.string.playback_control);
+		sub1 = category(set, R.string.playback_control, R.drawable.equalizer);
 
 		sub2 = sub1.subSet(o -> o.title = R.string.rw_ff_click);
 		sub2.addIntPref(o -> {
@@ -476,7 +507,7 @@ public class SettingsFragment extends MainActivityFragment
 		}
 
 		if (!a.isCarActivityNotMirror()) {
-			sub1 = set.subSet(o -> o.title = R.string.voice_control);
+			sub1 = category(set, R.string.voice_control, R.drawable.record_voice);
 			sub1.addBooleanPref(o -> {
 				o.title = R.string.enable;
 				o.pref = VOICE_CONTROl_ENABLED;
@@ -508,7 +539,7 @@ public class SettingsFragment extends MainActivityFragment
 			});
 		}
 
-		sub1 = set.subSet(o -> o.title = R.string.video_settings);
+		sub1 = category(set, R.string.video_settings, R.drawable.video);
 		sub1.addListPref(o -> {
 			o.store = mediaPrefs;
 			o.pref = MediaLibPrefs.VIDEO_SCALE;
@@ -563,12 +594,12 @@ public class SettingsFragment extends MainActivityFragment
 			o.seekScale = 5;
 		});
 
-		sub1 = set.subSet(o -> o.title = R.string.subtitles);
+		sub1 = category(set, R.string.subtitles, R.drawable.subtitles);
 		addSubtitlePrefs(sub1, mediaPrefs, isCar);
 
 		addAddons(set);
 
-		sub1 = set.subSet(o -> o.title = R.string.other);
+		sub1 = category(set, R.string.other, R.drawable.settings);
 		if (!a.isCarActivityNotMirror()) {
 			sub1.addButton(o -> {
 				o.title = R.string.export_prefs;
@@ -596,12 +627,34 @@ public class SettingsFragment extends MainActivityFragment
 		}
 
 		return new PreferenceViewAdapter(set) {
+			@NonNull
+			@Override
+			public PrefViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+				return new PrefViewHolder(new SettingsPreferenceView(parent.getContext()));
+			}
+
+			@Override
+			public void setSize(float scale) {
+				super.setSize(scale);
+				RecyclerView list = requireView().findViewById(me.aap.utils.R.id.prefs_list_view);
+				for (int i = 0; i < list.getChildCount(); i++)
+					((SettingsPreferenceView) list.getChildAt(i)).styleText();
+			}
+
 			@Override
 			public void setPreferenceSet(PreferenceSet set) {
 				super.setPreferenceSet(set);
+				heading.setText(getTitle());
 				a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED);
 			}
 		};
+	}
+
+	private static PreferenceSet category(PreferenceSet parent, @StringRes int title, int icon) {
+		return parent.subSet(o -> {
+			o.title = title;
+			o.icon = icon;
+		});
 	}
 
 	private void addAAInterface(MainActivityDelegate a, PreferenceSet ps) {
@@ -698,7 +751,7 @@ public class SettingsFragment extends MainActivityFragment
 
 	private void addAddons(PreferenceSet set) {
 		AddonManager amgr = FermataApplication.get().getAddonManager();
-		PreferenceSet sub = set.subSet(o -> o.title = R.string.addons);
+		PreferenceSet sub = category(set, R.string.addons, R.drawable.view_grid);
 		PreferenceStore store = FermataApplication.get().getPreferenceStore();
 
 		for (AddonInfo addon : BuildConfig.ADDONS) {

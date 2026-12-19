@@ -28,8 +28,15 @@ public class FloatingButtonMediator implements BackMenu {
 	@Override
 	public int getIcon(FloatingButton fb) {
 		MainActivityDelegate a = MainActivityDelegate.get(fb.getContext());
-		if (a.isVideoMode() || !a.isRootPage()) return getBackIcon();
-		if (isAddFolderEnabled(a.getActiveFragment())) return R.drawable.add_folder;
+		if (showBack(a)) {
+			fb.setContentDescription(fb.getContext().getText(androidx.appcompat.R.string.abc_action_bar_up_description));
+			return getBackIcon();
+		}
+		if (isAddFolderEnabled(a.getActiveFragment())) {
+			fb.setContentDescription(fb.getContext().getText(R.string.add_folder));
+			return R.drawable.add_folder;
+		}
+		fb.setContentDescription(fb.getContext().getText(R.string.menu));
 		return getMenuIcon();
 	}
 
@@ -37,7 +44,7 @@ public class FloatingButtonMediator implements BackMenu {
 	public void onClick(View v) {
 		MainActivityDelegate a = MainActivityDelegate.get(v.getContext());
 
-		if (a.isVideoMode() || !a.isRootPage()) {
+		if (showBack(a)) {
 			a.onBackPressed();
 		} else {
 			ActivityFragment f = a.getActiveFragment();
@@ -77,6 +84,14 @@ public class FloatingButtonMediator implements BackMenu {
 		}
 
 		return null;
+	}
+
+	private boolean showBack(MainActivityDelegate a) {
+		if (a.isVideoMode()) return true;
+		int id = a.getActiveFragmentId();
+		if (a.usesFixedNavigation() && (id == R.id.youtube_fragment || id == R.id.fpt_play_fragment))
+			return false;
+		return !a.isRootPage();
 	}
 
 	private boolean isAddFolderEnabled(ActivityFragment f) {
