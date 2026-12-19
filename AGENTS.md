@@ -12,6 +12,10 @@ Map triage roles to the five default labels. See `docs/agents/triage-labels.md`.
 
 Use one glossary at the repo root and ADRs in `docs/adr/`. See `docs/agents/domain.md`.
 
+### SumiCar UI
+
+For Android styling, floating navigation, or fullscreen controls, see [docs/design-system.md](docs/design-system.md).
+
 ### Android Auto
 
 For missing car tabs, projection testing, or changes to shared mobile/auto behavior, see `docs/android-auto.md`.
