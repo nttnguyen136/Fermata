@@ -83,7 +83,6 @@ import me.aap.utils.pref.PreferenceStore.Pref;
 import me.aap.utils.pref.PreferenceView;
 import me.aap.utils.pref.PreferenceViewAdapter;
 import me.aap.utils.ui.UiUtils;
-import me.aap.utils.ui.fragment.ActivityFragment;
 import me.aap.utils.ui.fragment.FilePickerFragment;
 import me.aap.utils.ui.view.FloatingButton;
 import me.aap.utils.ui.view.ToolBarView;
@@ -95,6 +94,14 @@ import me.aap.utils.vfs.local.LocalFileSystem;
 public class SettingsFragment extends MainActivityFragment
 		implements MainActivityListener, PreferenceStore.Listener {
 	private PreferenceViewAdapter adapter;
+	private MenuEditor editor;
+
+	private void editMenu(boolean car) {
+		RecyclerView list = requireView().findViewById(me.aap.utils.R.id.prefs_list_view);
+		editor = new MenuEditor(list, car);
+		list.setAdapter(editor);
+		((TextView) requireView().findViewById(R.id.settings_title)).setText(R.string.floating_menu);
+	}
 
 	@Override
 	public int getFragmentId() {
@@ -127,21 +134,12 @@ public class SettingsFragment extends MainActivityFragment
 
 	@Override
 	public FloatingButton.Mediator getFloatingButtonMediator() {
-		return new FloatingButton.Mediator() {
-			@Override
-			public void enable(FloatingButton button, ActivityFragment fragment) {
-				button.setVisibility(View.GONE);
-			}
-
-			@Override
-			public void disable(FloatingButton button) {
-				button.setVisibility(View.VISIBLE);
-			}
-		};
+		return FloatingButtonMediator.hidden;
 	}
 
 	@Override
 	public void onSaveInstanceState(@NonNull Bundle outState) {
+		if (editor != null) outState.putBoolean("menuCar", editor.car);
 		if (adapter != null) outState.putInt("id", adapter.getPreferenceSet().getId());
 	}
 
@@ -167,6 +165,7 @@ public class SettingsFragment extends MainActivityFragment
 			if (state != null) {
 				PreferenceSet p = adapter.getPreferenceSet().find(state.getInt("id", ID_NULL));
 				if (p != null) adapter.setPreferenceSet(p);
+				if (state.containsKey("menuCar")) editMenu(state.getBoolean("menuCar"));
 			}
 		});
 	}
@@ -184,6 +183,7 @@ public class SettingsFragment extends MainActivityFragment
 				.removeBroadcastListeners(l -> l instanceof AddonPrefsBuilder);
 		if (adapter != null) adapter.onDestroy();
 		adapter = null;
+		editor = null;
 	}
 
 	@Override
@@ -195,17 +195,24 @@ public class SettingsFragment extends MainActivityFragment
 	public void onPreferenceChanged(PreferenceStore store, List<Pref<?>> prefs) {
 		MainActivityDelegate.getActivityDelegate(requireContext()).onSuccess(a -> {
 			if (adapter == null) return;
-			if (MainActivityPrefs.hasTextIconSizePref(a, prefs)) adapter.setSize(a.getTextIconSize());
+			if (editor == null && MainActivityPrefs.hasTextIconSizePref(a, prefs)) adapter.setSize(a.getTextIconSize());
 		});
 	}
 
 	@Override
 	public boolean isRootPage() {
-		return (adapter == null) || (adapter.getPreferenceSet().getParent() == null);
+		return editor == null && ((adapter == null) || (adapter.getPreferenceSet().getParent() == null));
 	}
 
 	@Override
 	public boolean onBackPressed() {
+		if (editor != null) {
+			RecyclerView list = requireView().findViewById(me.aap.utils.R.id.prefs_list_view);
+			list.setAdapter(adapter);
+			editor = null;
+			((TextView) requireView().findViewById(R.id.settings_title)).setText(getTitle());
+			return true;
+		}
 		if (adapter == null) return false;
 		PreferenceSet p = adapter.getPreferenceSet().getParent();
 		if (p == null) return false;
@@ -336,6 +343,12 @@ public class SettingsFragment extends MainActivityFragment
 			o.cmp = String::compareTo;
 			o.stringValues = CollectionUtils.mapToArray(MainActivityPrefs.Lang.getValues(),
 					v -> v.locale.getDisplayName(), String[]::new);
+		});
+
+		if (a.usesFixedNavigation()) set.addButton(o -> {
+			o.title = R.string.floating_menu;
+			o.icon = me.aap.utils.R.drawable.menu;
+			o.onClick = () -> editMenu(FloatingMenu.car(a));
 		});
 
 		sub1 = category(set, R.string.key_bindings, R.drawable.keyboard);
@@ -478,32 +491,36 @@ public class SettingsFragment extends MainActivityFragment
 			o.title = R.string.play_pause_stop;
 		});
 
-		sub2 = sub1.subSet(o -> o.title = R.string.video_control);
-		sub2.addIntPref(o -> {
-			o.store = a.getPlaybackControlPrefs();
-			o.pref = PlaybackControlPrefs.VIDEO_CONTROL_START_DELAY;
-			o.title = R.string.video_control_start_delay;
-			o.seekMax = 60;
-		});
-		sub2.addIntPref(o -> {
-			o.store = a.getPlaybackControlPrefs();
-			o.pref = PlaybackControlPrefs.VIDEO_CONTROL_TOUCH_DELAY;
-			o.title = R.string.video_control_touch_delay;
-			o.seekMax = 60;
-		});
-		sub2.addIntPref(o -> {
-			o.store = a.getPlaybackControlPrefs();
-			o.pref = PlaybackControlPrefs.VIDEO_CONTROL_SEEK_DELAY;
-			o.title = R.string.video_control_seek_delay;
-			o.seekMax = 60;
-		});
+		if (!a.usesFixedNavigation() || BuildConfig.AUTO) {
+			sub2 = sub1.subSet(o -> o.title = R.string.video_control);
+			if (!a.usesFixedNavigation()) {
+				sub2.addIntPref(o -> {
+					o.store = a.getPlaybackControlPrefs();
+					o.pref = PlaybackControlPrefs.VIDEO_CONTROL_START_DELAY;
+					o.title = R.string.video_control_start_delay;
+					o.seekMax = 60;
+				});
+				sub2.addIntPref(o -> {
+					o.store = a.getPlaybackControlPrefs();
+					o.pref = PlaybackControlPrefs.VIDEO_CONTROL_TOUCH_DELAY;
+					o.title = R.string.video_control_touch_delay;
+					o.seekMax = 60;
+				});
+				sub2.addIntPref(o -> {
+					o.store = a.getPlaybackControlPrefs();
+					o.pref = PlaybackControlPrefs.VIDEO_CONTROL_SEEK_DELAY;
+					o.title = R.string.video_control_seek_delay;
+					o.seekMax = 60;
+				});
+			}
 
-		if (BuildConfig.AUTO) {
-			sub2.addBooleanPref(o -> {
-				o.store = a.getPlaybackControlPrefs();
-				o.pref = PlaybackControlPrefs.VIDEO_AA_SHOW_STATUS;
-				o.title = R.string.video_aa_show_status;
-			});
+			if (BuildConfig.AUTO) {
+				sub2.addBooleanPref(o -> {
+					o.store = a.getPlaybackControlPrefs();
+					o.pref = PlaybackControlPrefs.VIDEO_AA_SHOW_STATUS;
+					o.title = R.string.video_aa_show_status;
+				});
+			}
 		}
 
 		if (!a.isCarActivityNotMirror()) {
@@ -513,7 +530,7 @@ public class SettingsFragment extends MainActivityFragment
 				o.pref = VOICE_CONTROl_ENABLED;
 				o.store = a.getPrefs();
 			});
-			sub1.addBooleanPref(o -> {
+			if (!a.usesFixedNavigation()) sub1.addBooleanPref(o -> {
 				o.title = R.string.voice_control_fb;
 				o.subtitle = R.string.voice_control_sub_long;
 				o.pref = VOICE_CONTROl_FB;
@@ -681,9 +698,9 @@ public class SettingsFragment extends MainActivityFragment
 			o.formatSubtitle = true;
 			o.values = new int[]{R.string.theme_dark, R.string.theme_light, R.string.theme_system,
 					R.string.theme_black, R.string.theme_star_wars, R.string.theme_purple,
-					R.string.theme_classic};
+					R.string.theme_classic, R.string.app_name_mobile_release};
 		});
-		ps.addBooleanPref(o -> {
+		if (!a.usesFixedNavigation()) ps.addBooleanPref(o -> {
 			o.store = a.getPrefs();
 			o.pref = hideBars;
 			o.title = R.string.hide_bars;
@@ -715,7 +732,7 @@ public class SettingsFragment extends MainActivityFragment
 			o.values = new int[]{R.string.nav_bar_pos_bottom, R.string.nav_bar_pos_left,
 					R.string.nav_bar_pos_right};
 		});
-		ps.addFloatPref(o -> {
+		if (!a.usesFixedNavigation()) ps.addFloatPref(o -> {
 			o.store = a.getPrefs();
 			o.pref = nbSize;
 			o.title = R.string.nav_bar_size;

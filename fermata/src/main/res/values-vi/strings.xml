@@ -1,4 +1,7 @@
 <resources>
+    <string name="empty_folders">Mở menu nổi và chọn Thêm vào thư mục để thêm danh sách phát M3U.</string>
+    <string name="empty_favorites">Nhạc và video bạn đánh dấu yêu thích sẽ xuất hiện ở đây.</string>
+    <string name="empty_playlists">Thêm nhạc hoặc video vào danh sách phát mới để xem tại đây.</string>
     
     
     
@@ -362,12 +365,10 @@
     <string name="media_projection_action_text">Bắt đầu ngay</string>
 
     <string name="about">Giới thiệu</string>
-    <string name="about_html"><![CDATA[<H1 align="center">Fermata Media Player</H1>
-        <p>Fermata Media Player is a free, open source audio and video player with a simple and
-        intuitive interface.</p>
-        <p><b>Author:</b> Andrey Pavlenko</p>
-        <p><b>Version:</b> %1$s (%2$d)</p>
-        <p><b>Home page:</b> <a href="%3$s">%3$s</a></p>
+    <string name="about_html"><![CDATA[<H1>SumiCar</H1>
+        <p><b>Phiên bản</b> %1$s (%2$d)</p>
+        <p>SumiCar được phát triển dựa trên Fermata Media Player, trình phát nhạc và video mã nguồn mở của Andrey Pavlenko.</p>
+        <p><a href="%3$s">%3$s</a></p>
         ]]></string>
 
     <string name="err_failed_to_play">Lỗi phát nhạc %s</string>

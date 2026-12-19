@@ -277,6 +277,18 @@ public class WebBrowserFragment extends MainActivityFragment
 	}
 
 	@Override
+	public boolean supportsWebMenu() { return true; }
+
+	@Override
+	public void addWebAction(OverlayMenu.Builder b, int id) {
+		if (id == me.aap.fermata.R.id.refresh)
+			b.addItem(id, me.aap.fermata.R.drawable.refresh, me.aap.fermata.R.string.refresh).setHandler(this);
+		else if (id == me.aap.fermata.R.id.bookmarks)
+			b.addItem(id, me.aap.fermata.R.drawable.bookmark_filled, me.aap.fermata.R.string.bookmarks)
+					.setSubmenu(this::bookmarksMenu);
+	}
+
+	@Override
 	public void contributeToNavBarMenu(OverlayMenu.Builder b) {
 		WebBrowserAddon a = getAddon();
 		FermataWebView v = getWebView();

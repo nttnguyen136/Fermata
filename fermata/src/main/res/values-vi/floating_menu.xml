@@ -1,0 +1,23 @@
+<resources>
+    <string name="floating_menu">Menu nổi</string>
+    <string name="floating_phone">Điện thoại</string>
+    <string name="floating_car">Ô tô</string>
+    <string name="floating_preview">Xem trước</string>
+    <string name="floating_primary">Phím tắt chính</string>
+    <string name="floating_other">Tác vụ khác</string>
+    <string name="floating_help">Nhấn giữ và kéo để đổi thứ tự trong từng nhóm. Cài đặt luôn hiển thị.</string>
+    <string name="floating_position">Vị trí nút</string>
+    <string name="floating_size">Kích thước nút</string>
+    <string name="floating_opacity">Độ đậm</string>
+    <string name="floating_timer">Tự động ẩn</string>
+    <string name="floating_reset">Khôi phục mặc định</string>
+    <string name="floating_gestures">Vuốt lên để mở. Chạm hai lần để chuyển giữa YouTube và FPT Play. Nhấn giữ và kéo để di chuyển. Chạm vào trang để hiện lại nút đã ẩn.</string>
+    <string name="floating_left">Trái</string>
+    <string name="floating_right">Phải</string>
+    <string name="floating_free">Tự do</string>
+    <string name="floating_small">Nhỏ</string>
+    <string name="floating_medium">Vừa</string>
+    <string name="floating_large">Lớn</string>
+    <string name="floating_never">Không</string>
+    <string name="floating_seconds">%d giây</string>
+</resources>

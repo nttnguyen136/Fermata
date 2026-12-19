@@ -6,6 +6,9 @@ import static me.aap.utils.async.Completed.completedNull;
 import static me.aap.utils.async.Completed.completedVoid;
 import static me.aap.utils.ui.activity.ActivityListener.FRAGMENT_CONTENT_CHANGED;
 
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -13,6 +16,8 @@ import java.util.List;
 
 import me.aap.fermata.R;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
+import me.aap.fermata.ui.view.SettingsPreferenceView;
+import me.aap.utils.ui.UiUtils;
 import me.aap.utils.async.Completed;
 import me.aap.utils.async.FutureSupplier;
 import me.aap.utils.async.Promise;
@@ -137,6 +142,12 @@ public abstract class VfsProviderBase implements VfsProvider {
 			return cancelled();
 		Promise<Boolean> promise = new Promise<>();
 		PreferenceViewAdapter adapter = new PreferenceViewAdapter(prefs) {
+			@NonNull
+			@Override
+			public PrefViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+				return new PrefViewHolder(new SettingsPreferenceView(parent.getContext(), false));
+			}
+
 			@Override
 			public void setPreferenceSet(PreferenceSet set) {
 				super.setPreferenceSet(set);
@@ -147,6 +158,9 @@ public abstract class VfsProviderBase implements VfsProvider {
 		f.setTitle(getTitle(a, adapter));
 		f.setContentProvider(g -> {
 			RecyclerView v = new RecyclerView(g.getContext());
+			int pad = UiUtils.toIntPx(g.getContext(), 14);
+			v.setPadding(pad, 0, pad, pad);
+			v.setClipToPadding(false);
 			v.setLayoutParams(new RecyclerView.LayoutParams(MATCH_PARENT, MATCH_PARENT));
 			v.setHasFixedSize(true);
 			v.setLayoutManager(new LinearLayoutManager(g.getContext()));

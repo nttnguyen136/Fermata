@@ -23,11 +23,27 @@ import me.aap.utils.ui.view.ToolBarView;
  * @author Andrey Pavlenko
  */
 public class FloatingButtonMediator implements BackMenu {
+	public static final FloatingButton.Mediator hidden = new FloatingButton.Mediator() {
+		@Override
+		public void enable(FloatingButton button, ActivityFragment fragment) {
+			button.setVisibility(View.GONE);
+		}
+
+		@Override
+		public void disable(FloatingButton button) {
+			button.setVisibility(View.VISIBLE);
+		}
+	};
+
 	public static final FloatingButtonMediator instance = new FloatingButtonMediator();
 
 	@Override
 	public int getIcon(FloatingButton fb) {
 		MainActivityDelegate a = MainActivityDelegate.get(fb.getContext());
+		if (a.usesFixedNavigation()) {
+			fb.setContentDescription(fb.getContext().getText(R.string.menu));
+			return getMenuIcon();
+		}
 		if (showBack(a)) {
 			fb.setContentDescription(fb.getContext().getText(androidx.appcompat.R.string.abc_action_bar_up_description));
 			return getBackIcon();
@@ -43,6 +59,10 @@ public class FloatingButtonMediator implements BackMenu {
 	@Override
 	public void onClick(View v) {
 		MainActivityDelegate a = MainActivityDelegate.get(v.getContext());
+		if (a.usesFixedNavigation()) {
+			showMenu((FloatingButton) v);
+			return;
+		}
 
 		if (showBack(a)) {
 			a.onBackPressed();
@@ -88,6 +108,7 @@ public class FloatingButtonMediator implements BackMenu {
 
 	private boolean showBack(MainActivityDelegate a) {
 		if (a.isVideoMode()) return true;
+		if (isAddFolderEnabled(a.getActiveFragment())) return false;
 		int id = a.getActiveFragmentId();
 		if (a.usesFixedNavigation() && (id == R.id.youtube_fragment || id == R.id.fpt_play_fragment))
 			return false;

@@ -1,0 +1,23 @@
+<resources>
+    <string name="floating_menu">Floating menu</string>
+    <string name="floating_phone">Phone</string>
+    <string name="floating_car">Car</string>
+    <string name="floating_preview">Preview</string>
+    <string name="floating_primary">Shortcuts</string>
+    <string name="floating_other">More actions</string>
+    <string name="floating_help">Hold and drag to reorder within each group. Settings is always available.</string>
+    <string name="floating_position">Button position</string>
+    <string name="floating_size">Button size</string>
+    <string name="floating_opacity">Opacity</string>
+    <string name="floating_timer">Auto-hide</string>
+    <string name="floating_reset">Restore defaults</string>
+    <string name="floating_gestures">Swipe up to open. Double tap to switch between YouTube and FPT Play. Hold and drag to move. Touch the page to reveal the hidden button.</string>
+    <string name="floating_left">Left</string>
+    <string name="floating_right">Right</string>
+    <string name="floating_free">Free</string>
+    <string name="floating_small">Small</string>
+    <string name="floating_medium">Medium</string>
+    <string name="floating_large">Large</string>
+    <string name="floating_never">Never</string>
+    <string name="floating_seconds">%d s</string>
+</resources>

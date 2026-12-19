@@ -24,12 +24,18 @@ import me.aap.utils.function.Supplier;
 import me.aap.utils.pref.PreferenceView;
 import me.aap.utils.pref.PreferenceViewAdapter;
 
-/** Settings-only appearance, including rows rebuilt when a dependent option changes. */
+/** Shared preference appearance, including rows rebuilt when a dependent option changes. */
 public final class SettingsPreferenceView extends PreferenceView {
 	private final GradientDrawable surface = new GradientDrawable();
+	private final boolean groupCategories;
 
 	public SettingsPreferenceView(Context ctx) {
+		this(ctx, true);
+	}
+
+	public SettingsPreferenceView(Context ctx, boolean groupCategories) {
 		super(ctx);
+		this.groupCategories = groupCategories;
 		setLayoutParams(new RecyclerView.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
 		setFocusable(true);
 		surface.setColor(ctx.getColor(R.color.nav_surface));
@@ -41,7 +47,7 @@ public final class SettingsPreferenceView extends PreferenceView {
 		super.setPreference(adapter, supplier);
 		if (supplier == null) return;
 		Context ctx = getContext();
-		boolean root = adapter.getPreferenceSet().getParent() == null;
+		boolean root = groupCategories && adapter.getPreferenceSet().getParent() == null;
 		int title = getOpts().title;
 		boolean first = root && (title == R.string.interface_prefs ||
 				title == R.string.playback_settings || title == R.string.addons);
@@ -84,6 +90,12 @@ public final class SettingsPreferenceView extends PreferenceView {
 			arrow.setImageTintList(ColorStateList.valueOf(0xFFAAAAAE));
 		}
 		View footer = findViewById(me.aap.utils.R.id.pref_footer);
+		if (footer instanceof EditText field && !groupCategories) {
+			field.setBackgroundTintList(null);
+			field.setBackgroundResource(R.drawable.toolbar_field);
+			if (field.getMaxLines() == 1) field.setSingleLine(true);
+			field.setMinHeight(toIntPx(ctx, 44));
+		}
 		if (footer instanceof SeekBar slider) {
 			slider.setProgressTintList(ctx.getColorStateList(R.color.nav_accent));
 			slider.setThumbTintList(ctx.getColorStateList(R.color.nav_selected));

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="empty_folders">Open the floating menu and select Add folder to add an M3U playlist.</string>
+    <string name="empty_favorites">Tracks and videos you mark as favorites will appear here.</string>
+    <string name="empty_playlists">Add a track or video to a new playlist to see it here.</string>
     <string name="app_name_mobile_release" translatable="false">Sumicar</string>
     <string name="app_name_auto_release" translatable="false">Fermata Auto</string>
     <string name="app_name_mobile_debug" translatable="false">Debug Fermata</string>
@@ -379,12 +382,10 @@
     <string name="media_projection_action_text">Start now</string>
 
     <string name="about">About</string>
-    <string name="about_html"><![CDATA[<H1 align="center">Fermata Media Player</H1>
-        <p>Fermata Media Player is a free, open source audio and video player with a simple and
-        intuitive interface.</p>
-        <p><b>Author:</b> Andrey Pavlenko</p>
-        <p><b>Version:</b> %1$s (%2$d)</p>
-        <p><b>Home page:</b> <a href="%3$s">%3$s</a></p>
+    <string name="about_html"><![CDATA[<H1>SumiCar</H1>
+        <p><b>Version</b> %1$s (%2$d)</p>
+        <p>SumiCar is based on Fermata Media Player, a free, open source audio and video player by Andrey Pavlenko.</p>
+        <p><a href="%3$s">%3$s</a></p>
         ]]></string>
 
     <string name="err_failed_to_play">Failed to play %s</string>

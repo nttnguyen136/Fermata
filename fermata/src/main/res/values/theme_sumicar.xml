@@ -1,0 +1,45 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="AppTheme.Sumicar">
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="colorPrimaryDark">@android:color/black</item>
+        <item name="colorPrimary">@android:color/black</item>
+        <item name="colorOnPrimary">@color/nav_selected</item>
+        <item name="colorSecondary">@color/nav_surface</item>
+        <item name="colorOnSecondary">@color/nav_selected</item>
+        <item name="colorSecondaryVariant">@color/nav_outline</item>
+        <item name="colorSurface">@color/nav_surface</item>
+        <item name="colorOnSurface">@color/nav_selected</item>
+        <item name="colorPrimarySurface">@color/nav_surface</item>
+        <item name="colorOnPrimarySurface">@color/nav_selected</item>
+        <item name="android:textColorPrimary">@color/nav_selected</item>
+        <item name="android:textColorSecondary">#D1D1D4</item>
+        <item name="android:textColorTertiary">@android:color/white</item>
+        <item name="android:textColorHint">#A8A8AC</item>
+        <item name="android:editTextColor">@color/nav_selected</item>
+        <item name="android:textColorLink">#FF8686</item>
+        <item name="colorAccent">@color/nav_accent</item>
+        <item name="colorControlNormal">@color/nav_selected</item>
+        <item name="colorControlActivated">@color/nav_accent</item>
+        <item name="rippleColor">#55FFFFFF</item>
+        <item name="alpha">0.85</item>
+        <item name="boxStrokeColor">@color/nav_outline</item>
+        <item name="cornerRadius">18dp</item>
+        <item name="appMediaItemStyle">@style/AppTheme.MediaItemStyle.Sumicar</item>
+        <item name="appStreamProgressStyle">@style/AppTheme.StreamProgressStyle.Sumicar</item>
+        <item name="shapeAppearanceMediumComponent">@style/SumicarDialogShape</item>
+    </style>
+
+    <style name="SumicarDialogShape" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerSize">24dp</item>
+    </style>
+
+    <style name="AppTheme.MediaItemStyle.Sumicar">
+        <item name="hintColor">@color/nav_selected</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="AppTheme.StreamProgressStyle.Sumicar">
+        <item name="indicatorColor">@color/nav_accent</item>
+    </style>
+</resources>

@@ -116,6 +116,7 @@ import me.aap.fermata.media.service.MediaSessionCallback;
 import me.aap.fermata.media.service.MediaSessionCallbackAssistant;
 import me.aap.fermata.ui.fragment.AudioEffectsFragment;
 import me.aap.fermata.ui.fragment.FavoritesFragment;
+import me.aap.fermata.ui.fragment.FloatingButtonMediator;
 import me.aap.fermata.ui.fragment.FoldersFragment;
 import me.aap.fermata.ui.fragment.MainActivityFragment;
 import me.aap.fermata.ui.fragment.MediaLibFragment;
@@ -143,6 +144,7 @@ import me.aap.utils.ui.UiUtils;
 import me.aap.utils.ui.activity.ActivityDelegate;
 import me.aap.utils.ui.activity.AppActivity;
 import me.aap.utils.ui.fragment.ActivityFragment;
+import me.aap.utils.ui.fragment.GenericFragment;
 import me.aap.utils.ui.menu.OverlayMenu;
 import me.aap.utils.ui.view.DialogBuilder;
 import me.aap.utils.ui.view.FloatingButton;
@@ -255,7 +257,7 @@ public class MainActivityDelegate extends ActivityDelegate
 				((FermataActivityAddon) addon).onActivityCreate(this);
 		}
 
-		if (usesPhoneNavigation()) openInitialFragment(intent, navId, fragmentId);
+		if (usesFixedNavigation()) openInitialFragment(intent, navId, fragmentId);
 		else requestMediaPermissions().onCompletion((result, fail) ->
 				openInitialFragment(intent, navId, fragmentId));
 	}
@@ -330,18 +332,20 @@ public class MainActivityDelegate extends ActivityDelegate
 		return completed(false);
 	}
 
+	private boolean hasYouTubeHome() {
+		return usesFixedNavigation() && AddonManager.get().hasAddon(R.id.youtube_fragment);
+	}
+
 	private void defaultIntent() {
 		if (getActiveFragment() != null) {
 			checkUpdates();
 			return;
 		}
 
-		if (usesPhoneNavigation() && AddonManager.get().hasAddon(R.id.youtube_fragment)) {
-			showFragment(R.id.youtube_fragment);
-			return;
-		}
-
-		String showAddon = getPrefs().getShowAddonOnStartPref();
+		// Phones always start on YouTube. On the car, honor an explicit startup addon first.
+		boolean phone = usesPhoneNavigation();
+		boolean youtubeHome = hasYouTubeHome();
+		String showAddon = phone && youtubeHome ? null : getPrefs().getShowAddonOnStartPref();
 		if (showAddon != null) {
 			FermataAddon addon = AddonManager.get().getAddon(showAddon);
 
@@ -350,6 +354,12 @@ public class MainActivityDelegate extends ActivityDelegate
 				checkUpdates();
 				return;
 			}
+		}
+
+		if (youtubeHome) {
+			showFragment(R.id.youtube_fragment);
+			if (!phone) checkUpdates();
+			return;
 		}
 
 		FutureSupplier<Boolean> f = goToCurrent().onCompletion((ok, fail1) -> {
@@ -492,6 +502,7 @@ public class MainActivityDelegate extends ActivityDelegate
 			case MainActivityPrefs.THEME_STAR_WARS -> R.style.AppTheme_BlackStarWars;
 			case MainActivityPrefs.THEME_PURPLE -> R.style.AppTheme_Purple;
 			case MainActivityPrefs.THEME_CLASSIC -> R.style.AppTheme_Classic;
+			case MainActivityPrefs.THEME_SUMICAR -> R.style.AppTheme_Sumicar;
 			default -> R.style.AppTheme_Dark;
 		};
 		ctx.setTheme(theme);
@@ -615,7 +626,7 @@ public class MainActivityDelegate extends ActivityDelegate
 	}
 
 	private void updateNavBarVisibility() {
-		boolean hide = barsHidden || (navBar.isBottom() && getActiveFragmentId() == R.id.settings_fragment);
+		boolean hide = usesFixedNavigation() || barsHidden || (navBar.isBottom() && getActiveFragmentId() == R.id.settings_fragment);
 		navBar.setVisibility(hide ? GONE : VISIBLE);
 	}
 
@@ -719,8 +730,7 @@ public class MainActivityDelegate extends ActivityDelegate
 	public void backToNavFragment() {
 		int id = getActiveNavItemId();
 		if (id == ID_NULL) {
-			id = usesPhoneNavigation() && AddonManager.get().hasAddon(R.id.youtube_fragment)
-					? R.id.youtube_fragment : R.id.folders_fragment;
+			id = hasYouTubeHome() ? R.id.youtube_fragment : R.id.folders_fragment;
 		}
 		showFragment(id);
 	}
@@ -737,7 +747,7 @@ public class MainActivityDelegate extends ActivityDelegate
 		if (b.isVideoMode()) b.setMode(BodyLayout.Mode.BOTH);
 		ActivityFragment fragment = super.showFragment(id, input);
 		updateNavBarVisibility();
-		if ((fragment instanceof MediaLibFragment) && usesPhoneNavigation() && !mediaPermissionsRequested)
+		if ((fragment instanceof MediaLibFragment) && usesFixedNavigation() && !mediaPermissionsRequested)
 			requestMediaPermissions();
 		return fragment;
 	}
@@ -757,7 +767,11 @@ public class MainActivityDelegate extends ActivityDelegate
 			return new SubtitlesFragment();
 		}
 		ActivityFragment f = FermataApplication.get().getAddonManager().createFragment(id);
-		return (f != null) ? f : super.createFragment(id);
+		if (f != null) return f;
+		f = super.createFragment(id);
+		// About and modal forms already have a toolbar Back button.
+		if (f instanceof GenericFragment g) g.setFloatingButtonMediator(FloatingButtonMediator.hidden);
+		return f;
 	}
 
 	@Nullable
@@ -1033,7 +1047,7 @@ public class MainActivityDelegate extends ActivityDelegate
 		floatingButton.setScale(getPrefs().getTextIconSizePref(this));
 		if (usesFixedNavigation()) {
 			a.findViewById(R.id.main_activity).setBackgroundColor(android.graphics.Color.BLACK);
-			for (int id : new int[]{R.id.control_menu, R.id.nav_menu_view}) {
+			for (int id : new int[]{R.id.control_menu, R.id.nav_menu_view, R.id.tool_menu, R.id.context_menu}) {
 				View menu = a.findViewById(id);
 				menu.setBackgroundResource(R.drawable.settings_popup);
 				menu.setClipToOutline(true);
@@ -1042,12 +1056,7 @@ public class MainActivityDelegate extends ActivityDelegate
 			floatingButton.setImageTintList(ColorStateList.valueOf(getContext().getColor(R.color.nav_selected)));
 			floatingButton.setAlpha(0.94F);
 			floatingButton.setBorderColor(getContext().getColor(R.color.nav_outline));
-			// Keep the default position above the website's own bottom navigation.
-			if (usesPhoneNavigation()) {
-				var params = (ConstraintLayout.LayoutParams) floatingButton.getLayoutParams();
-				params.bottomMargin = toIntPx(getContext(), 64);
-				floatingButton.setLayoutParams(params);
-			}
+			((me.aap.fermata.ui.view.MenuButton) floatingButton).configure(this);
 		}
 		controlPanel.bind(getMediaServiceBinder());
 
@@ -1065,7 +1074,7 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	@LayoutRes
 	private int getLayout() {
-		if (usesFixedNavigation()) return R.layout.main_activity;
+		if (usesFixedNavigation()) return R.layout.main_activity_floating;
 		MainActivityPrefs prefs = getPrefs();
 		return switch (prefs.getNavBarPosPref(this)) {
 			case NavBarView.POSITION_LEFT -> R.layout.main_activity_left;
@@ -1114,7 +1123,7 @@ public class MainActivityDelegate extends ActivityDelegate
 		} else if (MainActivityPrefs.hasNavBarPosPref(this, prefs)) {
 			recreate();
 		} else if (MainActivityPrefs.hasTextIconSizePref(this, prefs)) {
-			if (floatingButton != null) floatingButton.setScale(getPrefs().getTextIconSizePref(this));
+			if (!usesFixedNavigation() && floatingButton != null) floatingButton.setScale(getPrefs().getTextIconSizePref(this));
 		} else if (MainActivityPrefs.hasNavBarSizePref(this, prefs)) {
 			if (navBar != null) navBar.setSize(getNavBarSize());
 		} else if (MainActivityPrefs.hasToolBarSizePref(this, prefs)) {

@@ -375,7 +375,7 @@ public class MediaItemListView extends RecyclerView implements PreferenceStore.L
 			configure(getContext().getResources().getConfiguration());
 			MediaLibFragment f = a.getActiveMediaLibFragment();
 
-			if ((f != null) && (f.getView() == this)) {
+			if ((f != null) && (f.getView() != null) && (f.getListView() == this)) {
 				MediaLib.BrowsableItem i = getAdapter().getParent();
 
 				if (i != null) {

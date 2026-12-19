@@ -6,11 +6,14 @@
     <color name="nav_accent">#D92121</color>
 
     <style name="SettingsPopupTheme">
+        <item name="android:textColorPrimary">@color/nav_selected</item>
+        <item name="android:textColorSecondary">@color/nav_selected</item>
         <item name="popupMenuStyle">@style/SettingsPopup</item>
         <item name="colorAccent">@color/nav_accent</item>
     </style>
 
     <style name="SettingsPopup" parent="Theme.Utils.Base.PopupMenuStyle">
+        <item name="colorPrimarySurface">@android:color/transparent</item>
         <item name="android:textColor">@color/nav_selected</item>
         <item name="tint">@color/nav_selected</item>
         <item name="itemPadding">14dp</item>

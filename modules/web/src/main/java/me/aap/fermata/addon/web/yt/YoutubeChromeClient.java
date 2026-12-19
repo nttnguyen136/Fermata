@@ -43,7 +43,7 @@ public class YoutubeChromeClient extends FermataChromeClient {
 	}
 
 	protected void setFullScreen(MainActivityDelegate a, boolean fullScreen) {
-		if (isPageFullScreen()) super.setFullScreen(a, fullScreen);
+		if (a.usesFixedNavigation() || isPageFullScreen()) super.setFullScreen(a, fullScreen);
 		else a.setVideoMode(fullScreen, getFullScreenView());
 	}
 
@@ -64,6 +64,7 @@ public class YoutubeChromeClient extends FermataChromeClient {
 	}
 
 	protected boolean onTouchEvent(View v, MotionEvent event) {
+		if (MainActivityDelegate.get(v.getContext()).usesFixedNavigation()) return false;
 		if (isPageFullScreen()) return super.onTouchEvent(v, event);
 		if (!isFullScreen()) return false;
 		YoutubeWebView w = (YoutubeWebView) getWebView();

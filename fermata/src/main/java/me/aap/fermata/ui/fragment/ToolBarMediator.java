@@ -16,6 +16,7 @@ import static me.aap.utils.ui.activity.ActivityListener.FRAGMENT_CONTENT_CHANGED
 
 import android.content.Context;
 import android.view.View;
+import android.widget.EditText;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.Nullable;
@@ -46,6 +47,13 @@ public class ToolBarMediator implements ToolBarView.Mediator.BackTitleFilter {
 	public static final ToolBarView.Mediator instance = new ToolBarMediator();
 
 	private ToolBarMediator() {
+	}
+
+	@Override
+	public EditText createFilter(ToolBarView tb) {
+		EditText filter = ToolBarView.Mediator.BackTitleFilter.super.createFilter(tb);
+		filter.setBackgroundResource(R.drawable.toolbar_field);
+		return filter;
 	}
 
 	@Override

@@ -1,7 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<me.aap.fermata.ui.view.MediaItemListView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/media_items_list_view"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:scrollbars="vertical" />
+    android:layout_height="match_parent">
+
+    <me.aap.fermata.ui.view.MediaItemListView
+        android:id="@+id/media_items_list_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:scrollbars="vertical" />
+
+    <LinearLayout
+        android:id="@+id/library_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginHorizontal="32dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/library_empty_icon"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/library_empty_circle"
+            android:importantForAccessibility="no"
+            android:padding="17dp"
+            android:tint="?attr/colorOnSecondary" />
+
+        <TextView
+            android:id="@+id/library_empty_message"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:maxWidth="264dp"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="16sp" />
+    </LinearLayout>
+</FrameLayout>

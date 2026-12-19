@@ -224,6 +224,7 @@ public class FermataChromeClient extends WebChromeClient {
 	}
 
 	protected boolean onTouchEvent(View v, MotionEvent event) {
+		if (MainActivityDelegate.get(v.getContext()).usesFixedNavigation()) return false;
 		if (!isFullScreen() || (event.getAction() != ACTION_DOWN)) return false;
 
 		MainActivityDelegate a = MainActivityDelegate.get(v.getContext());

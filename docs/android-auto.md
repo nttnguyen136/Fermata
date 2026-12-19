@@ -5,7 +5,9 @@
 Trước tiên, xác định xe đang mở **danh mục media** hay **giao diện chiếu của ứng dụng**. Hai giao diện lấy danh sách mục từ hai nơi khác nhau.
 
 - **Media:** `FermataMediaService.onLoadChildren()` gọi `DefaultMediaLib.getChildren()`. Ở thư mục gốc, ngoài nội dung phát gần nhất nếu có, ứng dụng trả về Thư mục, Yêu thích, Danh sách phát. YouTube và Browser là giao diện WebView, không phải thư mục media. Chỉ thấy các mục media này chưa đủ để kết luận thiếu module `web`.
-- **Projection:** `CarService` cung cấp `MainCarActivity`. `NavBarMediator.getItems()` chọn các mục theo bố cục và addon đang hoạt động. Thanh dưới trên điện thoại và xe có thứ tự Toàn màn hình → YouTube → FPT Play. Mở Web browser bằng nút menu tròn phía trên thanh điều hướng. Khai báo dịch vụ trong APK không đảm bảo Android Auto trên thiết bị sẽ cho phép mở giao diện này.
+- **Projection:** `CarService` cung cấp `MainCarActivity`. `NavBarMediator.getItems()` chọn các mục theo bố cục và addon đang hoạt động. Mở menu nổi trên xe để chọn YouTube, FPT Play, Toàn màn hình, Trình duyệt, Cài đặt hoặc Thoát. Cấu hình riêng cho từng thiết bị trong **Cài đặt → Menu nổi → Điện thoại / Ô tô**. Khai báo dịch vụ trong APK không đảm bảo Android Auto trên thiết bị sẽ cho phép mở giao diện này.
+
+Khi mở mới giao diện chiếu hoặc bản Auto độc lập, SumiCar chọn YouTube nếu module này khả dụng. Ứng dụng vẫn ưu tiên khôi phục màn hình đang mở, xử lý yêu cầu mở nội dung cụ thể và tôn trọng lựa chọn addon khởi động trên xe. Bật **Thư mục** trong cấu hình menu nổi nếu cần.
 
 Nếu chỉ có danh mục media, ghi lại cách mở ứng dụng từ màn hình xe và kiểm tra Android Auto có khởi chạy `CarService` không. Nếu giao diện chiếu đã mở nhưng thiếu tab, kiểm tra `AddonManager`, cấu hình thanh điều hướng và module `web`. Nếu có tab nhưng trang trống, kiểm tra WebView và kết nối mạng riêng.
 
@@ -48,7 +50,7 @@ cd "${ANDROID_HOME:-$HOME/Android/Sdk}/extras/google/auto"
 
 ### Kết quả cần ghi lại
 
-- **Trước khi kết nối:** xác nhận versionCode, nguồn cài và thứ tự các nút trên điện thoại. Mở Web browser từ nút menu nổi. Thử nhập URL, Quay lại và rời YouTube khi đang phát.
-- **Trên DHU hoặc xe đang đỗ:** ghi rõ Android Auto có liệt kê ứng dụng không, mở được danh mục media hay giao diện chiếu, thanh dưới có giống điện thoại không, có tải được YouTube, FPT Play và Web browser từ nút menu nổi không. Thử nút Toàn màn hình bên trái khi đang phát video và dùng Quay lại để thoát. Nếu chỉ thấy media, ghi nhận Projection chưa mở được, không đánh dấu đạt dựa trên kết quả điện thoại.
+- **Trước khi kết nối:** xác nhận versionCode, nguồn cài và các phím tắt trong menu nổi trên điện thoại. Mở Web browser từ nút menu nổi. Thử nhập URL, Quay lại và rời YouTube khi đang phát.
+- **Trên DHU hoặc xe đang đỗ:** ghi rõ Android Auto có liệt kê ứng dụng không, mở được danh mục media hay giao diện chiếu, khi mở mới có chọn sẵn YouTube không, có thể bật Thư mục trong cấu hình Ô tô và mở từ menu nổi không, có tải được YouTube, FPT Play và Web browser từ nút menu nổi không. Thử phím tắt Toàn màn hình trong menu nổi khi đang phát video và dùng Quay lại để thoát. Nếu chỉ thấy media, ghi nhận Projection chưa mở được, không đánh dấu đạt dựa trên kết quả điện thoại.
 - **Sau khi ngắt kết nối:** kiểm tra trạng thái phát, thử lại bàn phím, Quay lại và điều hướng điện thoại. Kết nối lại để kiểm tra khả năng mở lại giao diện xe.
 - **Nếu lỗi:** ghi phiên bản Android, Android Auto, loại đầu xe hoặc DHU, thời điểm và bước tái hiện. Thu log trong lúc mở ứng dụng bằng `adb logcat -v time` và đối chiếu với `CarService`, `MainCarActivity`, `AndroidRuntime`. Chỉ chia sẻ đoạn liên quan sau khi loại bỏ thông tin cá nhân, URL riêng tư và token. Không có dòng log không đủ để kết luận dịch vụ không chạy.

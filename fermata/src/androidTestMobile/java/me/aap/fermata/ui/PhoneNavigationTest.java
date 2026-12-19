@@ -24,6 +24,8 @@ import java.util.function.Predicate;
 
 import me.aap.fermata.R;
 import me.aap.fermata.ui.activity.MainActivity;
+import me.aap.fermata.ui.fragment.FloatingMenu;
+import me.aap.fermata.ui.view.BodyLayout;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 
 @RunWith(AndroidJUnit4.class)
@@ -57,17 +59,14 @@ public class PhoneNavigationTest {
 			await(scenario, a -> visibleWebView(a) != null && "playing".equals(visibleWebView(a).getTitle()),
 					"muted inline preview is playing");
 			scenario.onActivity(a -> {
-				ViewGroup button = a.findViewById(R.id.nav_fullscreen);
-				assertEquals(a.getString(R.string.nav_fullscreen), button.getContentDescription());
-				assertEquals(View.GONE, button.getChildAt(1).getVisibility());
-				button.performClick();
+				shortcut(a, R.id.nav_fullscreen);
 			});
-			await(scenario, a -> !a.findViewById(R.id.nav_bar).isShown() &&
+			await(scenario, a -> MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.control_panel).isShown() &&
 					visibleWebView(a) != null && "page".equals(visibleWebView(a).getTitle()),
 					"YouTube page expands while the preview stays inline");
 			// Android's first-use immersive mode tutorial can intercept an injected key event.
 			scenario.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
-			await(scenario, a -> a.findViewById(R.id.nav_bar).isShown() && visibleWebView(a) != null &&
+			await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.nav_bar).isShown() && visibleWebView(a) != null &&
 					"playing".equals(visibleWebView(a).getTitle()) && selected(a, R.id.youtube_fragment),
 					"Back exits fullscreen on YouTube");
 		}
@@ -79,7 +78,7 @@ public class PhoneNavigationTest {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
 			for (int tab : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment}) {
 				scenario.onActivity(a -> {
-					if (!selected(a, tab)) a.findViewById(tab).performClick();
+					if (!selected(a, tab)) shortcut(a, tab);
 				});
 				await(scenario, a -> selected(a, tab) && visibleWebView(a) != null, "opens web tab");
 				String title = "Page without video " + tab;
@@ -87,11 +86,11 @@ public class PhoneNavigationTest {
 				Predicate<MainActivity> loaded = a -> visibleWebView(a) != null &&
 						title.equals(visibleWebView(a).getTitle());
 				await(scenario, loaded, "loads " + title);
-				scenario.onActivity(a -> a.findViewById(R.id.nav_fullscreen).performClick());
-				await(scenario, a -> !a.findViewById(R.id.nav_bar).isShown() && loaded.test(a),
+				scenario.onActivity(a -> shortcut(a, R.id.nav_fullscreen));
+				await(scenario, a -> MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.control_panel).isShown() && loaded.test(a),
 						"shows the page fullscreen without a video");
 				scenario.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
-				await(scenario, a -> a.findViewById(R.id.nav_bar).isShown() && selected(a, tab) &&
+				await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.nav_bar).isShown() && selected(a, tab) &&
 						loaded.test(a), "Back restores the same page and tab");
 			}
 		}
@@ -120,7 +119,7 @@ public class PhoneNavigationTest {
 			await(scenario, a -> settingsPage(a, R.string.settings), "returns to Settings");
 			scenario.onActivity(a -> a.findViewById(R.id.settings_back).performClick());
 			await(scenario, a -> visibleWebView(a) != null && a.findViewById(R.id.floating_button).isShown() &&
-					a.findViewById(R.id.nav_bar).isShown(), "restores both navigation controls on YouTube");
+					!MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.nav_bar).isShown(), "restores only the floating button on YouTube");
 		}
 	}
 
@@ -136,14 +135,9 @@ public class PhoneNavigationTest {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
 			scenario.onActivity(a -> {
-				ViewGroup bar = a.findViewById(R.id.nav_bar);
-				int[] ids = {R.id.nav_fullscreen, R.id.youtube_fragment, R.id.fpt_play_fragment};
-				assertEquals(ids.length, bar.getChildCount());
-				assertTrue(bar.getLeft() > 0 && bar.getRight() < ((View) bar.getParent()).getWidth());
-				assertNull(bar.findViewById(R.id.menu));
-				for (int i = 0; i < ids.length; i++) assertEquals(ids[i], bar.getChildAt(i).getId());
-				assertNull(bar.findViewById(R.id.web_browser_fragment));
-				a.findViewById(R.id.fpt_play_fragment).performClick();
+				assertTrue(!a.findViewById(R.id.nav_bar).isShown());
+				assertTrue(!a.findViewById(R.id.control_panel).isShown());
+				shortcut(a, R.id.fpt_play_fragment);
 			});
 			await(scenario, a -> selected(a, R.id.fpt_play_fragment), "selects FPT Play");
 			scenario.onActivity(a -> {
@@ -177,6 +171,88 @@ public class PhoneNavigationTest {
 		}
 	}
 
+	private static void shortcut(MainActivity a, int id) {
+		a.findViewById(R.id.floating_button).performClick();
+		View menu = a.findViewById(R.id.nav_menu_view);
+		assertTrue(menu.isShown());
+		View tile = menu.findViewById(id);
+		assertTrue(tile != null && tile.isShown());
+		tile.performClick();
+	}
+
+	@Test
+	public void menuProfilesAndSettingsAccess() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens YouTube");
+			scenario.onActivity(a -> {
+				var phone = FloatingMenu.prefs(a, false);
+				var car = FloatingMenu.prefs(a, true);
+				try {
+					for (var action : FloatingMenu.Action.values())
+						phone.edit().putBoolean(action.name(), false).apply();
+					assertTrue(!car.contains("YOUTUBE"));
+					a.findViewById(R.id.floating_button).performClick();
+					View menu = a.findViewById(R.id.nav_menu_view);
+					assertNull(menu.findViewById(R.id.youtube_fragment));
+					assertNull(menu.findViewById(R.id.bookmarks));
+					menu.findViewById(R.id.settings_fragment).performClick();
+				} finally {
+					phone.edit().clear().apply();
+				}
+			});
+			await(scenario, a -> settingsPage(a, R.string.settings), "always opens settings");
+			scenario.onActivity(a -> ((ViewGroup) a.findViewById(me.aap.utils.R.id.prefs_list_view))
+					.getChildAt(1).performClick());
+			await(scenario, a -> settingsPage(a, R.string.floating_menu), "opens menu editor");
+			scenario.onActivity(a -> a.findViewById(R.id.settings_back).performClick());
+			await(scenario, a -> settingsPage(a, R.string.settings), "returns from editor");
+		}
+	}
+
+	@Test
+	public void autoHideAndWake() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens YouTube");
+			scenario.onActivity(a -> FloatingMenu.prefs(a, false).edit().putInt("timeout", 3).apply());
+			await(scenario, a -> a.findViewById(R.id.floating_button).getVisibility() == View.INVISIBLE,
+					"hides the idle button");
+			scenario.onActivity(a -> {
+				var root = a.findViewById(R.id.main_activity);
+				long now = SystemClock.uptimeMillis();
+				for (int event : new int[]{android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_CANCEL}) {
+					var e = android.view.MotionEvent.obtain(now, now, event, 10, 10, 0);
+					root.dispatchTouchEvent(e);
+					e.recycle();
+				}
+				FloatingMenu.prefs(a, false).edit().remove("timeout").apply();
+				assertTrue(a.findViewById(R.id.floating_button).isShown());
+			});
+		}
+	}
+
+	@Test
+	public void controlsOnlyOverlayNativeFullscreen() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens YouTube");
+			scenario.onActivity(a -> {
+				var d = MainActivityDelegate.get(a);
+				d.getControlPanel().setVisibility(View.VISIBLE);
+				assertTrue(!d.getControlPanel().isShown());
+				d.getBody().setMode(BodyLayout.Mode.VIDEO);
+			});
+			await(scenario, a -> a.findViewById(R.id.control_panel).isShown() &&
+					a.findViewById(R.id.control_panel).getHeight() > 0, "displays native controls");
+			scenario.onActivity(a -> {
+				var d = MainActivityDelegate.get(a);
+				assertTrue(!d.getFloatingButton().isShown());
+				assertTrue(d.getBody().getBottom() > d.getControlPanel().getBottom());
+				d.getBody().setMode(BodyLayout.Mode.BOTH);
+				assertTrue(!d.getControlPanel().isShown());
+				d.getBody().setMode(BodyLayout.Mode.FRAME);
+			});
+		}
+	}
+
 	private static void loadPage(WebView web, String url, String title) {
 		web.loadDataWithBaseURL(url, "<html><title>" + title + "</title><p>" + title + "</p></html>",
 				"text/html", "UTF-8", url);
@@ -188,7 +264,7 @@ public class PhoneNavigationTest {
 	}
 
 	private static boolean selected(MainActivity activity, int id) {
-		View tab = activity.findViewById(id);
+		View tab = activity.findViewById(R.id.nav_bar).findViewById(id);
 		return (tab != null) && tab.isSelected();
 	}
 

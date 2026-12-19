@@ -127,6 +127,10 @@ public class MediaItemListViewAdapter extends MovableRecyclerViewAdapter<MediaIt
 		notifyChanged();
 	}
 
+	protected boolean isFiltered() {
+		return filter != null;
+	}
+
 	public void setFilter(String filter) {
 		if (!filter.equals(filterText)) {
 			filterText = filter;

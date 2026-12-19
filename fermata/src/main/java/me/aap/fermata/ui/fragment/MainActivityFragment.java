@@ -55,6 +55,10 @@ public abstract class MainActivityFragment extends ActivityFragment {
 	public void toggleFullScreen() {
 	}
 
+	public boolean supportsWebMenu() { return false; }
+
+	public void addWebAction(OverlayMenu.Builder builder, int id) {}
+
 	public void contributeToNavBarMenu(OverlayMenu.Builder builder) {
 	}
 

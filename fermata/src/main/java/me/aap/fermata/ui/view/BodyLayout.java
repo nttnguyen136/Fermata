@@ -120,7 +120,7 @@ public class BodyLayout extends SplitLayout
 				getSwipeRefresh().setVisibility(VISIBLE);
 				lp.guidePercent = a.getPrefs().getFloatPref(getSplitPercentPref(isPortrait()));
 				vv.showVideo(true);
-				a.setVideoMode(true, vv);
+				a.setVideoMode(!a.usesFixedNavigation(), vv);
 				MediaItemListView.focusActive(getContext(), vv);
 			}
 		}

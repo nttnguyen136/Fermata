@@ -293,24 +293,30 @@ public class NavBarMediator extends PrefNavBarMediator
 	public void showMenu(MainActivityDelegate a) {
 		OverlayMenu menu = a.findViewById(a.getActiveFragmentId() == R.id.settings_fragment ?
 				R.id.settings_popup : R.id.nav_menu_view);
+		if (a.usesFixedNavigation() && menu instanceof View popup &&
+				popup.getLayoutParams() instanceof androidx.constraintlayout.widget.ConstraintLayout.LayoutParams lp) {
+			View button = a.getFloatingButton();
+			View parent = (View) popup.getParent();
+			float x = button.getX() + button.getWidth() / 2f;
+			float y = button.getY() + button.getHeight() / 2f;
+			lp.horizontalBias = x < parent.getWidth() / 2f ? 0 : 1;
+			lp.verticalBias = y < parent.getHeight() / 2f ? 0 : 1;
+			popup.setLayoutParams(lp);
+			popup.setAlpha(0);
+			popup.setScaleX(0.92f);
+			popup.setScaleY(0.92f);
+			popup.post(() -> {
+				popup.setPivotX(x - popup.getLeft());
+				popup.setPivotY(y - popup.getTop());
+				popup.animate().alpha(1).scaleX(1).scaleY(1).setDuration(160).start();
+			});
+		}
 		menu.show(b -> {
 			b.setSelectionHandler(this);
 
 			if (a.usesFixedNavigation()) {
-				b.addItem(R.id.folders_fragment, me.aap.utils.R.drawable.folder, R.string.folders)
-						.setHandler(i -> a.showFragment(i.getItemId()) != null);
-				b.addItem(R.id.favorites_fragment, R.drawable.favorite_filled, R.string.favorites)
-						.setHandler(i -> a.showFragment(i.getItemId()) != null);
-				b.addItem(R.id.playlists_fragment, R.drawable.playlist, R.string.playlists)
-						.setHandler(i -> a.showFragment(i.getItemId()) != null);
-				for (FermataAddon addon : getAddonManager().getAddons()) {
-					if (!(addon instanceof FermataFragmentAddon f)) continue;
-					int id = f.getFragmentId();
-					if ((id == R.id.youtube_fragment) || (id == R.id.fpt_play_fragment)) continue;
-					AddonInfo info = addon.getInfo();
-					b.addItem(id, info.icon, info.addonName)
-							.setHandler(i -> a.showFragment(i.getItemId()) != null);
-				}
+				FloatingMenu.build(a, b);
+				return;
 			}
 
 			if (a.hasCurrent())
@@ -342,8 +348,11 @@ public class NavBarMediator extends PrefNavBarMediator
 				ScalableTextView v = new ScalableTextView(ctx);
 				String url = "https://github.com/AndreyPavlenko/Fermata";
 				String html = ctx.getString(R.string.about_html, VERSION_NAME, VERSION_CODE, url);
-				int pad = UiUtils.toIntPx(ctx, 10);
+				int pad = UiUtils.toIntPx(ctx, 20);
 				v.setPadding(pad, pad, pad, pad);
+				v.setLineSpacing(0, 1.2F);
+				v.setBackgroundResource(R.drawable.media_item_bg);
+				g.setPadding(pad / 2, pad / 2, pad / 2, pad / 2);
 				v.setText(HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_LEGACY));
 				v.setOnClickListener(t -> openUrl(t.getContext(), url));
 				g.addView(v);

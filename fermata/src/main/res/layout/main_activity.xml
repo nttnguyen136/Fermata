@@ -77,6 +77,13 @@
 
     <me.aap.utils.ui.menu.OverlayMenuView
         android:id="@+id/tool_menu"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintHorizontal_bias="1"
+        android:layout_margin="8dp"
+        android:theme="@style/SettingsPopupTheme"
+        app:layout_constrainedHeight="true"
+        app:layout_constrainedWidth="true"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:elevation="10dp"
@@ -87,6 +94,10 @@
 
     <me.aap.utils.ui.menu.OverlayMenuView
         android:id="@+id/context_menu"
+        android:layout_margin="8dp"
+        android:theme="@style/SettingsPopupTheme"
+        app:layout_constrainedHeight="true"
+        app:layout_constrainedWidth="true"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:elevation="10dp"

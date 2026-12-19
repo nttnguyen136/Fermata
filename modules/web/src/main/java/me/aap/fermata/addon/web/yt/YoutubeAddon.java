@@ -56,7 +56,7 @@ public class YoutubeAddon extends WebBrowserAddon implements PreferenceStore.Lis
 	private static final Pref<IntSupplier> YT_RESUME_LAST_WITHIN =
 			AUTO ? Pref.i("YT_RESUME_LAST_WITHIN", 60) : null;
 	private static final Pref<BooleanSupplier> YT_PLAYER_CONTROLS =
-			Pref.b("YT_PLAYER_CONTROLS", false);
+			Pref.b("YT_PLAYER_CONTROLS", true);
 	private static final Pref<BooleanSupplier> YT_PAUSE_ON_LEAVE = Pref.b("YT_PAUSE_ON_LEAVE", !AUTO);
 	private boolean ignorePrefChange;
 

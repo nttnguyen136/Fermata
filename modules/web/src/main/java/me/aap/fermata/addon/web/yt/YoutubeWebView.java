@@ -349,6 +349,7 @@ public class YoutubeWebView extends FermataWebView {
 				"    return Promise.reject('Method requestFullscreen not found in ' + e);\n" +
 				"  }\n" +
 				"  function video() {\n" +
+				"    v.controls = true;\n" +
 				"    fs(v).catch(function(err) { " + JS_EVENT + "(" + JS_ERR + ", '' + err); });\n" +
 				"  }\n" +
 				"  function player() { fs(p).catch(video); }\n" +

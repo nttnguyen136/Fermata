@@ -19,6 +19,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -140,7 +142,7 @@ public abstract class MediaLibFragment extends MainActivityFragment implements M
 
 	private void cleanUp(MainActivityDelegate a) {
 		Log.d("Cleaning up fragment: ", this);
-		MediaItemListView v = (MediaItemListView) getView();
+		MediaItemListView v = getView() == null ? null : getListView();
 		PreferenceStore ap = a.getPrefs();
 		FermataServiceUiBinder b = a.getMediaServiceBinder();
 		ap.removeBroadcastListener(this);
@@ -356,7 +358,7 @@ public abstract class MediaLibFragment extends MainActivityFragment implements M
 
 	@NonNull
 	public MediaItemListView getListView() {
-		return (MediaItemListView) requireView();
+		return requireView().findViewById(R.id.media_items_list_view);
 	}
 
 	public void discardSelection() {
@@ -414,7 +416,7 @@ public abstract class MediaLibFragment extends MainActivityFragment implements M
 		boolean viewChanged = hasGridViewPref(a, prefs);
 
 		if (viewChanged || hasTextIconSizePref(getMainActivity(), prefs)) {
-			MediaItemListView list = (MediaItemListView) getView();
+			MediaItemListView list = getView() == null ? null : getListView();
 
 			if (list != null) {
 				Context ctx = getContext();
@@ -541,6 +543,7 @@ public abstract class MediaLibFragment extends MainActivityFragment implements M
 			boolean same = parent == prev;
 			MediaItemListView list = scroll && same ? getListView() : null;
 			int scrollPos = (list != null) ? list.getScrollPosition() : 0;
+			showEmptyLibrary(false);
 			FutureSupplier<?> set = super.setParent(parent, userAction);
 
 			if (!isHidden() && !noScroll) {
@@ -648,8 +651,39 @@ public abstract class MediaLibFragment extends MainActivityFragment implements M
 		}
 
 		@Override
+		protected void onItemDismiss(int position) {
+			super.onItemDismiss(position);
+			if (getList().isEmpty() && !isFiltered()) showEmptyLibrary(true);
+		}
+
+		private void showEmptyLibrary(boolean empty) {
+			View root = MediaLibFragment.this.getView();
+			if (root == null) return;
+			View panel = root.findViewById(R.id.library_empty);
+			panel.setVisibility(View.GONE);
+			if (!empty) return;
+
+			int icon, message;
+			if (getParent() instanceof MediaLib.Folders) {
+				icon = R.drawable.add_folder;
+				message = R.string.empty_folders;
+			} else if (getParent() instanceof MediaLib.Favorites) {
+				icon = R.drawable.favorite_filled;
+				message = R.string.empty_favorites;
+			} else if (getParent() instanceof MediaLib.Playlists) {
+				icon = R.drawable.playlist;
+				message = R.string.empty_playlists;
+			} else return;
+
+			((ImageView) panel.findViewById(R.id.library_empty_icon)).setImageResource(icon);
+			((TextView) panel.findViewById(R.id.library_empty_message)).setText(message);
+			panel.setVisibility(View.VISIBLE);
+		}
+
+		@Override
 		protected void setChildren(List<? extends Item> children) {
 			super.setChildren(children);
+			showEmptyLibrary(children.isEmpty());
 			if (noScroll) return;
 			BrowsableItem p = getParent();
 			PlayableItem current = getMainActivityDelegate()

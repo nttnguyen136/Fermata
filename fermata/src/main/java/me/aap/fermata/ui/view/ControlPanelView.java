@@ -78,9 +78,66 @@ public class ControlPanelView extends ConstraintLayout
 	private PlaybackControlPrefs prefs;
 	private HideTimer hideTimer;
 	private byte mask;
-	private View gestureSource;
 	private TextView playbackTimer;
 	private long scrollStamp;
+	private View gestureSource;
+	private VideoView overlayVideo;
+	private boolean touchingPanel;
+	private final Runnable dismissOverlay = () -> {
+		if (!getActivity().getMediaServiceBinder().isPlaying()) return;
+		if (!touchingPanel && getActivity().getActiveMenu() == null) overlay(false);
+		else scheduleDismiss();
+	};
+
+	private void scheduleDismiss() {
+		removeCallbacks(dismissOverlay);
+		if (overlayVideo != null && !touchingPanel && getActivity().getMediaServiceBinder().isPlaying())
+			postDelayed(dismissOverlay, 3000);
+	}
+
+	private void overlay(boolean show) {
+		removeCallbacks(dismissOverlay);
+		animate().cancel();
+		if (overlayVideo != null && overlayVideo.getVideoInfoView() != null)
+			overlayVideo.getVideoInfoView().setVisibility(show ? VISIBLE : GONE);
+		if (show && overlayVideo != null) {
+			if (getVisibility() != VISIBLE) {
+				setAlpha(0);
+				setTranslationY(toIntPx(getContext(), 12));
+				super.setVisibility(VISIBLE);
+			}
+			animate().alpha(1).translationY(0).setDuration(160).start();
+			scheduleDismiss();
+		} else if (overlayVideo == null) {
+			super.setVisibility(GONE);
+		} else {
+			animate().alpha(0).translationY(toIntPx(getContext(), 12)).setDuration(150)
+					.withEndAction(() -> super.setVisibility(GONE)).start();
+		}
+	}
+
+	private void seekTen(boolean forward) {
+		var cb = getActivity().getMediaSessionCallback();
+		var engine = cb.getEngine();
+		if (engine == null || !findViewById(R.id.seek_bar).isEnabled()) return;
+		engine.getPosition().main().onSuccess(pos -> {
+			if (cb.getEngine() != engine || overlayVideo == null) return;
+			long max = ((android.widget.SeekBar) findViewById(R.id.seek_bar)).getMax() * 1000L;
+			long target = Math.max(0, pos + (forward ? 10000 : -10000));
+			cb.onSeekTo(max > 0 ? Math.min(max, target) : target);
+			overlay(true);
+		});
+	}
+
+	@Override public boolean dispatchTouchEvent(MotionEvent event) {
+		if (overlayVideo != null) {
+			int action = event.getActionMasked();
+			if (action == MotionEvent.ACTION_DOWN) touchingPanel = true;
+			if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) touchingPanel = false;
+			scheduleDismiss();
+		}
+		return super.dispatchTouchEvent(event);
+	}
 
 	public ControlPanelView(Context context, AttributeSet attrs) {
 		super(context, attrs, R.attr.appControlPanelStyle);
@@ -146,6 +203,10 @@ public class ControlPanelView extends ConstraintLayout
 		b.bindProgressBar(findViewById(R.id.seek_bar));
 		b.bindProgressTime(findViewById(R.id.seek_time));
 		b.bindProgressTotal(findViewById(R.id.seek_total));
+		if (getActivity().usesFixedNavigation()) {
+			findViewById(R.id.control_rw).setOnClickListener(v -> seekTen(false));
+			findViewById(R.id.control_ff).setOnClickListener(v -> seekTen(true));
+		}
 		b.bound();
 	}
 
@@ -227,6 +288,17 @@ public class ControlPanelView extends ConstraintLayout
 	public void setVisibility(int visibility) {
 		MainActivityDelegate a = getActivity();
 
+		if (a.usesFixedNavigation()) {
+			if (visibility == VISIBLE) mask |= MASK_VISIBLE;
+			else mask &= ~MASK_VISIBLE;
+			if (overlayVideo == null || visibility != VISIBLE) {
+				removeCallbacks(dismissOverlay);
+				super.setVisibility(GONE);
+			} else if (!a.getMediaServiceBinder().isPlaying()) overlay(true);
+			else scheduleDismiss();
+			return;
+		}
+
 		if (visibility == VISIBLE) {
 			mask |= MASK_VISIBLE;
 			if ((mask & MASK_VIDEO_MODE) != 0) return;
@@ -261,6 +333,12 @@ public class ControlPanelView extends ConstraintLayout
 
 		View info = (v != null) ? v.getVideoInfoView() : null;
 		View fb = a.getFloatingButton();
+		if (a.usesFixedNavigation()) {
+			fb.setVisibility(GONE);
+			overlayVideo = v;
+			overlay(v != null);
+			return;
+		}
 		int delay = getStartDelay();
 
 		if (delay == 0) {
@@ -282,6 +360,20 @@ public class ControlPanelView extends ConstraintLayout
 		MainActivityDelegate a = getActivity();
 		hideTimer = null;
 		mask &= ~MASK_VIDEO_MODE;
+		if (a.usesFixedNavigation()) {
+			if (overlayVideo != null && overlayVideo.getVideoInfoView() != null)
+				overlayVideo.getVideoInfoView().setVisibility(GONE);
+			overlayVideo = null;
+			touchingPanel = false;
+			overlay(false);
+			a.setBarsHidden(false);
+			if (a.getActiveFragment() instanceof me.aap.fermata.ui.fragment.MainActivityFragment f &&
+					f.getFloatingButtonMediator() != me.aap.fermata.ui.fragment.FloatingButtonMediator.hidden) {
+				a.getFloatingButton().setVisibility(VISIBLE);
+				((MenuButton) a.getFloatingButton()).wake();
+			}
+			return;
+		}
 		a.getFloatingButton().setVisibility(VISIBLE);
 
 		if ((mask & MASK_VISIBLE) == 0) {
@@ -379,6 +471,10 @@ public class ControlPanelView extends ConstraintLayout
 	@Override
 	public boolean onDoubleTap(MotionEvent e) {
 		if (!(gestureSource instanceof VideoView)) return false;
+		if (overlayVideo != null) {
+			seekTen(e.getX() >= overlayVideo.getWidth() / 2f);
+			return true;
+		}
 		getActivity().getMediaServiceBinder().onPlayPauseButtonClick();
 		return true;
 	}
@@ -398,6 +494,11 @@ public class ControlPanelView extends ConstraintLayout
 			return true;
 		}
 
+		if (a.usesFixedNavigation()) {
+			if (overlayVideo != video) return false;
+			overlay(getVisibility() != VISIBLE || !a.getMediaServiceBinder().isPlaying());
+			return true;
+		}
 		int delay = getTouchDelay();
 		if (delay == 0) return false;
 
@@ -429,6 +530,10 @@ public class ControlPanelView extends ConstraintLayout
 	}
 
 	public void onVideoSeek() {
+		if (getActivity().usesFixedNavigation()) {
+			if (overlayVideo != null) overlay(true);
+			return;
+		}
 		MainActivityDelegate a = getActivity();
 		VideoView vv = a.getMediaServiceBinder().getMediaSessionCallback().getVideoView();
 
@@ -457,6 +562,7 @@ public class ControlPanelView extends ConstraintLayout
 	@Override
 	public void onActivityEvent(MainActivityDelegate a, long e) {
 		if (handleActivityDestroyEvent(a, e)) {
+			removeCallbacks(dismissOverlay);
 			a.getMediaServiceBinder().unbind();
 			a.getPrefs().removeBroadcastListener(this);
 		}
@@ -468,7 +574,7 @@ public class ControlPanelView extends ConstraintLayout
 
 		if (MainActivityPrefs.hasControlPanelSizePref(a, prefs)) {
 			setSize(a.getPrefs().getControlPanelSizePref(a));
-		} else if ((mask == MASK_VISIBLE) && MainActivityPrefs.hasHideBarsPref(a, prefs)) {
+		} else if (!a.usesFixedNavigation() && (mask == MASK_VISIBLE) && MainActivityPrefs.hasHideBarsPref(a, prefs)) {
 			if (a.getPrefs().getHideBarsPref(a)) a.setBarsHidden(getVisibility() == VISIBLE);
 			else if (a.isBarsHidden()) a.setBarsHidden(false);
 			setShowHideBarsIcon(a);
@@ -510,6 +616,10 @@ public class ControlPanelView extends ConstraintLayout
 
 	private void showHideBars(View v) {
 		MainActivityDelegate a = getActivity();
+		if (overlayVideo != null) {
+			a.getBody().setMode(BodyLayout.Mode.BOTH);
+			return;
+		}
 		a.setBarsHidden(!a.isBarsHidden());
 		setShowHideBarsIcon(a);
 	}
