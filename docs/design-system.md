@@ -30,7 +30,7 @@ Dùng **dp** cho kích thước, **sp** cho chữ. Tiêu đề Cài đặt dùng
 
 ## Menu nổi
 
-Trên điện thoại và giao diện xe, dành toàn bộ chiều cao cho nội dung. Thanh điều hướng dưới vẫn giữ trạng thái tab trong mã và được ẩn khỏi bố cục. Trong Cài đặt, dùng nút ba chấm trên tiêu đề để mở menu.
+Trên điện thoại và giao diện xe, dành toàn bộ chiều cao cho nội dung. Thanh điều hướng dưới vẫn giữ trạng thái tab trong mã và được ẩn khỏi bố cục. Thanh tiêu đề Cài đặt chỉ gồm nút quay lại và tên màn hình.
 
 - **Nút nổi** có ba đường kính 48, 56 và 64dp. Mặc định đặt bên phải, cỡ 56dp, độ đậm 94%, luôn hiện khi duyệt nội dung. Người dùng có thể chọn độ đậm 30–100% và thời gian tự ẩn 3, 5 hoặc 10 giây. Chạm vào nội dung để hiện lại nút.
 - **Cử chỉ** gồm chạm hoặc vuốt lên để mở, chạm đúp để đổi YouTube và FPT Play, nhấn giữ rồi kéo để đặt vị trí tự do. Lưu vị trí theo tỷ lệ để giữ nút trong vùng thao tác khi xoay màn hình.
@@ -39,10 +39,10 @@ Trên điện thoại và giao diện xe, dành toàn bộ chiều cao cho nội
 
 | Cấu hình | Mục bật mặc định |
 |---|---|
-| Ô tô | YouTube, FPT Play, Toàn màn hình, Trình duyệt, Thoát và Cài đặt |
+| Ô tô | YouTube, FPT Play, Trình duyệt, Toàn màn hình, Thoát và Cài đặt |
 | Điện thoại | Các mục trên cùng Dấu trang và Làm mới |
 
-Bản xem trước thể hiện cấu hình đã chọn. Menu thực tế lọc theo ngữ cảnh. Toàn màn hình trang, Dấu trang và Làm mới cần màn web. Bài hát hiện tại cần nội dung hiện tại hoặc gần đây. Hiệu ứng âm thanh cần trình phát hỗ trợ hiệu ứng. Trên giao diện chiếu, thao tác Thoát sẽ khởi động lại ứng dụng.
+Toàn màn hình nằm trong nhóm **Tác vụ khác**, bên dưới các phím tắt chính. Bản xem trước thể hiện cấu hình đã chọn. Menu thực tế lọc theo ngữ cảnh. Toàn màn hình trang, Dấu trang và Làm mới cần màn web. Bài hát hiện tại cần nội dung hiện tại hoặc gần đây. Hiệu ứng âm thanh cần trình phát hỗ trợ hiệu ứng. Trên giao diện chiếu, thao tác Thoát sẽ khởi động lại ứng dụng.
 
 Khi thêm mục mới, khai báo trong [FloatingMenu](../fermata/src/main/java/me/aap/fermata/ui/fragment/FloatingMenu.java), giữ ổn định tên khóa đã lưu, thêm nhãn [tiếng Anh](../fermata/src/main/res/values/floating_menu.xml) và [tiếng Việt](../fermata/src/main/res/values-vi/floating_menu.xml). Kiểm tra cả [trình chỉnh sửa](../fermata/src/main/java/me/aap/fermata/ui/fragment/MenuEditor.java) và menu thật. Xem [MenuButton](../fermata/src/main/java/me/aap/fermata/ui/view/MenuButton.java) khi sửa cử chỉ hoặc vị trí.
 

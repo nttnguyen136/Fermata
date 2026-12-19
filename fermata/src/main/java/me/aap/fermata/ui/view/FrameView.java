@@ -1,14 +1,17 @@
 package me.aap.fermata.ui.view;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.google.android.material.circularreveal.CircularRevealFrameLayout;
 
+import me.aap.fermata.R;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 
 /**
@@ -21,6 +24,15 @@ public class FrameView extends CircularRevealFrameLayout {
 
 	@Override
 	public boolean onInterceptTouchEvent(MotionEvent e) {
-		return MainActivityDelegate.get(getContext()).interceptTouchEvent(e, super::onTouchEvent);
+		var activity = MainActivityDelegate.get(getContext());
+		// The settings popup lives inside this frame, so let it handle taps and scrolling.
+		if (e.getActionMasked() == MotionEvent.ACTION_DOWN &&
+				activity.getActiveMenu() instanceof View menu && menu == findViewById(R.id.settings_popup)) {
+			Rect bounds = new Rect();
+			menu.getDrawingRect(bounds);
+			offsetDescendantRectToMyCoords(menu, bounds);
+			if (bounds.contains((int) e.getX(), (int) e.getY())) return false;
+		}
+		return activity.interceptTouchEvent(e, super::onTouchEvent);
 	}
 }

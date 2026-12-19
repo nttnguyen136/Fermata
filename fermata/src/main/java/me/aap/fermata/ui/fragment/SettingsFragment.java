@@ -152,7 +152,6 @@ public class SettingsFragment extends MainActivityFragment
 			popup.setBackgroundResource(R.drawable.settings_popup);
 			popup.setClipToOutline(true);
 			view.findViewById(R.id.settings_back).setOnClickListener(v -> a.onBackPressed());
-			view.findViewById(R.id.settings_menu).setOnClickListener(v -> a.getNavBar().showMenu());
 			adapter = createAdapter(a, title);
 			a.addBroadcastListener(this);
 			a.getPrefs().addBroadcastListener(this);

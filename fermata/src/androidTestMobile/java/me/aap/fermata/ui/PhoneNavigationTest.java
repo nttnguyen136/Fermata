@@ -7,7 +7,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.graphics.Rect;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
@@ -23,6 +25,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
 import me.aap.fermata.R;
+import me.aap.fermata.action.Action;
+import me.aap.fermata.action.Key;
 import me.aap.fermata.ui.activity.MainActivity;
 import me.aap.fermata.ui.fragment.FloatingMenu;
 import me.aap.fermata.ui.view.BodyLayout;
@@ -97,7 +101,7 @@ public class PhoneNavigationTest {
 	}
 
 	@Test
-	public void settingsNavigationAndMenu() {
+	public void settingsNavigation() {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
 			scenario.onActivity(a -> a.findViewById(R.id.floating_button).performClick());
@@ -110,17 +114,69 @@ public class PhoneNavigationTest {
 				list.getChildAt(0).performClick();
 			});
 			await(scenario, a -> settingsPage(a, R.string.interface_prefs), "opens Interface");
-			scenario.onActivity(a -> a.findViewById(R.id.settings_menu).performClick());
-			await(scenario, a -> a.findViewById(R.id.settings_popup).isShown(), "opens Settings menu");
-			scenario.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
-			await(scenario, a -> !a.findViewById(R.id.settings_popup).isShown() &&
-					settingsPage(a, R.string.interface_prefs), "dismisses only the menu");
-			scenario.onActivity(a -> a.findViewById(R.id.settings_back).performClick());
+			scenario.onActivity(a -> {
+				ViewGroup header = (ViewGroup) a.findViewById(R.id.settings_title).getParent();
+				assertEquals(2, header.getChildCount());
+				a.findViewById(R.id.settings_back).performClick();
+			});
 			await(scenario, a -> settingsPage(a, R.string.settings), "returns to Settings");
 			scenario.onActivity(a -> a.findViewById(R.id.settings_back).performClick());
 			await(scenario, a -> visibleWebView(a) != null && a.findViewById(R.id.floating_button).isShown() &&
 					!MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.nav_bar).isShown(), "restores only the floating button on YouTube");
 		}
+	}
+
+	@Test
+	public void changeDoubleClickBindingByTouch() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> a.findViewById(R.id.floating_button).isShown(), "shows menu button");
+			scenario.onActivity(a -> shortcut(a, R.id.settings_fragment));
+			await(scenario, a -> settingsPage(a, R.string.settings), "opens Settings");
+			scenario.onActivity(a -> preference(a, a.getString(R.string.key_bindings)).performClick());
+			await(scenario, a -> settingsPage(a, R.string.key_bindings), "opens key bindings");
+			var key = Key.MEDIA_PLAY_PAUSE;
+			scenario.onActivity(a -> preference(a, key.name()).performClick());
+			await(scenario, a -> preference(a, a.getString(R.string.key_on_dbl_click)) != null,
+					"shows double click binding");
+			var pref = key.getDblActionPref();
+			int original = Key.getPrefs().getIntPref(pref);
+			try {
+				scenario.onActivity(a -> {
+					Key.getPrefs().applyIntPref(pref, Action.NONE.ordinal());
+					preference(a, a.getString(R.string.key_on_dbl_click)).performClick();
+				});
+				await(scenario, a -> a.findViewById(R.id.settings_popup).isShown() &&
+						!a.findViewById(R.id.settings_popup).isLayoutRequested(), "shows actions");
+				scenario.onActivity(a -> {
+					View item = a.findViewById(R.id.settings_popup).findViewById(Action.NEXT.ordinal());
+					Rect bounds = new Rect();
+					assertTrue(item.getGlobalVisibleRect(bounds));
+					long time = SystemClock.uptimeMillis();
+					for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+						var event = MotionEvent.obtain(time, time, action, bounds.centerX(), bounds.centerY(), 0);
+						a.dispatchTouchEvent(event);
+						event.recycle();
+					}
+				});
+				getInstrumentation().waitForIdleSync();
+				assertEquals(Action.NEXT, key.getDblClickAction());
+				scenario.onActivity(a -> assertTrue(preference(a, a.getString(R.string.action_next)) != null));
+			} finally {
+				scenario.onActivity(a -> Key.getPrefs().applyIntPref(pref, original));
+			}
+		}
+	}
+
+	private static View preference(MainActivity a, String label) {
+		ViewGroup list = a.findViewById(me.aap.utils.R.id.prefs_list_view);
+		for (int i = 0; i < list.getChildCount(); i++) {
+			View row = list.getChildAt(i);
+			TextView title = row.findViewById(me.aap.utils.R.id.pref_title);
+			TextView subtitle = row.findViewById(me.aap.utils.R.id.pref_subtitle);
+			if (label.contentEquals(title.getText()) ||
+					(subtitle != null && label.contentEquals(subtitle.getText()))) return row;
+		}
+		return null;
 	}
 
 	private static boolean settingsPage(MainActivity a, int label) {
@@ -175,9 +231,10 @@ public class PhoneNavigationTest {
 		a.findViewById(R.id.floating_button).performClick();
 		View menu = a.findViewById(R.id.nav_menu_view);
 		assertTrue(menu.isShown());
-		View tile = menu.findViewById(id);
-		assertTrue(tile != null && tile.isShown());
-		tile.performClick();
+		View item = menu.findViewById(id);
+		assertTrue(item != null && item.isShown());
+		if (id == R.id.nav_fullscreen) assertTrue(item instanceof me.aap.utils.ui.menu.OverlayMenuItem);
+		item.performClick();
 	}
 
 	@Test

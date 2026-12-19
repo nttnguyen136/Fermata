@@ -25,8 +25,8 @@ public final class FloatingMenu {
 	public enum Action {
 		YOUTUBE(R.id.youtube_fragment, R.drawable.youtube, R.string.addon_name_youtube),
 		FPT(R.id.fpt_play_fragment, R.drawable.tv, R.string.addon_name_fpt_play),
-		FULLSCREEN(R.id.nav_fullscreen, R.drawable.fullscreen, R.string.nav_fullscreen),
 		BROWSER(R.id.web_browser_fragment, R.drawable.web, R.string.addon_name_web_browser),
+		FULLSCREEN(R.id.nav_fullscreen, R.drawable.fullscreen, R.string.nav_fullscreen),
 		FOLDERS(R.id.folders_fragment, me.aap.utils.R.drawable.folder, R.string.folders),
 		FAVORITES(R.id.favorites_fragment, R.drawable.favorite_filled, R.string.favorites),
 		PLAYLISTS(R.id.playlists_fragment, R.drawable.playlist, R.string.playlists),
@@ -45,7 +45,7 @@ public final class FloatingMenu {
 		}
 
 		boolean primary() {
-			return this == YOUTUBE || this == FPT || this == FULLSCREEN || this == BROWSER;
+			return this == YOUTUBE || this == FPT || this == BROWSER;
 		}
 	}
 
@@ -58,7 +58,8 @@ public final class FloatingMenu {
 	}
 
 	static boolean enabled(SharedPreferences p, Action action, boolean car) {
-		return p.getBoolean(action.name(), action.primary() || action == Action.EXIT ||
+		return p.getBoolean(action.name(), action.primary() || action == Action.FULLSCREEN ||
+				action == Action.EXIT ||
 				(!car && (action == Action.BOOKMARKS || action == Action.REFRESH)));
 	}
 
@@ -69,6 +70,8 @@ public final class FloatingMenu {
 				if (action.name().equals(key) && !result.contains(action)) result.add(action);
 		}
 		for (Action action : Action.values()) if (!result.contains(action)) result.add(action);
+		// Older saved orders can place Full screen between primary shortcuts.
+		result.sort((a, b) -> Boolean.compare(b.primary(), a.primary()));
 		return result;
 	}
 
@@ -131,14 +134,13 @@ public final class FloatingMenu {
 		List<Action> shortcuts = new ArrayList<>();
 		for (Action action : list) {
 			if (!action.primary()) continue;
-			if (action == Action.FULLSCREEN ? web : AddonManager.get().hasAddon(action.id))
+			if (AddonManager.get().hasAddon(action.id))
 				shortcuts.add(action);
 		}
 		if (!shortcuts.isEmpty()) {
 			var row = tiles(c, shortcuts, a.getActiveFragmentId(), v -> {
 				b.getMenu().hide();
-				if (v.getId() == R.id.nav_fullscreen) fragment.toggleFullScreen();
-				else a.showFragment(v.getId());
+				a.showFragment(v.getId());
 			});
 			int available = ((View) b.getMenu()).getRootView().getWidth() - toIntPx(c, 56);
 			row.setMinimumWidth(Math.max(0, Math.min(toIntPx(c, 360), available)));
@@ -146,7 +148,13 @@ public final class FloatingMenu {
 		}
 		for (Action action : list) {
 			switch (action) {
-				case YOUTUBE, FPT, FULLSCREEN, BROWSER -> {}
+				case YOUTUBE, FPT, BROWSER -> {}
+				case FULLSCREEN -> {
+					if (web) b.addItem(action.id, action.icon, action.label).setHandler(i -> {
+						fragment.toggleFullScreen();
+						return true;
+					});
+				}
 				case BOOKMARKS, REFRESH -> {
 					if (web) fragment.addWebAction(b, action.id);
 				}

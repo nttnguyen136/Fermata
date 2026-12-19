@@ -37,14 +37,6 @@
                 android:text="@string/settings"
                 android:textColor="@color/nav_selected"
                 android:textSize="28sp" />
-
-            <ImageButton
-                android:id="@+id/settings_menu"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/settings_action"
-                android:contentDescription="@string/menu"
-                android:src="@drawable/settings_dots" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
