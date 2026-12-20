@@ -54,3 +54,12 @@ cd "${ANDROID_HOME:-$HOME/Android/Sdk}/extras/google/auto"
 - **Trên DHU hoặc xe đang đỗ:** ghi rõ Android Auto có liệt kê ứng dụng không, mở được danh mục media hay giao diện chiếu, khi mở mới có chọn sẵn YouTube không, có thể bật Thư mục trong cấu hình Ô tô và mở từ menu nổi không, có tải được YouTube, FPT Play và Web browser từ nút menu nổi không. Thử mục Toàn màn hình trong danh sách bên dưới các phím tắt khi đang phát video và dùng Quay lại để thoát. Nếu chỉ thấy media, ghi nhận Projection chưa mở được, không đánh dấu đạt dựa trên kết quả điện thoại.
 - **Sau khi ngắt kết nối:** kiểm tra trạng thái phát, thử lại bàn phím, Quay lại và điều hướng điện thoại. Kết nối lại để kiểm tra khả năng mở lại giao diện xe.
 - **Nếu lỗi:** ghi phiên bản Android, Android Auto, loại đầu xe hoặc DHU, thời điểm và bước tái hiện. Thu log trong lúc mở ứng dụng bằng `adb logcat -v time` và đối chiếu với `CarService`, `MainCarActivity`, `AndroidRuntime`. Chỉ chia sẻ đoạn liên quan sau khi loại bỏ thông tin cá nhân, URL riêng tư và token. Không có dòng log không đủ để kết luận dịch vụ không chạy.
+
+### Kiểm tra YouTube giữa điện thoại và xe
+
+Thử khi xe đang đỗ hoặc dùng DHU. Mở YouTube trong SumiCar trên cả hai màn hình.
+
+1. Tắt tùy chọn tiếp tục video gần nhất. Phát video A trên điện thoại, chờ ít nhất 10 giây rồi mở YouTube trên xe. Xe phải phát tiếp A gần vị trí đang xem. Chỉ một màn hình phát âm thanh.
+2. Chọn video B trên điện thoại khi xe đang mở YouTube. Kiểm tra xe chuyển sang B. Sau đó chọn C trên xe và kiểm tra điện thoại mở C ở trạng thái tạm dừng. Thử lại khi điện thoại vừa quay về từ một tab khác và khi xe đang tạm dừng.
+3. Bấm Quay lại trên điện thoại khi xe phát C. Xe phải tiếp tục phát. Thử lại với tùy chọn tạm dừng khi rời YouTube được bật.
+4. Trên xe, mở video ngang ở chế độ toàn màn hình của trình phát YouTube. Với chế độ giữ tỷ lệ, hình phải chạm ít nhất hai cạnh đối diện của vùng ứng dụng. Kiểm tra các nút YouTube và thoát toàn màn hình. Khung video trong trang phải trở lại kích thước cũ.

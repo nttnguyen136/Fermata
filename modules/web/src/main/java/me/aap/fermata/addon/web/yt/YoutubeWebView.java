@@ -117,7 +117,7 @@ public class YoutubeWebView extends FermataWebView {
 	@Override
 	public void goBack() {
 		MediaSessionCallback cb = MainActivityDelegate.get(getContext()).getMediaSessionCallback();
-		if (cb.getEngine() instanceof YoutubeMediaEngine) cb.onStop();
+		if (ownsPlayback(cb)) cb.onStop();
 
 		if (super.canGoBack()) {
 			super.goBack();
@@ -136,25 +136,36 @@ public class YoutubeWebView extends FermataWebView {
 		super.onActivityEvent(a, e);
 	}
 
-	/**
-	 * A car screen has no saved state to restore its page from, as a phone screen does, and a car that's
-	 * switched off doesn't always close it. When a new one opens while the previous one's page is still
-	 * there with a video, take it over, as "Resume last video" would, within its time limit. The previous
-	 * page is stopped either way.
-	 */
+	// The car plays the active selection. The phone follows it without starting a second audio stream.
+	// Only recovery from an older car page depends on the saved-history preference.
 	@Nullable
 	static Video takeOverVideo(MediaSessionCallback cb, YoutubeWebView page) {
-		if (!(cb.getEngine() instanceof YoutubeMediaEngine eng) || (eng.getWebView() == page)) return null;
-		Video v = eng.getWebView().getVideo(cb);
+		if (!(cb.getEngine() instanceof YoutubeMediaEngine eng)) return null;
+		YoutubeWebView source = eng.getWebView();
+		if (source == page) return null;
+		Video v = source.getVideo(cb);
 		if (v == null) return null;
+		if (!page.isCar()) {
+			return source.isCar() ? new Video(v.url(), v.position(), false, v.left()) : null;
+		}
 		cb.onStop();
-		return page.getAddon().isRecentInCar(v.left()) ? v : null;
+		return !source.isCar() || page.getAddon().isRecentInCar(v.left()) ? v : null;
+	}
+
+	boolean ownsPlayback(MediaSessionCallback cb) {
+		return cb.getEngine() instanceof YoutubeMediaEngine eng && eng.getWebView() == this;
+	}
+
+	boolean follows(Video video) {
+		String id = YoutubeUrls.videoId(video.url());
+		return id.equals(YoutubeUrls.videoId(getUrl())) ||
+				(reopening != null && id.equals(YoutubeUrls.videoId(reopening.url())));
 	}
 
 	// The video playing or paused on this page
 	@Nullable
 	private Video getVideo(MediaSessionCallback cb) {
-		if (!(cb.getEngine() instanceof YoutubeMediaEngine eng) || (eng.getWebView() != this)) return null;
+		if (!ownsPlayback(cb)) return null;
 		String url = getUrl();
 		if (!YoutubeUrls.isVideoUrl(url)) return null;
 		PlaybackStateCompat st = cb.getPlaybackState();
@@ -218,7 +229,7 @@ public class YoutubeWebView extends FermataWebView {
 		MainActivityDelegate activity = MainActivityDelegate.getActivityDelegate(getContext()).peek();
 		if (activity == null) return;
 		MediaSessionCallback cb = activity.getMediaSessionCallback();
-		if ((cb.getEngine() instanceof YoutubeMediaEngine eng) && (eng.getWebView() == this)) cb.onStop();
+		if (ownsPlayback(cb)) cb.onStop();
 	}
 
 	@Override
@@ -247,7 +258,28 @@ public class YoutubeWebView extends FermataWebView {
 	private void attachListeners() {
 		String debug = BuildConfig.D ? JS_EVENT + "(" + JS_VIDEO_FOUND + ", null);\n" : "";
 		String scale = getAddon().getScale().prefName();
-		loadUrl("javascript:\n" +
+		// YouTube can keep inline pixel dimensions after the player enters fullscreen on projection.
+		// Scope the override to fullscreen so leaving it restores the site's layout and controls.
+		String fullscreen = isCar() ? """
+				if (!document.getElementById('fermata-car-fullscreen')) {
+				  const style = document.createElement('style');
+				  style.id = 'fermata-car-fullscreen';
+				  style.textContent = `
+				    :fullscreen :is(#movie_player, .html5-video-player, .html5-video-container, video) {
+				      width: 100vw !important;
+				      height: 100vh !important;
+				      max-width: none !important;
+				      max-height: none !important;
+				      inset: 0 !important;
+				    }
+				    :fullscreen video {
+				      position: absolute !important;
+				      transform: none !important;
+				    }`;
+				  document.head.appendChild(style);
+				}
+				""" : "";
+		loadUrl("javascript:\n" + fullscreen +
 				// Muted autoplay previews in the feeds reuse the player, they are not user playback.
 				// The video pages are the same as in isVideoUrl(): keep the two in sync.
 				"function isPreview(v) {\n" +

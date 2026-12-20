@@ -71,8 +71,8 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 			YoutubeChromeClient chromeClient = new YoutubeChromeClient(webView, videoView);
 			webView.init(addon, webClient, chromeClient);
 			registerListeners(a);
-			YoutubeWebView.Video v = (state != null) ? new YoutubeWebView.Video(url, pos, !pause) :
-					a.isCarActivity() ? YoutubeWebView.takeOverVideo(a.getMediaSessionCallback(), webView) : null;
+			YoutubeWebView.Video v = YoutubeWebView.takeOverVideo(a.getMediaSessionCallback(), webView);
+			if ((v == null) && (state != null)) v = new YoutubeWebView.Video(url, pos, !pause);
 			if ((v == null) && (state == null)) {
 				// Fresh start, e.g. the process was killed after Android Auto disconnected
 				v = addon.getLastVideo(a.isCarActivity());
@@ -84,7 +84,10 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 			}
 			YoutubeWebView.Video video = v;
 			webView.loadUrl(DEFAULT_URL);
-			if ((video != null) && !DEFAULT_URL.equals(video.url())) a.post(() -> webView.reopen(video));
+			if ((video != null) && !DEFAULT_URL.equals(video.url())) a.post(() -> {
+				if (getWebView() != webView) return;
+				if (!YoutubeUrls.isVideoUrl(video.url()) || !webView.follows(video)) webView.reopen(video);
+			});
 		});
 	}
 
@@ -102,7 +105,7 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 		MediaSessionCallback cb = a.getMediaSessionCallback();
 		MediaEngine eng = cb.getEngine();
 
-		if (eng instanceof YoutubeMediaEngine) {
+		if (eng instanceof YoutubeMediaEngine yt && yt.getWebView() == getWebView()) {
 			state.putBoolean("pause", !cb.isPlaying());
 			eng.getPosition().onSuccess(pos -> ps.applyLongPref(RESUME_POS, pos));
 		} else {
@@ -132,7 +135,7 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 		if ((getAddon() instanceof YoutubeAddon addon) && addon.pauseOnLeave()) {
 			MainActivityDelegate.getActivityDelegate(getContext()).onSuccess(a -> {
 				FermataServiceUiBinder b = a.getMediaServiceBinder();
-				if (YoutubeMediaEngine.isYoutubeItem(b.getCurrentItem()) && b.isPlaying()) {
+				if (ownsPlayback(b.getMediaSessionCallback()) && b.isPlaying()) {
 					b.getMediaSessionCallback().onPause();
 					playOnResume = true;
 				} else {
@@ -146,14 +149,36 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 	@Override
 	public void onResume() {
 		super.onResume();
+		syncPlayback();
 		if (!playOnResume) return;
 		playOnResume = false;
 		MainActivityDelegate.getActivityDelegate(getContext()).onSuccess(a -> {
 			FermataServiceUiBinder b = a.getMediaServiceBinder();
-			if (YoutubeMediaEngine.isYoutubeItem(b.getCurrentItem())) {
+			if (ownsPlayback(b.getMediaSessionCallback())) {
 				b.getMediaSessionCallback().onPlay();
 			}
 		});
+	}
+
+	@Override
+	public void onHiddenChanged(boolean hidden) {
+		super.onHiddenChanged(hidden);
+		if (!hidden) syncPlayback();
+	}
+
+	private boolean ownsPlayback(MediaSessionCallback cb) {
+		YoutubeWebView web = getWebView();
+		return web != null && web.ownsPlayback(cb);
+	}
+
+	private void syncPlayback() {
+		YoutubeWebView web = getWebView();
+		if (web == null || isHidden() || !isResumed() || web.getWebChromeClient() == null) return;
+		MainActivityDelegate a = MainActivityDelegate.get(requireContext());
+		MediaSessionCallback cb = a.getMediaSessionCallback();
+		YoutubeWebView.Video video = YoutubeWebView.takeOverVideo(cb, web);
+		if (video == null || (!a.isCarActivity() && web.follows(video))) return;
+		web.reopen(video);
 	}
 
 	public void loadUrl(String url) {
@@ -169,6 +194,11 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 			FermataWebView v = getWebView();
 			MainActivityDelegate a = MainActivityDelegate.get(getContext());
 			if (v == null) return;
+			if (!ownsPlayback(a.getMediaSessionCallback())) {
+				// Let the session finish broadcasting the change before transferring playback.
+				a.post(this::syncPlayback);
+				return;
+			}
 
 			FermataChromeClient chrome = v.getWebChromeClient();
 			if (chrome == null) return;

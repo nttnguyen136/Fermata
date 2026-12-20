@@ -74,9 +74,9 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 	}
 
 	void playing(String url) {
-		// A video reopened paused while something else is playing (e.g. music in Fermata): leave that
-		// playback alone and only pause the video, which then plays when it's started from the page
-		if (web.isReopeningPaused() && cb.isPlaying() && (cb.getEngine() != this)) {
+		// A phone following the car must not take over the session, even when the car is paused.
+		if (web.isReopeningPaused() && (cb.getEngine() != this) &&
+				(cb.isPlaying() || cb.getEngine() instanceof YoutubeMediaEngine)) {
 			web.videoPlaying();
 			return;
 		}
