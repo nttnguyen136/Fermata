@@ -187,6 +187,51 @@ public class PhoneNavigationTest {
 	}
 
 	@Test
+	public void youtubeStartsAtHomeWithSavedVideoByDefault() {
+		var prefs = getInstrumentation().getTargetContext().getSharedPreferences("web", 0);
+		String previous = prefs.getString("YT_LAST_VIDEO_URL", null);
+		boolean configured = prefs.contains("YT_RESUME_LAST");
+		boolean resume = prefs.getBoolean("YT_RESUME_LAST", false);
+		prefs.edit().remove("YT_RESUME_LAST")
+				.putString("YT_LAST_VIDEO_URL", "https://m.youtube.com/watch?v=abcdefghijk").apply();
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null && visibleWebView(a).getUrl() != null,
+					"loads YouTube");
+			getInstrumentation().waitForIdleSync();
+			scenario.onActivity(a -> assertEquals("https://m.youtube.com/",
+					visibleWebView(a).getUrl()));
+		} finally {
+			var editor = prefs.edit().putString("YT_LAST_VIDEO_URL", previous);
+			if (configured) editor.putBoolean("YT_RESUME_LAST", resume);
+			else editor.remove("YT_RESUME_LAST");
+			editor.apply();
+		}
+	}
+
+	@Test
+	public void floatingButtonDoubleTapKeepsYoutubeOpen() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> selected(a, R.id.youtube_fragment) &&
+					a.findViewById(R.id.floating_button).isShown(), "shows menu button on YouTube");
+			scenario.onActivity(a -> {
+				View button = a.findViewById(R.id.floating_button);
+				long now = SystemClock.uptimeMillis();
+				for (long down : new long[]{now - 120, now - 20}) {
+					for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+						long time = action == MotionEvent.ACTION_DOWN ? down : down + 20;
+						var event = MotionEvent.obtain(down, time, action, 10, 10, 0);
+						button.dispatchTouchEvent(event);
+						event.recycle();
+					}
+				}
+			});
+			getInstrumentation().waitForIdleSync();
+			scenario.onActivity(a -> assertEquals(R.id.youtube_fragment,
+					MainActivityDelegate.get(a).getActiveFragmentId()));
+		}
+	}
+
+	@Test
 	public void mainTabsAndBackNavigation() {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");

@@ -9,15 +9,12 @@ import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.ViewGroup;
 
-import me.aap.fermata.R;
-import me.aap.fermata.addon.AddonManager;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.fragment.FloatingMenu;
 import me.aap.utils.ui.view.FloatingButton;
 
 public class MenuButton extends FloatingButton implements SharedPreferences.OnSharedPreferenceChangeListener {
 	private SharedPreferences prefs;
-	private MainActivityDelegate activity;
 	private final GestureDetector gestures;
 	private boolean dragging;
 	private float startX, startY;
@@ -39,13 +36,6 @@ public class MenuButton extends FloatingButton implements SharedPreferences.OnSh
 				return isShown() && performClick();
 			}
 
-			@Override public boolean onDoubleTap(MotionEvent e) {
-				int id = activity.getActiveFragmentId() == R.id.youtube_fragment ?
-						R.id.fpt_play_fragment : R.id.youtube_fragment;
-				if (AddonManager.get().hasAddon(id)) activity.showFragment(id);
-				return true;
-			}
-
 			@Override public void onLongPress(MotionEvent e) {
 				dragging = true;
 				performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
@@ -59,7 +49,6 @@ public class MenuButton extends FloatingButton implements SharedPreferences.OnSh
 	}
 
 	public void configure(MainActivityDelegate a) {
-		activity = a;
 		prefs = FloatingMenu.prefs(getContext(), FloatingMenu.car(a));
 		if (isAttachedToWindow()) prefs.registerOnSharedPreferenceChangeListener(this);
 		onSharedPreferenceChanged(prefs, null);

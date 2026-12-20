@@ -33,7 +33,7 @@ Dùng **dp** cho kích thước, **sp** cho chữ. Tiêu đề Cài đặt dùng
 Trên điện thoại và giao diện xe, dành toàn bộ chiều cao cho nội dung. Thanh điều hướng dưới vẫn giữ trạng thái tab trong mã và được ẩn khỏi bố cục. Thanh tiêu đề Cài đặt chỉ gồm nút quay lại và tên màn hình.
 
 - **Nút nổi** có ba đường kính 48, 56 và 64dp. Mặc định đặt bên phải, cỡ 56dp, độ đậm 94%, luôn hiện khi duyệt nội dung. Người dùng có thể chọn độ đậm 30–100% và thời gian tự ẩn 3, 5 hoặc 10 giây. Chạm vào nội dung để hiện lại nút.
-- **Cử chỉ** gồm chạm hoặc vuốt lên để mở, chạm đúp để đổi YouTube và FPT Play, nhấn giữ rồi kéo để đặt vị trí tự do. Lưu vị trí theo tỷ lệ để giữ nút trong vùng thao tác khi xoay màn hình.
+- **Cử chỉ** gồm chạm hoặc vuốt lên để mở, nhấn giữ rồi kéo để đặt vị trí tự do. Lưu vị trí theo tỷ lệ để giữ nút trong vùng thao tác khi xoay màn hình.
 - **Phím tắt** chia đều chiều rộng, cao 86dp, góc 20dp, biểu tượng 24dp. Tab đang mở có nền sáng, chữ và biểu tượng đen. Phân biệt trạng thái đang chọn với viền đỏ khi điều hướng bằng phím.
 - **Tùy chỉnh** tại Cài đặt → Menu nổi. Kéo để đổi thứ tự trong từng nhóm. Luôn giữ mục Cài đặt, kể cả khi người dùng tắt mọi tùy chọn.
 

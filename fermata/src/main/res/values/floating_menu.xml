@@ -11,7 +11,7 @@
     <string name="floating_opacity">Opacity</string>
     <string name="floating_timer">Auto-hide</string>
     <string name="floating_reset">Restore defaults</string>
-    <string name="floating_gestures">Swipe up to open. Double tap to switch between YouTube and FPT Play. Hold and drag to move. Touch the page to reveal the hidden button.</string>
+    <string name="floating_gestures">Tap or swipe up to open. Hold and drag to move. Touch the page to reveal the hidden button.</string>
     <string name="floating_left">Left</string>
     <string name="floating_right">Right</string>
     <string name="floating_free">Free</string>
