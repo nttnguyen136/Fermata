@@ -277,8 +277,46 @@ public class YoutubeWebView extends FermataWebView {
 				      transform: none !important;
 				    }`;
 				  document.head.appendChild(style);
+
+				  // Only the player uses the DOM Fullscreen API. Page fullscreen stays scrollable.
+				  const options = {capture: true, passive: true};
+				  let start;
+				  const reset = () => { start = null; };
+				  window.addEventListener('touchstart', event => {
+				    reset();
+				    const player = document.fullscreenElement;
+				    if (!player || event.touches.length !== 1 || !player.contains(event.target)) return;
+				    if (!player.matches('video') && !player.querySelector('video')) return;
+				    if (event.target.closest('button, a, input, select, [role="button"], [role="slider"], ' +
+				        '[role="dialog"], .ytp-progress-bar-container, .ytm-progress-bar-container')) return;
+				    const touch = event.touches[0];
+				    const dp = %s / (window.devicePixelRatio * (window.visualViewport?.scale || 1));
+				    // Native video controls are inside WebView's closed shadow tree.
+				    if (player.matches('video[controls]') &&
+				        touch.clientY >= player.getBoundingClientRect().bottom - 56 * dp) return;
+				    start = {x: touch.clientX, y: touch.clientY, dp, player};
+				  }, options);
+				  window.addEventListener('touchmove', event => {
+				    if (!start) return;
+				    const touch = event.touches[0];
+				    const dx = Math.abs(touch.clientX - start.x);
+				    const dy = touch.clientY - start.y;
+				    if (dy < -12 * start.dp || (dx > 12 * start.dp && dx > dy)) reset();
+				  }, options);
+				  window.addEventListener('touchend', event => {
+				    const origin = start;
+				    reset();
+				    if (!origin || event.touches.length || document.fullscreenElement !== origin.player) return;
+				    const touch = event.changedTouches[0];
+				    const dy = touch.clientY - origin.y;
+				    if (dy >= 60 * origin.dp && dy > 1.5 * Math.abs(touch.clientX - origin.x)) {
+				      document.exitFullscreen().catch(() => {});
+				    }
+				  }, options);
+				  window.addEventListener('touchcancel', reset, options);
+				  document.addEventListener('fullscreenchange', reset);
 				}
-				""" : "";
+				""".formatted(getResources().getDisplayMetrics().density) : "";
 		loadUrl("javascript:\n" + fullscreen +
 				// Muted autoplay previews in the feeds reuse the player, they are not user playback.
 				// The video pages are the same as in isVideoUrl(): keep the two in sync.
