@@ -59,6 +59,10 @@ Trong **Cài đặt → Toàn màn hình web**, người dùng có thể tắt n
 
 [WebRecovery](../modules/web/src/main/java/me/aap/fermata/addon/web/WebRecovery.java) đặt nút bên ngoài WebView. Khi trình dựng trang không phản hồi, ứng dụng đề nghị mở lại trang và tự ẩn đề nghị khi trang phản hồi. Nếu trình dựng trang dừng, mặc định ứng dụng tự mở lại trang một lần. Nếu gặp sự cố lần nữa trong 30 giây hoặc người dùng tắt tự phục hồi, chờ người dùng chọn **Mở lại trang**. Với YouTube, dùng vị trí gần nhất trong phiên nếu có. Sau khi khởi động lại ứng dụng, tùy chọn tiếp tục video gần nhất của YouTube vẫn quyết định việc mở lại video. Khi luồng giao diện Android bị chặn, nút cứu hộ cũng phải chờ luồng này hoạt động trở lại.
 
+Trong **Cài đặt → Tiện ích → YouTube → Cử chỉ trên ô tô**, chọn tác vụ cho từng hướng vuốt. Mặc định, vuốt xuống thoát toàn màn hình, vuốt lên mở cài đặt của trình phát YouTube nếu có, vuốt trái tua lùi 10 giây và vuốt phải tua tiến 10 giây. Có thể gán phát hoặc tạm dừng, tăng hoặc giảm tốc độ mỗi lần 0,25× (từ 0,25× đến 2×), hoặc tắt riêng từng hướng.
+
+Cử chỉ chỉ áp dụng cho video YouTube toàn màn hình trên ô tô. Vuốt một ngón ít nhất 60dp theo chiều ngang hoặc dọc, bắt đầu ngoài nút điều khiển và thanh tua. Toàn màn hình trang web và trình phát trên điện thoại giữ nguyên thao tác của website.
+
 Khi phát video gốc toàn màn hình, chạm một lần để bật hoặc tắt điều khiển. Chạm đúp nửa trái hoặc phải để lùi hoặc tiến 10 giây nếu có thể tua. Bảng tự ẩn sau 3 giây khi đang phát, giữ nguyên khi tạm dừng hoặc kéo thanh tua. Khi rời toàn màn hình, ẩn bảng và khôi phục điều hướng của màn đích.
 
 Tra cứu [BodyLayout](../fermata/src/main/java/me/aap/fermata/ui/view/BodyLayout.java) để phân biệt chia màn hình và toàn màn hình, [ControlPanelView](../fermata/src/main/java/me/aap/fermata/ui/view/ControlPanelView.java) cho bộ điều khiển gốc và [FermataChromeClient](../modules/web/src/main/java/me/aap/fermata/addon/web/FermataChromeClient.java) cho WebView.

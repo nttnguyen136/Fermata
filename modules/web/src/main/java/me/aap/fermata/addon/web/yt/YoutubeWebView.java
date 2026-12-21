@@ -128,6 +128,9 @@ public class YoutubeWebView extends FermataWebView {
 			else clearHighestVideoQuality();
 		}
 
+		if (isCar() && YoutubeSwipes.changed(prefs)) {
+			evaluateJavascript(YoutubeSwipes.configuration(getAddon().getPreferenceStore()), null);
+		}
 		if (YoutubeSponsorBlock.isPreferenceChanged(prefs)) injectSponsorBlock();
 	}
 
@@ -293,7 +296,7 @@ public class YoutubeWebView extends FermataWebView {
 		String scale = getAddon().getScale().prefName();
 		// YouTube can keep inline pixel dimensions after the player enters fullscreen on projection.
 		// Scope the override to fullscreen so leaving it restores the site's layout and controls.
-		String fullscreen = isCar() ? """
+		String fullscreen = isCar() ? YoutubeSwipes.configuration(getAddon().getPreferenceStore()) + """
 				if (!document.getElementById('fermata-car-fullscreen')) {
 				  const style = document.createElement('style');
 				  style.id = 'fermata-car-fullscreen';
@@ -329,21 +332,64 @@ public class YoutubeWebView extends FermataWebView {
 				        touch.clientY >= player.getBoundingClientRect().bottom - 56 * dp) return;
 				    start = {x: touch.clientX, y: touch.clientY, dp, player};
 				  }, options);
+				  const direction = (dx, dy) => {
+				    if (Math.abs(dy) > 1.5 * Math.abs(dx)) return dy > 0 ? 'down' : 'up';
+				    if (Math.abs(dx) > 1.5 * Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+				  };
 				  window.addEventListener('touchmove', event => {
 				    if (!start) return;
 				    const touch = event.touches[0];
-				    const dx = Math.abs(touch.clientX - start.x);
-				    const dy = touch.clientY - start.y;
-				    if (dy < -12 * start.dp || (dx > 12 * start.dp && dx > dy)) reset();
+				    const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
+				    const dir = direction(dx, dy);
+				    if (Math.max(Math.abs(dx), Math.abs(dy)) < 12 * start.dp) return;
+				    if (start.dir && dir && dir !== start.dir) reset();
+				    else if (dir) start.dir = dir;
 				  }, options);
 				  window.addEventListener('touchend', event => {
 				    const origin = start;
 				    reset();
 				    if (!origin || event.touches.length || document.fullscreenElement !== origin.player) return;
 				    const touch = event.changedTouches[0];
-				    const dy = touch.clientY - origin.y;
-				    if (dy >= 60 * origin.dp && dy > 1.5 * Math.abs(touch.clientX - origin.x)) {
-				      document.exitFullscreen().catch(() => {});
+				    const dx = touch.clientX - origin.x, dy = touch.clientY - origin.y;
+				    if (Math.max(Math.abs(dx), Math.abs(dy)) < 60 * origin.dp) return;
+				    const dir = direction(dx, dy);
+				    if (!dir || (origin.dir && dir !== origin.dir)) return;
+				    const player = origin.player;
+				    const video = player.matches('video') ? player : player.querySelector('video');
+				    if (!video) return;
+				    const action = window.__fermataSwipes[dir];
+				    switch (action) {
+				      case 'exit':
+				        document.exitFullscreen().catch(() => {});
+				        break;
+				      case 'settings': {
+				        const icon = player.querySelector('.player-settings-icon, .ytp-settings-button, ' +
+				            'button[aria-label="Settings"], button[aria-label="Cài đặt"]');
+				        (icon?.closest('button, [role="button"]') || icon)?.click();
+				        break;
+				      }
+				      case 'rewind':
+				      case 'forward': {
+				        const ranges = video.seekable;
+				        const min = ranges.length ? ranges.start(0) : 0;
+				        const max = ranges.length ? ranges.end(ranges.length - 1) : video.duration;
+				        if (!Number.isFinite(max)) break;
+				        const target = Math.max(min, Math.min(max,
+				            video.currentTime + (action === 'forward' ? 10 : -10)));
+				        const api = video.closest('#movie_player, .html5-video-player');
+				        if (typeof api?.seekTo === 'function') api.seekTo(target, true);
+				        else video.currentTime = target;
+				        break;
+				      }
+				      case 'faster':
+				      case 'slower':
+				        video.playbackRate = Math.max(0.25, Math.min(2,
+				            video.playbackRate + (action === 'faster' ? 0.25 : -0.25)));
+				        break;
+				      case 'toggle':
+				        if (video.paused) video.play().catch(() => {});
+				        else video.pause();
+				        break;
 				    }
 				  }, options);
 				  window.addEventListener('touchcancel', reset, options);

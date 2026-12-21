@@ -6,4 +6,17 @@
     <string name="desktop_version">Phiên bản máy tính</string>
     <string name="full_screen">Toàn màn hình</string>
     <string name="full_screen_exit">Thoát toàn màn hình</string>
+    <string name="yt_swipe_title">Cử chỉ trên ô tô</string>
+    <string name="yt_swipe_sub">Chỉ áp dụng khi xem video YouTube toàn màn hình trên ô tô</string>
+    <string name="yt_swipe_down">Vuốt xuống</string>
+    <string name="yt_swipe_up">Vuốt lên</string>
+    <string name="yt_swipe_left">Vuốt trái</string>
+    <string name="yt_swipe_right">Vuốt phải</string>
+    <string name="yt_swipe_off">Tắt</string>
+    <string name="yt_swipe_settings">Mở cài đặt video</string>
+    <string name="yt_swipe_rewind">Tua lùi 10 giây</string>
+    <string name="yt_swipe_forward">Tua tiến 10 giây</string>
+    <string name="yt_swipe_faster">Tăng tốc độ 0,25×</string>
+    <string name="yt_swipe_slower">Giảm tốc độ 0,25×</string>
+    <string name="yt_swipe_toggle">Phát hoặc tạm dừng</string>
 </resources>

@@ -28,6 +28,8 @@ import java.util.function.Predicate;
 import me.aap.fermata.R;
 import me.aap.fermata.action.Action;
 import me.aap.fermata.action.Key;
+import me.aap.fermata.addon.AddonManager;
+import me.aap.utils.pref.PreferenceStore;
 import me.aap.fermata.ui.activity.MainActivity;
 import me.aap.fermata.ui.fragment.FloatingMenu;
 import me.aap.fermata.ui.view.BodyLayout;
@@ -170,10 +172,19 @@ public class PhoneNavigationTest {
 				web[0].loadDataWithBaseURL(FIRST_PAGE, """
 						<meta name="viewport" content="width=device-width">
 						<title>ready</title>
-						<div style="position:fixed;inset:0;overflow:auto" onclick="this.requestFullscreen()">
-						  <video muted playsinline></video><div style="height:300vh"></div>
+						<div style="position:fixed;inset:0;overflow:hidden" onclick="if (!document.fullscreenElement) this.requestFullscreen()">
+						  <video muted playsinline></video>
+						  <button class="player-settings-icon" onclick="document.title='settings'"></button>
 						</div>
 						<script>
+						const media = document.querySelector('video');
+						let position = 30;
+						Object.defineProperties(media, {
+						  duration: {value: 60},
+						  currentTime: {get: () => position, set: t => {position = t; document.title = 'at' + t;}}
+						});
+						media.play = () => {document.title = 'play'; return Promise.resolve();};
+						media.onratechange = () => document.title = 'speed' + media.playbackRate;
 						document.onfullscreenchange = () => document.title =
 						  document.fullscreenElement ? 'expanded' : 'closed';
 						</script>
@@ -185,18 +196,49 @@ public class PhoneNavigationTest {
 			Rect bounds = new Rect();
 			scenario.onActivity(a -> a.getWindow().getDecorView().getGlobalVisibleRect(bounds));
 			float distance = 90 * web[0].getResources().getDisplayMetrics().density;
-			long down = SystemClock.uptimeMillis();
-			for (int i = 0; i <= 10; i++) {
-				int action = i == 0 ? MotionEvent.ACTION_DOWN :
-						i == 10 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
-				MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
-						bounds.centerX(), bounds.centerY() + distance * (i - 5) / 10, 0);
-				getInstrumentation().sendPointerSync(event);
-				event.recycle();
-				SystemClock.sleep(16);
+			swipe(bounds, 0, -distance);
+			await(scenario, a -> "settings".equals(web[0].getTitle()), "opens video settings");
+			swipe(bounds, -distance / 2, 0);
+			swipe(bounds, -distance, 0);
+			await(scenario, a -> "at20".equals(web[0].getTitle()), "rewinds ten seconds");
+			swipe(bounds, distance, 0);
+			await(scenario, a -> "at30".equals(web[0].getTitle()), "advances ten seconds");
+
+			var store = (PreferenceStore) AddonManager.get().getAddon("me.aap.fermata.addon.web.yt.YoutubeAddon");
+			var up = PreferenceStore.Pref.i("YT_SWIPE_UP", 2);
+			int previous = store.getIntPref(up);
+			try {
+				scenario.onActivity(a -> store.applyIntPref(up, 0));
+				swipe(bounds, 0, -distance);
+				scenario.onActivity(a -> assertEquals("at30", web[0].getTitle()));
+				scenario.onActivity(a -> store.applyIntPref(up, 7));
+				swipe(bounds, 0, -distance);
+				await(scenario, a -> "play".equals(web[0].getTitle()), "requests playback");
+				scenario.onActivity(a -> store.applyIntPref(up, 5));
+				swipe(bounds, 0, -distance);
+				await(scenario, a -> "speed1.25".equals(web[0].getTitle()), "applies faster without reloading");
+				scenario.onActivity(a -> store.applyIntPref(up, 6));
+				swipe(bounds, 0, -distance);
+				await(scenario, a -> "speed1".equals(web[0].getTitle()), "applies slower without reloading");
+			} finally {
+				scenario.onActivity(a -> store.applyIntPref(up, previous));
 			}
+			swipe(bounds, 0, distance);
 			await(scenario, a -> "closed".equals(web[0].getTitle()) && web[0].isShown(),
 					"exits player fullscreen after a downward swipe");
+		}
+	}
+
+	private static void swipe(Rect bounds, float dx, float dy) {
+		long down = SystemClock.uptimeMillis();
+		for (int i = 0; i <= 10; i++) {
+			int action = i == 0 ? MotionEvent.ACTION_DOWN :
+					i == 10 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
+			MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+					bounds.centerX() + dx * (i - 5) / 10, bounds.centerY() + dy * (i - 5) / 10, 0);
+			getInstrumentation().sendPointerSync(event);
+			event.recycle();
+			SystemClock.sleep(16);
 		}
 	}
 

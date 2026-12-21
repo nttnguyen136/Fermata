@@ -162,6 +162,7 @@ public class YoutubeAddon extends WebBrowserAddon implements PreferenceStore.Lis
 			});
 		}
 
+		if (AUTO) YoutubeSwipes.contributeSettings(getPreferenceStore(), set, visibility);
 		YoutubeSponsorBlock.contributeSettings(getPreferenceStore(), set, visibility);
 	}
 

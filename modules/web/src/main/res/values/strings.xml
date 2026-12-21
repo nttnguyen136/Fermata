@@ -47,4 +47,17 @@
     <string name="browser_address_hint">Search or enter address</string>
     <string name="browser_back">Back</string>
     <string name="browser_next">Forward</string>
+    <string name="yt_swipe_title">Car swipe gestures</string>
+    <string name="yt_swipe_sub">Only for full-screen YouTube videos on the car display</string>
+    <string name="yt_swipe_down">Swipe down</string>
+    <string name="yt_swipe_up">Swipe up</string>
+    <string name="yt_swipe_left">Swipe left</string>
+    <string name="yt_swipe_right">Swipe right</string>
+    <string name="yt_swipe_off">Off</string>
+    <string name="yt_swipe_settings">Open video settings</string>
+    <string name="yt_swipe_rewind">Rewind 10 seconds</string>
+    <string name="yt_swipe_forward">Skip forward 10 seconds</string>
+    <string name="yt_swipe_faster">Increase speed by 0.25×</string>
+    <string name="yt_swipe_slower">Decrease speed by 0.25×</string>
+    <string name="yt_swipe_toggle">Play or pause</string>
 </resources>
