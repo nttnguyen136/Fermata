@@ -94,6 +94,8 @@ public class WebBrowserFragment extends MainActivityFragment
 
 	@Override
 	public void onDestroyView() {
+		var web = getWebView();
+		if (web != null && web.recovery != null) web.recovery.dispose();
 		MainActivityDelegate.getActivityDelegate(requireContext()).onSuccess(this::unregisterListeners);
 		super.onDestroyView();
 	}
@@ -138,6 +140,7 @@ public class WebBrowserFragment extends MainActivityFragment
 		// when you switch to another app and go back to Fermata
 		v.onResume();
 		MainActivityDelegate.getActivityDelegate(getContext()).onSuccess(a -> a.post(() -> {
+			if (v != getWebView() || !isResumed()) return;
 			FermataChromeClient chrome = v.getWebChromeClient();
 			if (chrome == null) return;
 			if (pageFullScreenOnResume) chrome.enterPageFullScreen();

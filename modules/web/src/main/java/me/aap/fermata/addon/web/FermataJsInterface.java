@@ -30,7 +30,9 @@ public class FermataJsInterface {
 	@SuppressWarnings("unused")
 	@JavascriptInterface
 	public void event(int event, String data) {
-		App.get().run(() -> handleEvent(event, data));
+		App.get().run(() -> {
+			if (!webView.disposed) handleEvent(event, data);
+		});
 	}
 
 	protected void handleEvent(int event, String data) {

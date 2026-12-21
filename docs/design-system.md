@@ -51,9 +51,13 @@ Khi thêm mục mới, khai báo trong [FloatingMenu](../fermata/src/main/java/m
 | Trạng thái | Nút nổi | Điều khiển SumiCar |
 |---|---|---|
 | Duyệt nội dung, phát nhạc, video chia màn hình | Theo cấu hình | Ẩn |
-| Toàn màn hình trang web | Ẩn | Ẩn. Giữ video xem trước trong trang |
-| Video web toàn màn hình | Ẩn | Ẩn. Website hoặc trình duyệt xử lý thao tác phát |
+| Toàn màn hình trang web | Ẩn | Nút cứu hộ tùy chọn. Giữ video xem trước trong trang |
+| Video web toàn màn hình | Ẩn | Nút cứu hộ tùy chọn. Website hoặc trình duyệt xử lý thao tác phát |
 | Video gốc toàn màn hình | Ẩn | Phủ lên video, giữ nguyên kích thước khung hình |
+
+Trong **Cài đặt → Toàn màn hình web**, người dùng có thể tắt nút cứu hộ, đổi góc trên bên phải sang bên trái và chỉnh độ đậm từ 10 đến 100%. Mặc định nút rộng 48dp, cách cạnh bên 12dp và cách cạnh trên 60dp để tránh hàng điều khiển của trình phát, độ đậm 25%. Chạm để thoát toàn màn hình. Giữ 2 giây để tạo WebView mới và mở lại địa chỉ trang. Dữ liệu chưa lưu trong trang có thể mất.
+
+[WebRecovery](../modules/web/src/main/java/me/aap/fermata/addon/web/WebRecovery.java) đặt nút bên ngoài WebView. Khi trình dựng trang không phản hồi, ứng dụng đề nghị mở lại trang và tự ẩn đề nghị khi trang phản hồi. Nếu trình dựng trang dừng, mặc định ứng dụng tự mở lại trang một lần. Nếu gặp sự cố lần nữa trong 30 giây hoặc người dùng tắt tự phục hồi, chờ người dùng chọn **Mở lại trang**. Với YouTube, dùng vị trí gần nhất trong phiên nếu có. Sau khi khởi động lại ứng dụng, tùy chọn tiếp tục video gần nhất của YouTube vẫn quyết định việc mở lại video. Khi luồng giao diện Android bị chặn, nút cứu hộ cũng phải chờ luồng này hoạt động trở lại.
 
 Khi phát video gốc toàn màn hình, chạm một lần để bật hoặc tắt điều khiển. Chạm đúp nửa trái hoặc phải để lùi hoặc tiến 10 giây nếu có thể tua. Bảng tự ẩn sau 3 giây khi đang phát, giữ nguyên khi tạm dừng hoặc kéo thanh tua. Khi rời toàn màn hình, ẩn bảng và khôi phục điều hướng của màn đích.
 

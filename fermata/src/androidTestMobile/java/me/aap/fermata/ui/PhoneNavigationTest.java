@@ -13,6 +13,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
@@ -36,6 +37,162 @@ import me.aap.fermata.ui.activity.MainActivityDelegate;
 public class PhoneNavigationTest {
 	private static final String FIRST_PAGE = "https://sumicar.test/first";
 	private static final String SECOND_PAGE = "https://sumicar.test/second";
+
+	@Test
+	@androidx.test.filters.SdkSuppress(minSdkVersion = 29)
+	public void stalledPageOffersRecoveryAndClearsPromptWhenResponsive() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			scenario.onActivity(a -> loadPage(visibleWebView(a), FIRST_PAGE, "Stall"));
+			await(scenario, a -> "Stall".equals(visibleWebView(a).getTitle()), "loads local page");
+			scenario.onActivity(a -> shortcut(a, R.id.nav_fullscreen));
+			await(scenario, a -> MainActivityDelegate.get(a).isVideoMode(), "enters fullscreen");
+			// Stall only the local test page. The Android UI must remain interactive.
+			scenario.onActivity(a -> visibleWebView(a).evaluateJavascript(
+					"(()=>{const end=performance.now()+9000; while(performance.now()<end){} })()", null));
+			tapCenter(scenario);
+			await(scenario, a -> a.findViewById(R.id.web_retry) != null, "offers to reopen stalled page");
+			await(scenario, a -> a.findViewById(R.id.web_retry) == null, "clears prompt after recovery");
+			scenario.onActivity(a -> a.findViewById(R.id.web_rescue).performClick());
+			await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode(), "exits fullscreen");
+		}
+	}
+
+	@Test
+	public void rescueExitsOrRecreatesFullscreenPage() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			WebView[] original = new WebView[1];
+			scenario.onActivity(a -> {
+				original[0] = visibleWebView(a);
+				loadPage(original[0], FIRST_PAGE, "Recovery");
+			});
+			await(scenario, a -> onPage(a, FIRST_PAGE), "loads recovery page");
+			for (boolean hold : new boolean[]{false, true}) {
+				scenario.onActivity(a -> shortcut(a, R.id.nav_fullscreen));
+				await(scenario, a -> {
+					View button = a.findViewById(R.id.web_rescue);
+					return button != null && button.isShown() && button.getWidth() > 0;
+				}, "shows native recovery button");
+				scenario.onActivity(a -> {
+					View button = a.findViewById(R.id.web_rescue);
+					int[] xy = new int[2];
+					button.getLocationInWindow(xy);
+					long now = SystemClock.uptimeMillis();
+					for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+						MotionEvent event = MotionEvent.obtain(now, now, action,
+								xy[0] + button.getWidth() / 2f, xy[1] + button.getHeight() / 2f, 0);
+						a.dispatchTouchEvent(event);
+						event.recycle();
+						if (hold) break;
+					}
+				});
+				await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() &&
+						a.findViewById(R.id.web_rescue) == null && visibleWebView(a) != null &&
+						(visibleWebView(a) != original[0]) == hold, "recovers fullscreen page");
+			}
+		}
+	}
+
+	@Test
+	@androidx.test.filters.SdkSuppress(minSdkVersion = 29)
+	public void rendererLossRecreatesPageAndStopsCrashLoop() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			WebView[] original = new WebView[1];
+			for (int attempt = 0; attempt < 2; attempt++) {
+				String page = attempt == 0 ? FIRST_PAGE : SECOND_PAGE;
+				scenario.onActivity(a -> {
+					original[0] = visibleWebView(a);
+					loadPage(original[0], page, "Renderer");
+				});
+				await(scenario, a -> page.equals(visibleWebView(a).getUrl()) &&
+						"Renderer".equals(visibleWebView(a).getTitle()), "loads page before renderer loss");
+				scenario.onActivity(a -> shortcut(a, R.id.nav_fullscreen));
+				await(scenario, a -> MainActivityDelegate.get(a).isVideoMode(), "enters fullscreen");
+				scenario.onActivity(a -> assertTrue(original[0].getWebViewRenderProcess().terminate()));
+				await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() &&
+						visibleWebView(a) != null && visibleWebView(a) != original[0], "replaces dead WebView");
+				if (attempt == 0) {
+					await(scenario, a -> FIRST_PAGE.equals(visibleWebView(a).getUrl()), "reopens current URL");
+				} else {
+					scenario.onActivity(a -> {
+						View retry = a.findViewById(R.id.web_retry);
+						assertTrue(retry.isShown());
+						retry.performClick();
+					});
+					await(scenario, a -> page.equals(visibleWebView(a).getUrl()), "allows manual retry");
+				}
+			}
+		}
+	}
+
+	@Test
+	public void fullscreenPreservesPlayerTouchHandler() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			AtomicBoolean tapped = new AtomicBoolean();
+			View[] target = new View[1];
+			scenario.onActivity(a -> {
+				var player = new FrameLayout(a);
+				var controls = new View(a);
+				controls.setOnTouchListener((v, event) -> {
+					if (event.getActionMasked() == MotionEvent.ACTION_UP) tapped.set(true);
+					return true;
+				});
+				player.addView(controls);
+				visibleWebView(a).getWebChromeClient().onShowCustomView(player, () -> {});
+				target[0] = controls;
+			});
+			await(scenario, a -> target[0].isShown() && target[0].getWidth() > 0, "lays out fullscreen controls");
+			tapCenter(scenario);
+			assertTrue("WebView player receives the entire gesture", tapped.get());
+			scenario.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
+		}
+	}
+
+	@Test
+	public void fullscreenPlayerReceivesTaps() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			WebView[] web = new WebView[1];
+			scenario.onActivity(a -> {
+				web[0] = visibleWebView(a);
+				web[0].loadDataWithBaseURL(FIRST_PAGE, """
+						<title>ready</title>
+						<div style="position:fixed;inset:0" onclick="
+						  if (document.fullscreenElement) document.title = 'tapped';
+						  else this.requestFullscreen()">
+						  <video muted playsinline></video>
+						</div>
+						<script>
+						document.onfullscreenchange = () => document.title =
+						  document.fullscreenElement ? 'expanded' : 'ready';
+						</script>
+						""", "text/html", "UTF-8", FIRST_PAGE);
+			});
+			await(scenario, a -> "ready".equals(web[0].getTitle()), "loads player");
+			scenario.onActivity(a -> shortcut(a, R.id.nav_fullscreen));
+			await(scenario, a -> MainActivityDelegate.get(a).isVideoMode(), "enters page fullscreen");
+			tapCenter(scenario);
+			await(scenario, a -> "expanded".equals(web[0].getTitle()), "opens fullscreen player");
+			tapCenter(scenario);
+			await(scenario, a -> "tapped".equals(web[0].getTitle()), "player receives tap");
+		}
+	}
+
+	private static void tapCenter(ActivityScenario<MainActivity> scenario) {
+		scenario.onActivity(a -> {
+			View root = a.getWindow().getDecorView();
+			long now = SystemClock.uptimeMillis();
+			for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+				MotionEvent event = MotionEvent.obtain(now, now, action, root.getWidth() / 2f,
+						root.getHeight() / 2f, 0);
+				a.dispatchTouchEvent(event);
+				event.recycle();
+			}
+		});
+	}
 
 	@Test
 	public void youtubePageFullscreenWithInlinePreview() {

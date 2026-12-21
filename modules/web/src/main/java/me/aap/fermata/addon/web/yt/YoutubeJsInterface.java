@@ -49,6 +49,7 @@ public class YoutubeJsInterface extends FermataJsInterface {
 				break;
 			case JS_VIDEO_ENDED:
 				Log.d("Video ended");
+				getYoutubeWebView().progress = null;
 				getYoutubeWebView().getAddon().clearLastVideo(data);
 				engine.ended();
 				break;
@@ -78,6 +79,7 @@ public class YoutubeJsInterface extends FermataJsInterface {
 			Log.e("Invalid video progress: ", data);
 			return;
 		}
+		getYoutubeWebView().progress = p;
 		getYoutubeWebView().getAddon().saveLastVideo(p.url(), p.sec());
 	}
 

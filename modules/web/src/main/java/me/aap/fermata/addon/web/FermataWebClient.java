@@ -4,6 +4,8 @@ import static me.aap.utils.ui.activity.ActivityListener.FRAGMENT_CONTENT_CHANGED
 
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.URLUtil;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 
@@ -27,6 +29,13 @@ public class FermataWebClient extends WebViewClientCompat {
 	BooleanConsumer loading;
 
 	@Override
+	public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+		Log.w("Web renderer lost, crashed: ", detail.didCrash());
+		((FermataWebView) view).recovery.replace(true);
+		return true;
+	}
+
+	@Override
 	public void onPageStarted(WebView view, String url, Bitmap favicon) {
 		if (loading != null) {
 			loading.accept(true);
@@ -40,6 +49,8 @@ public class FermataWebClient extends WebViewClientCompat {
 	@Override
 	public void onPageFinished(WebView view, String url) {
 		FermataWebView v = (FermataWebView) view;
+		if (v.disposed) return;
+		if (URLUtil.isNetworkUrl(url)) v.recoveryUrl = url;
 		FutureSupplier<MainActivityDelegate> f =
 				MainActivityDelegate.getActivityDelegate(v.getContext());
 		f.onSuccess(a -> a.setContentLoading(Completed.completedVoid()));
@@ -58,7 +69,10 @@ public class FermataWebClient extends WebViewClientCompat {
 	@Override
 	public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
 		super.doUpdateVisitedHistory(view, url, isReload);
-		((FermataWebView) view).urlChanged(url);
+		FermataWebView web = (FermataWebView) view;
+		if (web.disposed) return;
+		if (URLUtil.isNetworkUrl(url)) web.recoveryUrl = url;
+		web.urlChanged(url);
 	}
 
 	@Override

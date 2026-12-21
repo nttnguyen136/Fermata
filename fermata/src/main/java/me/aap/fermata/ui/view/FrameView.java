@@ -24,7 +24,8 @@ public class FrameView extends CircularRevealFrameLayout {
 
 	@Override
 	public boolean onInterceptTouchEvent(MotionEvent e) {
-		var activity = MainActivityDelegate.get(getContext());
+		var activity = MainActivityDelegate.getActivityDelegate(getContext()).peek();
+		if (activity == null) return false;
 		// The settings popup lives inside this frame, so let it handle taps and scrolling.
 		if (e.getActionMasked() == MotionEvent.ACTION_DOWN &&
 				activity.getActiveMenu() instanceof View menu && menu == findViewById(R.id.settings_popup)) {

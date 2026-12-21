@@ -42,6 +42,7 @@ import me.aap.utils.ui.view.FloatingButton;
  */
 public class FermataChromeClient extends WebChromeClient {
 	private final FermataWebView web;
+	protected final boolean fixedNavigation;
 	private final ViewGroup fullScreenView;
 	private View customView;
 	private CustomViewCallback customViewCallback;
@@ -50,6 +51,7 @@ public class FermataChromeClient extends WebChromeClient {
 
 	public FermataChromeClient(FermataWebView web, ViewGroup fullScreenView) {
 		this.web = web;
+		fixedNavigation = MainActivityDelegate.get(web.getContext()).usesFixedNavigation();
 		this.fullScreenView = fullScreenView;
 	}
 
@@ -100,7 +102,13 @@ public class FermataChromeClient extends WebChromeClient {
 
 	@Override
 	public void onShowCustomView(View view, CustomViewCallback callback) {
-		if (view instanceof ViewGroup g) {
+		if (web.disposed || (isFullScreen() && !isPageFullScreen())) {
+			if (view != customView) callback.onCustomViewHidden();
+			return;
+		}
+		// Phone and car players own their controls. Installing even a passive listener
+		// would replace the touch handler supplied by WebView.
+		if (!fixedNavigation && view instanceof ViewGroup g) {
 			View focus = g.getFocusedChild();
 
 			if (focus != null) {
@@ -121,6 +129,7 @@ public class FermataChromeClient extends WebChromeClient {
 		customViewCallback = callback;
 		MainActivityDelegate a = MainActivityDelegate.get(view.getContext());
 		setFullScreen(a, true);
+		if (fixedNavigation) web.recovery.fullscreen(true);
 
 		if (fullScreenReq != null) {
 			Promise<Void> req = fullScreenReq;
@@ -133,15 +142,21 @@ public class FermataChromeClient extends WebChromeClient {
 
 	@Override
 	public void onHideCustomView() {
+		closeForRecovery(false);
+	}
+
+	void closeForRecovery(boolean rendererGone) {
 		if (customViewCallback == null) return;
+		var callback = customViewCallback;
+		customViewCallback = null;
+		web.recovery.fullscreen(false);
 		touchStamp = 0;
 		MainActivityDelegate a = MainActivityDelegate.get(customView.getContext());
 		if (customView != web) removeCustomView(customView);
-		getWebView().setVisibility(VISIBLE);
+		if (!rendererGone) web.setVisibility(VISIBLE);
 		setFullScreen(a, false);
-		customViewCallback.onCustomViewHidden();
 		customView = null;
-		customViewCallback = null;
+		if (!rendererGone) callback.onCustomViewHidden();
 
 		if (fullScreenReq != null) {
 			Promise<Void> req = fullScreenReq;
@@ -224,7 +239,7 @@ public class FermataChromeClient extends WebChromeClient {
 	}
 
 	protected boolean onTouchEvent(View v, MotionEvent event) {
-		if (MainActivityDelegate.get(v.getContext()).usesFixedNavigation()) return false;
+		if (fixedNavigation) return false;
 		if (!isFullScreen() || (event.getAction() != ACTION_DOWN)) return false;
 
 		MainActivityDelegate a = MainActivityDelegate.get(v.getContext());

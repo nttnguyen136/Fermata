@@ -1,0 +1,12 @@
+<resources>
+    <string name="web_fullscreen">Web fullscreen</string>
+    <string name="web_rescue">Show recovery button</string>
+    <string name="web_rescue_hint">Tap to exit fullscreen. Hold for 2 seconds to reopen the page.</string>
+    <string name="web_rescue_left">Place button at top left</string>
+    <string name="web_rescue_opacity">Button opacity (%)</string>
+    <string name="web_auto_recover">Reopen page after a WebView crash</string>
+    <string name="web_restore_position">Resume YouTube position during recovery</string>
+    <string name="web_restore_hint">To resume after restarting the app, also enable resume last video in YouTube settings.</string>
+    <string name="web_retry">Reopen page</string>
+    <string name="web_unresponsive">Page is not responding. Tap to reopen.</string>
+</resources>

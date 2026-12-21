@@ -350,6 +350,40 @@ public class SettingsFragment extends MainActivityFragment
 			o.onClick = () -> editMenu(FloatingMenu.car(a));
 		});
 
+		if (a.usesFixedNavigation()) {
+			var recovery = category(set, R.string.web_fullscreen, R.drawable.fullscreen);
+			recovery.addBooleanPref(o -> {
+				o.store = a.getPrefs();
+				o.pref = MainActivityPrefs.WEB_RESCUE;
+				o.title = R.string.web_rescue;
+				o.subtitle = R.string.web_rescue_hint;
+			});
+			recovery.addBooleanPref(o -> {
+				o.store = a.getPrefs();
+				o.pref = MainActivityPrefs.WEB_RESCUE_LEFT;
+				o.title = R.string.web_rescue_left;
+			});
+			recovery.addIntPref(o -> {
+				o.store = a.getPrefs();
+				o.pref = MainActivityPrefs.WEB_RESCUE_OPACITY;
+				o.title = R.string.web_rescue_opacity;
+				o.seekMin = 10;
+				o.seekMax = 100;
+				o.seekScale = 5;
+			});
+			recovery.addBooleanPref(o -> {
+				o.store = a.getPrefs();
+				o.pref = MainActivityPrefs.WEB_AUTO_RECOVER;
+				o.title = R.string.web_auto_recover;
+			});
+			recovery.addBooleanPref(o -> {
+				o.store = a.getPrefs();
+				o.pref = MainActivityPrefs.WEB_RESTORE_POSITION;
+				o.title = R.string.web_restore_position;
+				o.subtitle = R.string.web_restore_hint;
+			});
+		}
+
 		sub1 = category(set, R.string.key_bindings, R.drawable.keyboard);
 		var actions = Action.getAll();
 		var actionNames = new int[actions.size()];

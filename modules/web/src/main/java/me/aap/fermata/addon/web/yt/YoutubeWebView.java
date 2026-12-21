@@ -14,7 +14,7 @@ import android.content.Context;
 import android.os.SystemClock;
 import android.support.v4.media.session.PlaybackStateCompat;
 import android.util.AttributeSet;
-import android.webkit.CookieManager;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,6 +23,7 @@ import org.json.JSONException;
 import org.json.JSONTokener;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import me.aap.fermata.BuildConfig;
 import me.aap.fermata.addon.web.FermataChromeClient;
@@ -30,6 +31,7 @@ import me.aap.fermata.addon.web.FermataJsInterface;
 import me.aap.fermata.addon.web.FermataWebView;
 import me.aap.fermata.media.service.MediaSessionCallback;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
+import me.aap.fermata.ui.view.VideoView;
 import me.aap.utils.async.FutureSupplier;
 import me.aap.utils.async.Promise;
 import me.aap.utils.log.Log;
@@ -49,6 +51,36 @@ public class YoutubeWebView extends FermataWebView {
 					"  window.__fermataQ = null;\n" +
 					"}\n";
 	private YoutubeJsInterface js;
+	YoutubeUrls.Progress progress;
+
+	@Override
+	protected FermataWebView replacement(ViewGroup surface) {
+		var next = new YoutubeWebView(getContext());
+		next.init(getAddon(), new YoutubeWebClient(), new YoutubeChromeClient(next,
+				(VideoView) surface));
+		return next;
+	}
+
+	@Override
+	protected String recoveryHome() {
+		return YoutubeUrls.HOME;
+	}
+
+	@Override
+	protected Consumer<FermataWebView> restoreSession(String url, boolean position) {
+		if (!position || !YoutubeUrls.isVideoUrl(url)) return super.restoreSession(url, position);
+		long pos = progress != null && YoutubeUrls.videoId(url).equals(YoutubeUrls.videoId(progress.url()))
+				? progress.sec() * 1000L : 0;
+		var cb = MainActivityDelegate.get(getContext()).getMediaSessionCallback();
+		var video = new Video(url, pos, ownsPlayback(cb) && cb.isPlaying());
+		return next -> ((YoutubeWebView) next).reopen(video);
+	}
+
+	@Override
+	protected void releasePage() {
+		super.releasePage();
+		js.pageRemoved();
+	}
 	// Reported by the page: the bare video, which has no YouTube controls, is what's in full screen
 	boolean videoFullScreen;
 	// Going back from a page without history loads the home: clear the page left from its history
@@ -101,6 +133,7 @@ public class YoutubeWebView extends FermataWebView {
 
 	@Override
 	public void loadUrl(@NonNull String url) {
+		if (isDisposed()) return;
 		Log.d("Loading URL: " + url);
 		super.loadUrl(url);
 	}
@@ -241,7 +274,7 @@ public class YoutubeWebView extends FermataWebView {
 		attachListeners();
 		injectSponsorBlock();
 		addFocusHighlight();
-		CookieManager.getInstance().flush();
+		flushCookies();
 	}
 
 	protected void submitForm() {
@@ -380,7 +413,7 @@ public class YoutubeWebView extends FermataWebView {
 				"function findVideo() {\n" +
 				"  var video = document.querySelectorAll('video');" +
 				"  video.forEach(attachVideoListeners);\n" +
-				"   setTimeout(findVideo, 1000);\n" +
+				"   window.__fermataVideoTimer = setTimeout(findVideo, 1000);\n" +
 				"}\n" +
 				"if (!window.__fermataFullScreen) {\n" +
 				"  window.__fermataFullScreen = true;\n" +
@@ -389,6 +422,8 @@ public class YoutubeWebView extends FermataWebView {
 				"    " + JS_EVENT + "(" + JS_FULL_SCREEN + ", e ? e.tagName : null);\n" +
 				"  });\n" +
 				"}\n" +
+				// WebView may finish the same document more than once.
+				"clearTimeout(window.__fermataVideoTimer);\n" +
 				"findVideo();");
 	}
 
@@ -426,8 +461,11 @@ public class YoutubeWebView extends FermataWebView {
 				"  if (!p) video();\n" +
 				"  else if (!b) player();\n" +
 				"  else {\n" +
+				"    var timer = setTimeout(function() {\n" +
+				"      if (!document.fullscreenElement && p.isConnected) player();\n" +
+				"    }, 1500);\n" +
+				"    document.addEventListener('fullscreenchange', () => clearTimeout(timer), {once:true});\n" +
 				"    b.click();\n" +
-				"    setTimeout(function() { if (!document.fullscreenElement) player(); }, 1500);\n" +
 				"  }\n" +
 				"})();");
 		return true;

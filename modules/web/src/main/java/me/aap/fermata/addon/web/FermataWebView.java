@@ -21,6 +21,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
 import android.webkit.WebSettings;
@@ -31,9 +32,13 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewRenderProcess;
+import androidx.webkit.WebViewRenderProcessClient;
 import androidx.webkit.WebViewFeature;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -41,6 +46,7 @@ import me.aap.fermata.BuildConfig;
 import me.aap.fermata.ui.activity.FermataActivity;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.MainActivityListener;
+import me.aap.utils.app.App;
 import me.aap.utils.async.FutureSupplier;
 import me.aap.utils.log.Log;
 import me.aap.utils.pref.PreferenceStore;
@@ -61,6 +67,9 @@ public class FermataWebView extends WebView
 	private FermataWebClient webClient;
 	private FermataChromeClient chrome;
 	private boolean keyNavigation;
+	WebRecovery recovery;
+	boolean disposed;
+	String recoveryUrl;
 
 	public FermataWebView(Context context) {
 		this(context, null);
@@ -80,6 +89,20 @@ public class FermataWebView extends WebView
 	public void init(WebBrowserAddon addon, FermataWebClient webClient,
 									 FermataChromeClient chromeClient) {
 		this.addon = addon;
+		recovery = new WebRecovery(this);
+		if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_CLIENT_BASIC_USAGE)) {
+			WebViewCompat.setWebViewRenderProcessClient(this, new WebViewRenderProcessClient() {
+				@Override
+				public void onRenderProcessUnresponsive(WebView view, WebViewRenderProcess renderer) {
+					recovery.responsive(false);
+				}
+
+				@Override
+				public void onRenderProcessResponsive(WebView view, WebViewRenderProcess renderer) {
+					recovery.responsive(true);
+				}
+			});
+		}
 		this.webClient = webClient;
 		setWebViewClient(webClient);
 		setWebChromeClient(chromeClient);
@@ -103,6 +126,30 @@ public class FermataWebView extends WebView
 
 		setDesktopMode(addon, false);
 		setForceDark(addon, false);
+	}
+
+	protected final boolean isDisposed() {
+		return disposed;
+	}
+
+	protected FermataWebView replacement(ViewGroup surface) {
+		var next = new FermataWebView(getContext());
+		next.init(addon, new FermataWebClient(), new FermataChromeClient(next, surface));
+		return next;
+	}
+
+	protected String recoveryHome() {
+		String url = addon.getLastUrl();
+		return android.webkit.URLUtil.isNetworkUrl(url) ? url : "about:blank";
+	}
+
+	protected Consumer<FermataWebView> restoreSession(String url, boolean position) {
+		return next -> next.loadUrl(url);
+	}
+
+	protected void releasePage() {
+		addon.getPreferenceStore().removeBroadcastListener(this);
+		getActivity().onSuccess(a -> a.removeBroadcastListener(this));
 	}
 
 	@Override
@@ -132,6 +179,7 @@ public class FermataWebView extends WebView
 	@Override
 	public void onActivityEvent(MainActivityDelegate a, long e) {
 		if (handleActivityDestroyEvent(a, e)) {
+			recovery.dispose();
 			getAddon().getPreferenceStore().removeBroadcastListener(this);
 		}
 	}
@@ -241,8 +289,13 @@ public class FermataWebView extends WebView
 				wm.setButtonsVisibility(tb, canGoBack(), canGoForward());
 			}
 
-			CookieManager.getInstance().flush();
+			flushCookies();
 		});
+	}
+
+	protected static void flushCookies() {
+		// flush() waits for persistent storage, including pending cookie writes.
+		App.get().getExecutor().execute(CookieManager.getInstance()::flush);
 	}
 
 	@Override

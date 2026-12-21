@@ -1,0 +1,12 @@
+<resources>
+    <string name="web_fullscreen">Toàn màn hình web</string>
+    <string name="web_rescue">Hiện nút cứu hộ</string>
+    <string name="web_rescue_hint">Chạm để thoát toàn màn hình. Giữ 2 giây để mở lại trang.</string>
+    <string name="web_rescue_left">Đặt nút ở góc trên bên trái</string>
+    <string name="web_rescue_opacity">Độ đậm của nút (%)</string>
+    <string name="web_auto_recover">Tự mở lại trang khi WebView gặp sự cố</string>
+    <string name="web_restore_position">Khôi phục vị trí video YouTube khi mở lại trang</string>
+    <string name="web_restore_hint">Để tiếp tục sau khi khởi động lại ứng dụng, bật thêm tùy chọn tiếp tục video gần nhất trong cài đặt YouTube.</string>
+    <string name="web_retry">Mở lại trang</string>
+    <string name="web_unresponsive">Trang không phản hồi. Chạm để mở lại.</string>
+</resources>

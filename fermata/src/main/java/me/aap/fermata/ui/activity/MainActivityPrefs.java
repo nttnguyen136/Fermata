@@ -39,6 +39,11 @@ public interface MainActivityPrefs
 
 	Pref<IntSupplier> THEME_MAIN = Pref.i("THEME_MAIN", THEME_SUMICAR);
 	Pref<BooleanSupplier> HIDE_BARS = Pref.b("HIDE_BARS", false);
+	Pref<BooleanSupplier> WEB_RESCUE = Pref.b("WEB_RESCUE", true);
+	Pref<BooleanSupplier> WEB_RESCUE_LEFT = Pref.b("WEB_RESCUE_LEFT", false);
+	Pref<IntSupplier> WEB_RESCUE_OPACITY = Pref.i("WEB_RESCUE_OPACITY", 25);
+	Pref<BooleanSupplier> WEB_AUTO_RECOVER = Pref.b("WEB_AUTO_RECOVER", true);
+	Pref<BooleanSupplier> WEB_RESTORE_POSITION = Pref.b("WEB_RESTORE_POSITION", true);
 	Pref<BooleanSupplier> FULLSCREEN = Pref.b("FULLSCREEN", false);
 	Pref<BooleanSupplier> SHOW_PG_UP_DOWN = Pref.b("SHOW_PG_UP_DOWN", true);
 	Pref<BooleanSupplier> USE_DPAD_CURSOR = AUTO ? Pref.b("USE_DPAD_CURSOR", true) : null;

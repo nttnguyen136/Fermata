@@ -253,8 +253,9 @@ public class BodyLayout extends SplitLayout
 
 	@Override
 	public boolean canChildScrollUp(@NonNull SwipeRefreshLayout parent, @Nullable View child) {
-		MainActivityDelegate a = getActivity();
-		if (a.isMenuActive()) return true;
+		// A held gesture can be cancelled while the activity window is being detached.
+		MainActivityDelegate a = MainActivityDelegate.getActivityDelegate(getContext()).peek();
+		if (a == null || a.isMenuActive()) return true;
 		ActivityFragment f = a.getActiveFragment();
 		return (f != null) && f.canScrollUp();
 	}

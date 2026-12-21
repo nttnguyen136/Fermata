@@ -31,6 +31,7 @@ public class YoutubeChromeClient extends FermataChromeClient {
 	}
 
 	protected void addCustomView(View view) {
+		getWebView().setVisibility(GONE);
 		VideoView vv = getFullScreenView();
 		((ViewGroup) vv.getChildAt(0)).addView(view, new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
 		vv.setVisibility(VISIBLE);
@@ -43,14 +44,13 @@ public class YoutubeChromeClient extends FermataChromeClient {
 	}
 
 	protected void setFullScreen(MainActivityDelegate a, boolean fullScreen) {
-		if (a.usesFixedNavigation() || isPageFullScreen()) super.setFullScreen(a, fullScreen);
+		if (fixedNavigation || isPageFullScreen()) super.setFullScreen(a, fullScreen);
 		else a.setVideoMode(fullScreen, getFullScreenView());
 	}
 
 	@Override
 	public void onShowCustomView(View view, CustomViewCallback callback) {
-		if (isPageFullScreen()) onHideCustomView();
-		getWebView().setVisibility(GONE);
+		if (isPageFullScreen() && !fixedNavigation) onHideCustomView();
 		super.onShowCustomView(view, callback);
 	}
 
@@ -64,7 +64,7 @@ public class YoutubeChromeClient extends FermataChromeClient {
 	}
 
 	protected boolean onTouchEvent(View v, MotionEvent event) {
-		if (MainActivityDelegate.get(v.getContext()).usesFixedNavigation()) return false;
+		if (fixedNavigation) return false;
 		if (isPageFullScreen()) return super.onTouchEvent(v, event);
 		if (!isFullScreen()) return false;
 		YoutubeWebView w = (YoutubeWebView) getWebView();
