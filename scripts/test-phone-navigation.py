@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the mobile instrumentation suite and validate its per-device JUnit report."""
+"""Run mobile or standalone Auto instrumentation and validate its per-device JUnit report."""
 from collections import Counter, defaultdict
 import json
 import math
@@ -14,9 +14,12 @@ import xml.etree.ElementTree as ET
 
 from emulator import ADB, ROOT, devices, wait_ready
 
-CLASS = "me.aap.fermata.ui.PhoneNavigationTest"
-SOURCE = ROOT / "fermata/src/androidTestMobile/java" / (CLASS.replace(".", "/") + ".java")
-RESULTS = ROOT / "fermata/build/outputs/androidTest-results/connected/debug/flavors/mobile"
+FLAVOR = os.environ.get("SUMICAR_FLAVOR", "mobile")
+if FLAVOR not in ("mobile", "auto"):
+    raise ValueError("Invalid flavor")
+CLASS = "me.aap.fermata.ui." + ("AutoNavigationTest" if FLAVOR == "auto" else "PhoneNavigationTest")
+SOURCE = ROOT / f"fermata/src/androidTest{FLAVOR.title()}/java" / (CLASS.replace(".", "/") + ".java")
+RESULTS = ROOT / "fermata/build/outputs/androidTest-results/connected/debug/flavors" / FLAVOR
 REPORTS = ROOT / "build/phone-tests"
 
 
@@ -24,8 +27,19 @@ def required_tests():
     source = SOURCE.read_text()
     names = set(re.findall(r"@Test\s+(?:@[^\n]+\s+)*public void (\w+)\(", source))
     if not names or len(names) != source.count("@Test"):
-        raise ValueError("Could not identify every @Test in PhoneNavigationTest")
+        raise ValueError(f"Could not identify every @Test in {CLASS}")
     return names
+
+
+def selection(names, requested):
+    if not requested:
+        return names, []
+    methods = [name.strip() for name in requested.split(",")]
+    if len(set(methods)) != len(methods) or not set(methods) <= names:
+        raise ValueError(f"Unknown or duplicate test in {requested!r}. Available: {sorted(names)}")
+    prefix = "-Pandroid.testInstrumentationRunnerArguments."
+    return set(methods), [prefix + "filter=me.aap.fermata.ui.SelectedMethods",
+                          prefix + "sumicarMethods=" + ":".join(methods)]
 
 
 def validate(files, serial, expected):
@@ -45,6 +59,7 @@ def validate(files, serial, expected):
                     if case.find(tag) is not None:
                         problems.append(f"{name} ({tag})")
     problems.extend(f"{name} (ran {seen[name]} times)" for name in sorted(expected) if seen[name] != 1)
+    problems.extend(f"unexpected test {name}" for name in sorted(seen.keys() - expected))
     if problems:
         raise ValueError("Invalid JUnit results: " + ", ".join(problems))
 
@@ -80,11 +95,19 @@ def run():
     if serial not in devices():
         raise ValueError(f"Expected a connected emulator, got {serial}")
     wait_ready(serial)
-    expected = required_tests()
+    expected, options = selection(required_tests(), os.environ.get("SUMICAR_TESTS", ""))
     orientation = os.environ.get("SUMICAR_ORIENTATION", "current")
     if orientation not in ("current", "portrait", "landscape"):
         raise ValueError("Invalid orientation")
-    destination = REPORTS / orientation
+    destination = REPORTS
+    if FLAVOR == "auto":
+        destination /= "auto"
+    if options:
+        if len(expected) == 1:
+            destination = destination / "isolated" / next(iter(expected))
+        else:
+            destination /= "selected"
+    destination /= orientation
     if destination.exists():
         shutil.rmtree(destination)
     destination.mkdir(parents=True)
@@ -96,7 +119,8 @@ def run():
                                    "TestRunner:E", "AndroidRuntime:E", "WebRecovery:W"], stdout=output)
         try:
             started = time.time_ns()
-            result = subprocess.run(["./gradlew", ":fermata:connectedMobileDebugAndroidTest", "-PABI=x86_64"],
+            result = subprocess.run(["./gradlew", f":fermata:connected{FLAVOR.title()}DebugAndroidTest",
+                                     "-PABI=x86_64", *options],
                                     cwd=ROOT, env=dict(os.environ, ANDROID_SERIAL=serial))
         finally:
             logger.terminate()
@@ -113,14 +137,17 @@ def run():
     try:
         validate(reports, serial, expected)
         result.check_returncode()
-        if data["cycles_completed"] != 50 or not {"panel", "js_toggle", "js_seek", "js_skip"} <= data["latency_ms"].keys():
+        if "fullscreenSurvivesFiftyCycles" in expected and data["cycles_completed"] != 50:
+            raise ValueError("Incomplete fullscreen cycles")
+        required_metrics = {"panel", "js_toggle", "js_seek", "js_skip"}
+        if FLAVOR == "mobile" and not options and not required_metrics <= data["latency_ms"].keys():
             raise ValueError("Incomplete fullscreen diagnostics")
     except (ValueError, ET.ParseError, subprocess.CalledProcessError):
         with (destination / "failure.png").open("wb") as screenshot:
             subprocess.run([*adb, "exec-out", "screencap", "-p"], stdout=screenshot, timeout=15)
         print(f"Diagnostics: {destination}", file=sys.stderr)
         raise
-    print(f"PhoneNavigationTest passed: {len(expected)} tests on {serial} ({orientation})")
+    print(f"{CLASS} passed: {len(expected)} tests on {serial} ({orientation}): {sorted(expected)}")
 
 
 if __name__ == "__main__":

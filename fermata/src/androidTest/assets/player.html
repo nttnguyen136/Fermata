@@ -1,0 +1,43 @@
+<meta name="viewport" content="width=device-width">
+<style>
+  video { width: 160px; height: 90px; object-fit: cover }
+  #preview { width: 48px; height: 32px }
+</style>
+<video id="preview" muted playsinline></video>
+<video id="movie" muted playsinline controls></video>
+<script>
+const video = document.querySelector('#movie');
+const previewVideo = document.querySelector('#preview');
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d');
+function size(w, h) {
+  canvas.width = w;
+  canvas.height = h;
+}
+size(320, 180);
+setInterval(() => {
+  ctx.fillStyle = 'teal';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'white';
+  ctx.fillText('SumiCar ' + Math.floor(video.currentTime), 10, 30);
+}, 100);
+const audio = new AudioContext();
+const tone = audio.createOscillator();
+const gain = audio.createGain();
+gain.gain.value = 0.02;
+const output = audio.createMediaStreamDestination();
+tone.connect(gain).connect(output);
+tone.start();
+const stream = canvas.captureStream(10);
+stream.addTrack(output.stream.getAudioTracks()[0]);
+previewVideo.srcObject = stream;
+video.srcObject = stream;
+function report() {
+  if (video.paused || previewVideo.paused || audio.state !== 'running' ||
+      stream.getAudioTracks()[0].readyState !== 'live') return;
+  document.title = !previewVideo.muted ? 'wrong-player' :
+      (video.muted ? 'muted' : 'audible-' + video.volume) + '/' + performance.timeOrigin;
+}
+video.onvolumechange = previewVideo.onvolumechange = report;
+Promise.all([audio.resume(), previewVideo.play(), video.play()]).then(report);
+</script>

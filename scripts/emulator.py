@@ -176,7 +176,8 @@ def test(args):
             with rotate(serial, direction):
                 print(f"Testing {serial} in {direction}", flush=True)
                 subprocess.run([sys.executable, ROOT / "scripts/test-phone-navigation.py"], cwd=ROOT,
-                               env=dict(os.environ, ANDROID_SERIAL=serial, SUMICAR_ORIENTATION=direction),
+                               env=dict(os.environ, ANDROID_SERIAL=serial, SUMICAR_ORIENTATION=direction,
+                                        SUMICAR_TESTS=args.tests, SUMICAR_FLAVOR=args.flavor),
                                check=True)
                 if direction != "current" and orientation(serial) != direction:
                     raise RuntimeError("Display orientation changed during the run")
@@ -194,6 +195,8 @@ if __name__ == "__main__":
     commands.add_parser("stop")
     run = commands.add_parser("test")
     run.add_argument("--serial")
+    run.add_argument("--tests", default="", help="Comma-separated test method names")
+    run.add_argument("--flavor", choices=("mobile", "auto"), default="mobile")
     run.add_argument("--orientation", choices=("portrait", "landscape", "both", "current"), default="both")
     args = parser.parse_args()
     try:

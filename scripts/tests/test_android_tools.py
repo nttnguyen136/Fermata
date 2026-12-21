@@ -35,6 +35,18 @@ class ReportTests(unittest.TestCase):
                          "phoneWebVideoControls", "carPlayerSwipeDown"} <= names)
         phone.validate(self.report([(name, "") for name in names]), "emulator-5554", names)
 
+    def test_selection(self):
+        available = {"a", "b", "c"}
+        self.assertEqual((available, []), phone.selection(available, ""))
+        chosen, args = phone.selection(available, "b,a")
+        self.assertEqual({"b", "a"}, chosen)
+        self.assertTrue(args[-1].endswith("=b:a"))
+        for invalid in ("a,a", "a,", "unknown"):
+            with self.assertRaises(ValueError):
+                phone.selection(available, invalid)
+        with self.assertRaisesRegex(ValueError, "unexpected"):
+            phone.validate(self.report([("a", ""), ("b", ""), ("c", "")]), "emulator-5554", chosen)
+
     def test_missing_results_even_when_gradle_exits_zero(self):
         for files in ([], self.report([("mainTabsAndBackNavigation", "")])):
             with self.assertRaises(ValueError):

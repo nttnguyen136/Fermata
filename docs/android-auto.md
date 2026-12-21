@@ -32,6 +32,8 @@ Khi đổi các điều kiện này, kiểm tra cả hành vi WebView và phát 
 
 Dùng điện thoại hỗ trợ Android Auto và [Desktop Head Unit (DHU) của Google](https://developer.android.com/training/cars/testing/dhu) hoặc xe đang đỗ. Máy ảo điện thoại chỉ chạy bài kiểm tra điều hướng không thay thế được bước này.
 
+Chạy `python3 scripts/emulator.py test --flavor auto --orientation landscape` để kiểm tra nhanh bản Auto độc lập trên màn hình ngang. Các ca kiểm tra menu khởi động, chuyển sang trình duyệt, âm thanh sau tải lại, tỷ lệ video và Quay lại để thoát toàn màn hình. Kiểm tra Projection riêng với DHU hoặc xe theo các bước dưới đây.
+
 ### Kết nối DHU qua ADB trên Linux
 
 1. Chạy `python3 scripts/dhu.py install` để cài DHU từ Android SDK. Trên Linux x86_64, công cụ dùng thư viện C++ của NDK trong dự án nếu có. Biến môi trường của DHU chỉ áp dụng cho tiến trình này.

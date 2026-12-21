@@ -11,11 +11,12 @@ import me.aap.utils.ui.view.ToolBarView;
 
 @Keep
 public class FptPlayAddon extends WebBrowserAddon {
+	private static final String HOME = "https://fptplay.vn/";
 	private static final int FRAGMENT_ID = me.aap.fermata.R.id.fpt_play_fragment;
 	private static final AddonInfo INFO = FermataAddon.findAddonInfo(FptPlayAddon.class.getName());
 
 	public FptPlayAddon() {
-		super("fpt_play", "https://fptplay.vn/");
+		super("fpt_play", HOME);
 	}
 
 	@Override
@@ -45,6 +46,22 @@ public class FptPlayAddon extends WebBrowserAddon {
 		@Override
 		protected WebBrowserAddon getAddon() {
 			return AddonManager.get().getAddon(FptPlayAddon.class);
+		}
+
+		@Override
+		public boolean isRootPage() {
+			String url = getUrl();
+			return super.isRootPage() && (url == null || HOME.equals(url) || "about:blank".equals(url));
+		}
+
+		@Override
+		public boolean onBackPressed() {
+			// A redirect can replace the only entry in WebView history.
+			if (super.isRootPage() && !isRootPage()) {
+				getWebView().evaluateJavascript("location.replace('" + HOME + "')", null);
+				return true;
+			}
+			return super.onBackPressed();
 		}
 
 		@Override

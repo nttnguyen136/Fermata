@@ -72,6 +72,9 @@ public class FermataWebView extends WebView
 	private FermataWebClient webClient;
 	private FermataChromeClient chrome;
 	private boolean keyNavigation;
+	private int reloadRequest;
+	private String soundUrl;
+	private org.json.JSONArray sound;
 	WebRecovery recovery;
 	String videoScript;
 	boolean disposed;
@@ -317,6 +320,51 @@ public class FermataWebView extends WebView
 	@Override
 	public FermataChromeClient getWebChromeClient() {
 		return chrome;
+	}
+
+	@Override
+	public void reload() {
+		String url = getUrl();
+		if (url == null || videoScript == null) {
+			super.reload();
+			return;
+		}
+		int request = ++reloadRequest;
+		// A stalled renderer must not prevent a refresh.
+		Runnable fallback = () -> finishReload(request, url, null);
+		postDelayed(fallback, 500);
+		evaluateJavascript("window.__sumicarVideo?.playingSound()", result -> {
+			removeCallbacks(fallback);
+			finishReload(request, url, result);
+		});
+	}
+
+	private void finishReload(int request, String url, String result) {
+		if (disposed || request != reloadRequest || !url.equals(getUrl())) return;
+		reloadRequest++;
+		soundUrl = null;
+		sound = null;
+		if (result != null && !"null".equals(result)) {
+			try {
+				var state = new org.json.JSONArray(result);
+				double volume = state.getDouble(0);
+				if (state.length() == 4 && volume > 0 && volume <= 1) {
+					soundUrl = url;
+					sound = state;
+				}
+			} catch (org.json.JSONException ignored) {
+				// The page may have replaced the bridge.
+			}
+		}
+		super.reload();
+	}
+
+	void restoreSound(String url) {
+		if (soundUrl == null) return;
+		boolean samePage = soundUrl.equals(url) && soundUrl.equals(getUrl());
+		soundUrl = null;
+		if (samePage) evaluateJavascript("window.__sumicarVideo?.restoreSound(..." + sound + ")", null);
+		sound = null;
 	}
 
 	protected void urlChanged(String url) {

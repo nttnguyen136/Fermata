@@ -146,6 +146,11 @@ public final class FloatingMenu {
 			row.setMinimumWidth(Math.max(0, Math.min(toIntPx(c, 360), available)));
 			b.setView(row);
 		}
+		if (web && a.getActiveFragmentId() == R.id.fpt_play_fragment && !fragment.isRootPage()) {
+			b.addItem(me.aap.utils.R.id.tool_bar_back_button, me.aap.utils.R.drawable.back,
+					androidx.appcompat.R.string.abc_action_bar_up_description)
+					.setHandler(i -> fragment.onBackPressed());
+		}
 		for (Action action : list) {
 			switch (action) {
 				case YOUTUBE, FPT, BROWSER -> {}

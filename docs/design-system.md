@@ -42,7 +42,7 @@ Trên điện thoại và giao diện xe, dành toàn bộ chiều cao cho nội
 | Ô tô | YouTube, FPT Play, Trình duyệt, Toàn màn hình, Thoát và Cài đặt |
 | Điện thoại | Các mục trên cùng Dấu trang và Làm mới |
 
-Toàn màn hình nằm trong nhóm **Tác vụ khác**, bên dưới các phím tắt chính. Bản xem trước thể hiện cấu hình đã chọn. Menu thực tế lọc theo ngữ cảnh. Toàn màn hình trang, Dấu trang và Làm mới cần màn web. Bài hát hiện tại cần nội dung hiện tại hoặc gần đây. Hiệu ứng âm thanh cần trình phát hỗ trợ hiệu ứng. Trên giao diện chiếu, thao tác Thoát sẽ khởi động lại ứng dụng.
+Toàn màn hình nằm trong nhóm **Tác vụ khác**, bên dưới các phím tắt chính. Bản xem trước thể hiện cấu hình đã chọn. Menu thực tế lọc theo ngữ cảnh. Toàn màn hình trang, Dấu trang và Làm mới cần màn web. Trên FPT Play, chọn **Quay lại** trong menu nổi để về trang trước. Nếu chuyển hướng làm mất lịch sử, nút này đưa về trang chủ FPT Play. Bài hát hiện tại cần nội dung hiện tại hoặc gần đây. Hiệu ứng âm thanh cần trình phát hỗ trợ hiệu ứng. Trên giao diện chiếu, thao tác Thoát sẽ khởi động lại ứng dụng.
 
 Khi thêm mục mới, khai báo trong [FloatingMenu](../fermata/src/main/java/me/aap/fermata/ui/fragment/FloatingMenu.java), giữ ổn định tên khóa đã lưu, thêm nhãn [tiếng Anh](../fermata/src/main/res/values/floating_menu.xml) và [tiếng Việt](../fermata/src/main/res/values-vi/floating_menu.xml). Kiểm tra cả [trình chỉnh sửa](../fermata/src/main/java/me/aap/fermata/ui/fragment/MenuEditor.java) và menu thật. Xem [MenuButton](../fermata/src/main/java/me/aap/fermata/ui/view/MenuButton.java) khi sửa cử chỉ hoặc vị trí.
 
@@ -59,7 +59,7 @@ Trong **Cài đặt → Toàn màn hình web**, người dùng có thể tắt n
 
 Trên điện thoại và Android Auto, chạm nút toàn màn hình của trình phát hoặc chọn **Toàn màn hình** từ menu nổi. Menu ưu tiên video đang phát trong vùng nhìn thấy, không tắt tiếng và có âm lượng lớn hơn 0. Nếu không có video phù hợp, menu mở toàn màn hình trang và vẫn cho phép cuộn. Cách mở từ menu cũng dùng được khi nút của trình duyệt không đi qua JavaScript.
 
-[Video web](../modules/web/src/main/res/raw/web_video.js) giữ nguyên phần tử video trong trang và dùng CSS để phủ vùng hiển thị. [Bộ điều khiển Android](../modules/web/src/main/java/me/aap/fermata/addon/web/WebVideoControls.java) nhận thao tác chạm và gửi lệnh phát, tua hoặc đổi tốc độ cho video. Nút thoát và Quay lại gỡ bảng điều khiển ngay. Nếu JavaScript bận, trang khôi phục kích thước video sau khi xử lý được lệnh thoát.
+[Video web](../modules/web/src/main/res/raw/web_video.js) giữ nguyên phần tử video trong trang và dùng CSS để phủ vùng đang nhìn thấy, kể cả khi trang đã được phóng to. Mặc định hiển thị trọn khung hình. YouTube dùng tỷ lệ đã chọn trong cài đặt video. [Bộ điều khiển Android](../modules/web/src/main/java/me/aap/fermata/addon/web/WebVideoControls.java) nhận thao tác chạm và gửi lệnh phát, tua hoặc đổi tốc độ cho video. Nút thoát và Quay lại gỡ bảng điều khiển ngay. Nếu JavaScript bận, trang khôi phục kích thước video sau khi xử lý được lệnh thoát.
 
 - Chạm một lần để ẩn hoặc hiện bảng. Khi phát, bảng tự ẩn sau 3 giây. Khi tạm dừng hoặc kéo thanh tua, bảng giữ nguyên.
 - Chạm đúp nửa trái hoặc phải để lùi hoặc tiến 10 giây. Chạm tiếp cùng bên để tua cộng dồn. Video trực tiếp không có khoảng tua sẽ tắt thanh tua và hai nút tua.

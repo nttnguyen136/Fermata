@@ -28,6 +28,8 @@
   function close() {
     if (!session) return;
     const {id, style, path, video} = session;
+    window.visualViewport?.removeEventListener('resize', session.fit);
+    window.visualViewport?.removeEventListener('scroll', session.fit);
     restoreSpeed();
     session = null;
     style.remove();
@@ -67,6 +69,7 @@
         display: block !important; position: fixed !important; inset: 0 !important;
         margin: 0 !important; padding: 0 !important; border: none !important;
         transform: none !important; transition: none !important; visibility: visible !important;
+        object-fit: var(--sumicar-fit, contain) !important; object-position: center !important;
         width: 100vw !important; height: 100vh !important; background: black !important;
         max-width: none !important; max-height: none !important; z-index: 2147483647 !important;
       }
@@ -74,10 +77,26 @@
     `;
     document.head.appendChild(style);
     const id = ++serial;
-    session = {id, video, path, style};
+    // Pin to the visible portion of the layout viewport after pinch zoom.
+    const viewport = window.visualViewport;
+    const bounds = style.sheet && Array.from(style.sheet.cssRules)
+        .find(rule => rule.selectorText === 'video[data-sumicar-video]')?.style;
+    const fit = () => {
+      if (!viewport || !bounds) return;
+      bounds.setProperty('left', viewport.offsetLeft + 'px', 'important');
+      bounds.setProperty('top', viewport.offsetTop + 'px', 'important');
+      bounds.setProperty('width', viewport.width + 'px', 'important');
+      bounds.setProperty('height', viewport.height + 'px', 'important');
+    };
+    fit();
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
+    session = {id, video, path, style, fit};
     const box = video.getBoundingClientRect();
-    if (!style.sheet || Math.abs(box.left) > 2 || Math.abs(box.top) > 2 ||
-        Math.abs(box.width - innerWidth) > 2 || Math.abs(box.height - innerHeight) > 2) {
+    if (!style.sheet || Math.abs(box.left - (viewport?.offsetLeft || 0)) > 2 ||
+        Math.abs(box.top - (viewport?.offsetTop || 0)) > 2 ||
+        Math.abs(box.width - (viewport?.width || innerWidth)) > 2 ||
+        Math.abs(box.height - (viewport?.height || innerHeight)) > 2) {
       close();
       return false;
     }
@@ -131,7 +150,40 @@
     return [v.paused, v.currentTime, min, Number.isFinite(max) ? max : 0, v.playbackRate];
   }
 
-  window.__sumicarVideo = {open: playingOnly => open(document, playingOnly), command};
+  function playingSound() {
+    const video = findVideo(document, true);
+    if (!video) return null;
+    const videos = Array.from(document.querySelectorAll('video'));
+    return [video.volume, video.id, videos.indexOf(video), videos.length];
+  }
+
+  function restoreSound(volume, id, index, count) {
+    const url = location.href;
+    function restore() {
+      if (location.href !== url) return cancel();
+      const videos = document.querySelectorAll('video');
+      const video = id ? document.getElementById(id) : videos.length === count && videos[index];
+      if (!(video instanceof HTMLVideoElement) || video.paused || video.ended ||
+          !video.getBoundingClientRect().width) return;
+      cancel();
+      const player = video.closest('#movie_player, .html5-video-player');
+      try { player?.unMute?.(); } catch (_) {}
+      video.volume = volume;
+      video.muted = false;
+    }
+    function cancel() {
+      document.removeEventListener('playing', restore, true);
+      clearTimeout(timer);
+    }
+    const timer = setTimeout(cancel, 15000);
+    document.addEventListener('playing', restore, true);
+    restore();
+  }
+
+  window.__sumicarVideo = {
+    open: playingOnly => open(document, playingOnly), command,
+    playingSound, restoreSound
+  };
   // YouTube can switch layouts without calling the intercepted Fullscreen API.
   // Delegate clicks because the controls are rebuilt after leaving fullscreen.
   if (location.hostname === 'youtube.com' || location.hostname.endsWith('.youtube.com')) {

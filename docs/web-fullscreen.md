@@ -8,6 +8,15 @@ Trên điện thoại và Android Auto, [FermataChromeClient](../modules/web/src
 | Video CSS | `requestVideo()` hoặc yêu cầu toàn màn hình của trang được JavaScript xử lý | [WebVideoControls](../modules/web/src/main/java/me/aap/fermata/addon/web/WebVideoControls.java) phủ trên WebView | Android gỡ bảng ngay và gửi lệnh khôi phục CSS đúng phiên |
 | Khung riêng của WebView | `onShowCustomView()` | Khung do WebView cung cấp, WebView ban đầu được ẩn | Chờ `onHideCustomView()` hoặc hết thời gian chờ 1,5 giây |
 
+## Tìm mã liên quan
+
+Giới hạn tìm kiếm theo thư mục nguồn và tên file để tránh shell mở rộng nhiều mẫu đường dẫn trùng nhau.
+
+```bash
+rg -n 'objectFit|sumicar-fit|visualViewport' modules/web/src/main -g 'YoutubeWebView.java' -g 'web_video.js'
+rg -n 'isRootPage|onBackPressed|tool_bar_back_button' modules/web/src/main fermata/src/main -g 'FptPlayAddon.java' -g 'FloatingMenu.java' -g 'WebBrowserFragment.java'
+```
+
 ## Lần theo một thao tác
 
 1. [FermataWebView](../modules/web/src/main/java/me/aap/fermata/addon/web/FermataWebView.java) đăng ký kênh `SumicarVideoEvents`. [web_video.js](../modules/web/src/main/res/raw/web_video.js) được chèn khi tài liệu bắt đầu hoặc khi trang tải xong nếu WebView thiếu tính năng chèn sớm. Chỉ nhận sự kiện từ khung chính.
@@ -15,6 +24,10 @@ Trên điện thoại và Android Auto, [FermataChromeClient](../modules/web/src
 3. Khi CSS áp dụng được, video giữ nguyên phần tử và nguồn phát. Mã phiên đi qua `videoChanged()`. WebView có thể trả số ở dạng số mũ. `videoRequest` loại bỏ phản hồi muộn sau khi đổi trang hoặc thoát. Chỉ phiên đang hoạt động được phép gỡ bảng.
 4. Android xử lý chạm, vuốt, nhấn giữ và thanh tua. [YoutubeSwipes](../modules/web/src/main/java/me/aap/fermata/addon/web/yt/YoutubeSwipes.java) cung cấp cấu hình vuốt của YouTube trên xe. Lệnh phát, tua, tốc độ gửi qua `command()`. Bảng lấy trạng thái sau mỗi lệnh, sau đó thăm dò khi cần.
 5. Kiểm tra cả Quay lại, nút thoát, chuyển tab, tạm dừng, quay lại ứng dụng và thay WebView. [WebRecovery](../modules/web/src/main/java/me/aap/fermata/addon/web/WebRecovery.java) quản lý nút cứu hộ và phục hồi trang. Khi JavaScript bận, Android vẫn có thể gỡ bảng. Trang phải đợi JavaScript chạy lại để khôi phục CSS. Khi luồng giao diện Android bị chặn, cả nút cứu hộ cũng phải đợi.
+
+## Kiểm tra khi tải lại
+
+Khi chọn **Làm mới**, WebView ghi nhận âm lượng của video đang phát có tiếng trong vùng nhìn thấy. Nếu địa chỉ vẫn giữ nguyên, ứng dụng khôi phục âm lượng một lần khi video phát trong vòng 15 giây sau khi tải xong. Thử cả video đang bật tiếng và video xem trước tắt tiếng. Trang có nhiều video cần kiểm tra thêm vì trình phát có thể thay phần tử video khi tải lại.
 
 ## Chạy kiểm thử trên Linux
 
@@ -31,6 +44,21 @@ python3 scripts/emulator.py stop
 - `test` nhận `--orientation portrait`, `landscape`, `both` hoặc `current`. Dùng `--serial emulator-5554` để chọn máy ảo đang chạy. Công cụ xác nhận hướng hiển thị thực tế và khôi phục cài đặt xoay khi kết thúc. `stop` chỉ dừng và xóa AVD riêng. Dữ liệu trong AVD đó sẽ mất.
 - [CI](../.github/workflows/mobile-checks.yml) chạy cùng lệnh kiểm thử trên AVD của runner. [Trình kiểm tra JUnit](../scripts/test-phone-navigation.py) đối chiếu mọi phương thức `@Test` của [PhoneNavigationTest](../fermata/src/androidTestMobile/java/me/aap/fermata/ui/PhoneNavigationTest.java) với XML mới đúng thiết bị. Thiếu, trùng, bỏ qua hoặc lỗi đều khiến lượt chạy thất bại.
 - Dùng `python3 -m unittest discover -s scripts/tests` để kiểm tra công cụ trên máy phát triển. Xem [kiểm thử Projection](android-auto.md#kiểm-thử-android-auto) cho điện thoại kết nối DHU hoặc xe.
+
+### Tách lỗi phụ thuộc trạng thái
+
+Dùng cùng AVD để chạy riêng một ca, chạy nhóm trong cùng phiên và chạy trọn bộ. Trình chạy kiểm tra tên trước khi build, đối chiếu XML với danh sách yêu cầu và từ chối kết quả thiếu, thừa, trùng, bỏ qua hoặc sai thiết bị. JUnit quyết định thứ tự trong nhóm.
+
+```bash
+python3 scripts/emulator.py test --orientation portrait --tests reloadRestoresVideoSound
+python3 scripts/emulator.py test --orientation portrait --tests reloadRestoresVideoSound,menuExpandsPlayingBrowserVideo,mainTabsAndBackNavigation,fptRedirectWithoutHistory
+python3 scripts/emulator.py test --orientation both
+python3 scripts/emulator.py test --flavor auto --orientation landscape
+```
+
+Trong `build/phone-tests/`, báo cáo riêng nằm ở `isolated/<tên>/<hướng>/`, nhóm ở `selected/<hướng>/`, toàn bộ ở `<hướng>/`. Bản Auto dùng thêm tiền tố `auto/`. Mỗi lượt cùng loại và hướng thay thế kết quả trước.
+
+[WebTestSupport](../fermata/src/androidTest/java/me/aap/fermata/ui/WebTestSupport.java) mở trình duyệt và nạp [trang phát thử](../fermata/src/androidTest/assets/player.html) dùng chung cho cả hai flavor. Trang tạo hai video từ canvas và một tín hiệu âm thanh Web Audio. Ca tải lại kiểm tra track đang hoạt động, trạng thái tắt tiếng, âm lượng và video xem trước. Kiểm tra loa thực tế trên thiết bị. Ca toàn màn hình thử zoom 2× với ba tỷ lệ 16:9, 9:16 và 4:3. [Trang chuyển hướng](../fermata/src/androidTest/assets/redirect.html) dùng `location.replace()` trên tab FPT Play.
 
 ## Đọc kết quả
 

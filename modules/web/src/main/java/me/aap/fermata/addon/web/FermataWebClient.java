@@ -68,6 +68,7 @@ public class FermataWebClient extends WebViewClientCompat {
 			v.evaluateJavascript(v.videoScript, null);
 		}
 		v.pageLoaded(url);
+		v.restoreSound(url);
 		f.onSuccess(a -> a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED));
 	}
 

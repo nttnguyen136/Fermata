@@ -10,6 +10,7 @@ import android.view.View;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -21,6 +22,21 @@ import me.aap.fermata.ui.activity.MainActivityDelegate;
 
 @RunWith(AndroidJUnit4.class)
 public class AutoNavigationTest {
+	@BeforeClass
+	public static void markSuiteStart() {
+		android.util.Log.i("SumicarVideo", "suite_started");
+	}
+
+	@Test
+	public void autoReloadSound() {
+		WebTestSupport.checkSound();
+	}
+
+	@Test
+	public void autoFullscreenAndBack() {
+		WebTestSupport.checkFullscreen();
+	}
+
 	@Test
 	public void standaloneAutoOpensYouTube() {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {

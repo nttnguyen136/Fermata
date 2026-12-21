@@ -48,14 +48,18 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Test phone navigation
+      - name: Test mobile and standalone Auto navigation
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: python3 scripts/emulator.py test --orientation both
+          script: |
+            python3 scripts/emulator.py test --orientation portrait --tests reloadRestoresVideoSound
+            python3 scripts/emulator.py test --orientation portrait --tests reloadRestoresVideoSound,menuExpandsPlayingBrowserVideo,mainTabsAndBackNavigation,fptRedirectWithoutHistory
+            python3 scripts/emulator.py test --orientation both
+            python3 scripts/emulator.py test --flavor auto --orientation landscape
 
       - name: Save Android test results
         if: always()

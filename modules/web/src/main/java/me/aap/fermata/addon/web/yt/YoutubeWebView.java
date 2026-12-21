@@ -402,6 +402,7 @@ public class YoutubeWebView extends FermataWebView {
 				""".formatted(getResources().getDisplayMetrics().density) : "";
 		// A javascript: URL can strip newlines, extending a line comment over the rest of the script.
 		evaluateJavascript(fullscreen +
+				"document.documentElement.style.setProperty('--sumicar-fit', '" + scale + "');\n" +
 				// Muted autoplay previews in the feeds reuse the player, they are not user playback.
 				// The video pages are the same as in isVideoUrl(): keep the two in sync.
 				"function isPreview(v) {\n" +
@@ -783,6 +784,7 @@ public class YoutubeWebView extends FermataWebView {
 		getAddon().setScale(scale);
 		String p = scale.prefName();
 		loadUrl("javascript:" +
+				"document.documentElement.style.setProperty('--sumicar-fit', '" + p + "');" +
 				"document.querySelectorAll('video')" +
 				".forEach(v=> v.style.objectFit = '" + p + "');");
 	}
