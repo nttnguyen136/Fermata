@@ -350,7 +350,8 @@ public class YoutubeWebView extends FermataWebView {
 				  document.addEventListener('fullscreenchange', reset);
 				}
 				""".formatted(getResources().getDisplayMetrics().density) : "";
-		loadUrl("javascript:\n" + fullscreen +
+		// A javascript: URL can strip newlines, extending a line comment over the rest of the script.
+		evaluateJavascript(fullscreen +
 				// Muted autoplay previews in the feeds reuse the player, they are not user playback.
 				// The video pages are the same as in isVideoUrl(): keep the two in sync.
 				"function isPreview(v) {\n" +
@@ -424,7 +425,7 @@ public class YoutubeWebView extends FermataWebView {
 				"}\n" +
 				// WebView may finish the same document more than once.
 				"clearTimeout(window.__fermataVideoTimer);\n" +
-				"findVideo();");
+				"findVideo();", null);
 	}
 
 	private void injectSponsorBlock() {

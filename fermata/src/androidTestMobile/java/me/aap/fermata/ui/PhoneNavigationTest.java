@@ -152,6 +152,55 @@ public class PhoneNavigationTest {
 	}
 
 	@Test
+	public void carPlayerSwipeDown() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null,
+					"opens YouTube WebView");
+			WebView[] web = new WebView[1];
+			scenario.onActivity(a -> {
+				web[0] = visibleWebView(a);
+				// Exercise the car WebView branch on the phone emulator.
+				try {
+					var car = web[0].getClass().getSuperclass().getDeclaredField("isCar");
+					car.setAccessible(true);
+					car.setBoolean(web[0], true);
+				} catch (ReflectiveOperationException e) {
+					throw new AssertionError(e);
+				}
+				web[0].loadDataWithBaseURL(FIRST_PAGE, """
+						<meta name="viewport" content="width=device-width">
+						<title>ready</title>
+						<div style="position:fixed;inset:0;overflow:auto" onclick="this.requestFullscreen()">
+						  <video muted playsinline></video><div style="height:300vh"></div>
+						</div>
+						<script>
+						document.onfullscreenchange = () => document.title =
+						  document.fullscreenElement ? 'expanded' : 'closed';
+						</script>
+						""", "text/html", "UTF-8", FIRST_PAGE);
+			});
+			await(scenario, a -> "ready".equals(web[0].getTitle()), "loads player");
+			tapCenter(scenario);
+			await(scenario, a -> "expanded".equals(web[0].getTitle()), "opens fullscreen player");
+			Rect bounds = new Rect();
+			scenario.onActivity(a -> a.getWindow().getDecorView().getGlobalVisibleRect(bounds));
+			float distance = 90 * web[0].getResources().getDisplayMetrics().density;
+			long down = SystemClock.uptimeMillis();
+			for (int i = 0; i <= 10; i++) {
+				int action = i == 0 ? MotionEvent.ACTION_DOWN :
+						i == 10 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
+				MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+						bounds.centerX(), bounds.centerY() + distance * (i - 5) / 10, 0);
+				getInstrumentation().sendPointerSync(event);
+				event.recycle();
+				SystemClock.sleep(16);
+			}
+			await(scenario, a -> "closed".equals(web[0].getTitle()) && web[0].isShown(),
+					"exits player fullscreen after a downward swipe");
+		}
+	}
+
+	@Test
 	public void fullscreenPlayerReceivesTaps() {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
