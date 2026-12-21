@@ -19,6 +19,7 @@ import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -39,6 +40,11 @@ import me.aap.fermata.ui.activity.MainActivityDelegate;
 public class PhoneNavigationTest {
 	private static final String FIRST_PAGE = "https://sumicar.test/first";
 	private static final String SECOND_PAGE = "https://sumicar.test/second";
+
+	@BeforeClass
+	public static void markSuiteStart() {
+		android.util.Log.i("SumicarVideo", "suite_started");
+	}
 
 	@Test
 	@androidx.test.filters.SdkSuppress(minSdkVersion = 29)
@@ -282,6 +288,52 @@ public class PhoneNavigationTest {
 	}
 
 	@Test
+	public void fullscreenSurvivesFiftyCycles() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			WebView[] web = new WebView[1];
+			scenario.onActivity(a -> {
+				web[0] = visibleWebView(a);
+				web[0].loadDataWithBaseURL(FIRST_PAGE, """
+						<meta name="viewport" content="width=device-width">
+						<video id="movie" muted playsinline style="width:160px"></video>
+						<button style="position:fixed;inset:0" onclick="movie.requestFullscreen()">Open</button>
+						<script>
+						const canvas = document.createElement('canvas');
+						movie.srcObject = canvas.captureStream(5);
+						setInterval(() => canvas.getContext('2d').fillRect(0, 0, 80, 80), 200);
+						movie.onplaying = () => document.title = 'playing';
+						movie.play();
+						</script>
+						""", "text/html", "UTF-8", FIRST_PAGE);
+			});
+			await(scenario, a -> "playing".equals(web[0].getTitle()), "starts test stream");
+			for (int i = 1; i <= 50; i++) {
+				tapCenter(scenario);
+				await(scenario, a -> a.findViewById(R.id.web_panel) != null &&
+						a.findViewById(R.id.web_panel).getHeight() > 0 &&
+						!a.findViewById(R.id.web_seek).isEnabled() && web[0].isShown(), "opens cycle " + i);
+				tapCenter(scenario);
+				await(scenario, a -> !a.findViewById(R.id.web_panel).isShown(), "hides controls " + i);
+				tapCenter(scenario);
+				await(scenario, a -> a.findViewById(R.id.web_toggle).getGlobalVisibleRect(new Rect()),
+						"restores controls " + i);
+				getInstrumentation().waitForIdleSync();
+				scenario.onActivity(a -> a.findViewById(R.id.web_exit).performClick());
+				await(scenario, a -> a.findViewById(R.id.web_controls) == null &&
+						!MainActivityDelegate.get(a).isVideoMode() && visibleWebView(a) == web[0], "exits cycle " + i);
+				scenario.onActivity(a -> web[0].evaluateJavascript("""
+						if (!movie.paused && movie.offsetWidth === 160 && !document.fullscreenElement)
+						  document.title = 'inline' + (window.cycles = (window.cycles || 0) + 1);
+						""", null));
+				String expected = "inline" + i;
+				await(scenario, a -> expected.equals(web[0].getTitle()), "restores inline playback " + i);
+			}
+			android.util.Log.i("SumicarVideo", "cycles_completed count=50");
+		}
+	}
+
+	@Test
 	public void nativeVideoControlsExitWhileScriptIsBusy() {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
@@ -419,7 +471,7 @@ public class PhoneNavigationTest {
 			scenario.onActivity(a -> {
 				web[0] = visibleWebView(a);
 				enableCarWebView(web[0]);
-				web[0].loadDataWithBaseURL(FIRST_PAGE, """
+				web[0].loadDataWithBaseURL("https://m.youtube.com/watch?v=test", """
 						<meta name="viewport" content="width=device-width">
 						<style>
 						#player-container-id, button {position:fixed;inset:0}
@@ -438,7 +490,11 @@ public class PhoneNavigationTest {
 						video.onplaying = () => document.title = 'playing';
 						video.play();
 						let exits = 0, enteredAt;
-						document.querySelector('button').onclick = () => player.requestFullscreen();
+						// After exit the site switches layouts without the Fullscreen API.
+						player.onclick = () => {
+						  if (!exits) player.requestFullscreen();
+						  else document.title = 'site-controls';
+						};
 						setInterval(() => {
 						  const r = video.getBoundingClientRect();
 						  if (video.paused || document.fullscreenElement) return;
@@ -447,11 +503,14 @@ public class PhoneNavigationTest {
 						    if (video.currentTime > enteredAt) document.title = 'expanded';
 						  } else if (enteredAt != null) {
 						    enteredAt = null;
+						    const button = player.querySelector('button');
+						    button.replaceWith(button.cloneNode(true));
+						    player.style.cssText = "transform:scale(1);transition:all 0.2s";
 						    document.title = 'inline' + (++exits);
 						  }
 						}, 60);
 						</script>
-						""", "text/html", "UTF-8", FIRST_PAGE);
+						""", "text/html", "UTF-8", "https://m.youtube.com/watch?v=test");
 			});
 			await(scenario, a -> "playing".equals(web[0].getTitle()), "starts inline video");
 			for (int i = 0; i < 3; i++) {

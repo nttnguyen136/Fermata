@@ -98,13 +98,18 @@ public class FermataWebView extends WebView
 		recovery = new WebRecovery(this);
 		if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_CLIENT_BASIC_USAGE)) {
 			WebViewCompat.setWebViewRenderProcessClient(this, new WebViewRenderProcessClient() {
+				private boolean stalled;
+
 				@Override
 				public void onRenderProcessUnresponsive(WebView view, WebViewRenderProcess renderer) {
+					if (BuildConfig.D && !stalled) VideoDiagnostics.event("renderer_stall");
+					stalled = true;
 					recovery.responsive(false);
 				}
 
 				@Override
 				public void onRenderProcessResponsive(WebView view, WebViewRenderProcess renderer) {
+					stalled = false;
 					recovery.responsive(true);
 				}
 			});

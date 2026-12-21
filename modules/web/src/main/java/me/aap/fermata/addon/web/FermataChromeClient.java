@@ -121,6 +121,7 @@ public class FermataChromeClient extends WebChromeClient {
 		pending = Mode.INLINE;
 		pageFullScreen = false;
 		player = new PlayerSession(view, callback);
+		if (BuildConfig.D) VideoDiagnostics.event("custom_view");
 		// Phone and car players own their controls. Installing even a passive listener
 		// would replace the touch handler supplied by WebView.
 		if (!fixedNavigation && view instanceof ViewGroup g) {
@@ -157,6 +158,7 @@ public class FermataChromeClient extends WebChromeClient {
 		pending = Mode.INLINE;
 		pageFullScreen = false;
 		controls = new WebVideoControls(web, id);
+		if (BuildConfig.D) VideoDiagnostics.event("css_open");
 		fullScreenView.addView(controls);
 		fullScreenView.setVisibility(VISIBLE);
 		updateFullScreen(true);
@@ -324,6 +326,7 @@ public class FermataChromeClient extends WebChromeClient {
 			var current = controls;
 			controls = null;
 			current.stop();
+			if (BuildConfig.D) VideoDiagnostics.event("css_close");
 			fullScreenView.removeView(current);
 			fullScreenView.setVisibility(GONE);
 			updateFullScreen(false);

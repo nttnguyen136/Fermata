@@ -52,6 +52,8 @@
     const style = document.createElement('style');
     style.textContent = `
       [data-sumicar-path] {
+        /* An active scale transition on YouTube otherwise traps the fixed video. */
+        transition: none !important;
         transform: none !important; filter: none !important; perspective: none !important;
         contain: none !important; will-change: auto !important; clip-path: none !important;
         container-type: normal !important; content-visibility: visible !important;
@@ -130,6 +132,22 @@
   }
 
   window.__sumicarVideo = {open: playingOnly => open(document, playingOnly), command};
+  // YouTube can switch layouts without calling the intercepted Fullscreen API.
+  // Delegate clicks because the controls are rebuilt after leaving fullscreen.
+  if (location.hostname === 'youtube.com' || location.hostname.endsWith('.youtube.com')) {
+    window.addEventListener('click', event => {
+      if (!event.isTrusted || session || document.fullscreenElement) return;
+      const button = event.target.closest?.('button.fullscreen-icon, button.ytp-fullscreen-button');
+      const player = button?.closest('#player-container-id, #movie_player');
+      if (!player) return;
+      const id = open(player);
+      if (!id) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      events.postMessage(String(id));
+    }, true);
+  }
+
   for (const key of ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen']) {
     const original = Element.prototype[key];
     if (!original) continue;

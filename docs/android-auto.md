@@ -34,19 +34,17 @@ Dùng điện thoại hỗ trợ Android Auto và [Desktop Head Unit (DHU) của
 
 ### Kết nối DHU qua ADB trên Linux
 
-1. Trong Android Studio → SDK Manager → SDK Tools, cài **Android Auto Desktop Head Unit Emulator**. Trên điện thoại, bật USB debugging và chế độ nhà phát triển của Android Auto, sau đó chọn **Start head unit server** trong menu Android Auto.
-2. Kết nối USB, chấp nhận yêu cầu gỡ lỗi và chọn đúng serial từ `adb devices`. Cài bản cần thử theo [hướng dẫn phát hành](../RELEASE.md#kiểm-tra-bản-mobile). Để xác minh bản phân phối, cài từ CH Play bằng tài khoản tester.
-3. Chạy các lệnh sau, thay `SERIAL` bằng mã điện thoại:
+1. Chạy `python3 scripts/dhu.py install` để cài DHU từ Android SDK. Trên Linux x86_64, công cụ dùng thư viện C++ của NDK trong dự án nếu có. Biến môi trường của DHU chỉ áp dụng cho tiến trình này.
+2. Trên điện thoại, bật USB debugging và chế độ nhà phát triển trong Android Auto. Chọn **Start head unit server**. Kết nối USB, chấp nhận yêu cầu gỡ lỗi và chọn serial bằng `adb devices`. Cài bản cần thử theo [hướng dẫn phát hành](../RELEASE.md#kiểm-tra-bản-mobile). Để xác minh bản phân phối, cài từ CH Play bằng tài khoản tester.
+3. Thay `SERIAL` bằng mã điện thoại và chạy hai lệnh sau. Khi chỉ có một điện thoại đã cấp quyền, có thể bỏ `--serial SERIAL`.
 
 ```bash
-export ANDROID_SERIAL=SERIAL
-adb shell dumpsys package com.nttng.dev.sumicar | grep -E 'versionCode=|CarService'
-adb forward tcp:5277 tcp:5277
-cd "${ANDROID_HOME:-$HOME/Android/Sdk}/extras/google/auto"
-./desktop-head-unit
+python3 scripts/dhu.py doctor --serial SERIAL
+python3 scripts/dhu.py run --serial SERIAL --profile default_720p
 ```
 
-4. Chấp nhận các bước thiết lập trên điện thoại. Sau khi thử, đóng DHU, chạy `adb forward --remove tcp:5277` trong cùng terminal và dừng head unit server trên điện thoại.
+4. `doctor` kiểm tra phiên bản DHU, Android Auto, bản SumiCar và khai báo CarService. `run` chọn cổng trống trên máy tính, nối đến cổng 5277 trên điện thoại và khởi chạy DHU. Chọn `--profile default_wide` để thử màn hình thấp. Với `mobileDebug`, thêm `--package com.nttng.dev.sumicar.debug` cho cả hai lệnh. Với `autoDebug`, dùng `--package com.nttng.dev.sumicar.auto.debug`.
+5. Chấp nhận thiết lập trên điện thoại, mở SumiCar từ màn hình DHU và thử theo danh sách bên dưới. Thoát DHU hoặc nhấn Ctrl+C để công cụ gỡ cổng đã tạo. Dừng head unit server trên điện thoại. Nếu kết nối lỗi, kiểm tra USB, trạng thái cấp quyền và head unit server. Cách đọc số liệu trên bản debug có trong [hướng dẫn toàn màn hình web](web-fullscreen.md#đọc-kết-quả).
 
 ### Kết quả cần ghi lại
 

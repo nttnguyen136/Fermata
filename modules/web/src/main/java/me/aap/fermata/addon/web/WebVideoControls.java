@@ -3,6 +3,7 @@ package me.aap.fermata.addon.web;
 import static android.view.ViewConfiguration.getDoubleTapTimeout;
 import static android.view.ViewConfiguration.getLongPressTimeout;
 
+import android.os.SystemClock;
 import android.text.format.DateUtils;
 import android.view.MotionEvent;
 import android.view.View;
@@ -17,6 +18,7 @@ import org.json.JSONException;
 
 import java.text.NumberFormat;
 
+import me.aap.fermata.BuildConfig;
 import me.aap.fermata.R;
 
 /** Android owns the gestures. Only completed media commands are sent to the current video. */
@@ -97,9 +99,11 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 	private void command(String action, double value) {
 		if (stopped || web.disposed) return;
 		removeCallbacks(poll);
+		long start = BuildConfig.D && !action.equals("state") ? SystemClock.uptimeMillis() : 0;
 		web.evaluateJavascript("window.__sumicarVideo?.command(" + id + ",'" + action + "'," + value + ")",
 				result -> {
 					if (stopped || web.disposed) return;
+					if (BuildConfig.D && start != 0) VideoDiagnostics.elapsed("js_" + action, start);
 					try {
 						update(new JSONArray(result == null ? "null" : result));
 					} catch (JSONException e) {
@@ -249,7 +253,12 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 					int side = startX < getWidth() / 2f ? -1 : 1;
 					if (max > min && side == lastSide && event.getEventTime() - lastTap <= getDoubleTapTimeout()) {
 						skip(side * 10);
-					} else performClick();
+					} else {
+						performClick();
+						if (BuildConfig.D && panel.isShown()) {
+							VideoDiagnostics.panelShown(panel, event.getEventTime());
+						}
+					}
 					lastSide = side;
 					lastTap = event.getEventTime();
 				} else {

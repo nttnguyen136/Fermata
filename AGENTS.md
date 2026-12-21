@@ -16,6 +16,8 @@ Use one glossary at the repo root and ADRs in `docs/adr/`. See `docs/agents/doma
 
 For Android styling, floating navigation, or fullscreen controls, see [docs/design-system.md](docs/design-system.md).
 
+For WebView fullscreen sessions, touch latency, or emulator tests, see [docs/web-fullscreen.md](docs/web-fullscreen.md).
+
 ### Android Auto
 
 For missing car tabs, projection testing, or changes to shared mobile/auto behavior, see `docs/android-auto.md`.
