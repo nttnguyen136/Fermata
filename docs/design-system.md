@@ -1,6 +1,6 @@
 # Design System của SumiCar
 
-Dùng hướng dẫn này khi sửa giao diện Android của SumiCar trên điện thoại và màn hình xe. Phong cách lấy cảm hứng từ Nothing OS, với nền đen, các nhóm điều khiển bo tròn và màu đỏ dành cho trạng thái cần chú ý. Giữ nguyên nội dung và bộ điều khiển do website cung cấp.
+Dùng hướng dẫn này khi sửa giao diện Android của SumiCar trên điện thoại và màn hình xe. Phong cách lấy cảm hứng từ Nothing OS, với nền đen, các nhóm điều khiển bo tròn và màu đỏ dành cho trạng thái cần chú ý. Khi duyệt trang, giữ nguyên nội dung và bộ điều khiển do website cung cấp.
 
 [AppTheme.Sumicar](../fermata/src/main/res/values/theme_sumicar.xml) là chủ đề mặc định. Người dùng vẫn có thể chọn chủ đề khác. Với thành phần đổi màu theo chủ đề, ưu tiên thuộc tính như `?attr/colorSecondary` hoặc `?android:attr/textColorPrimary`. Với menu nổi và bảng điều khiển dùng bảng màu cố định, tham chiếu [tài nguyên màu dùng chung](../fermata/src/main/res/values/sumicar.xml). Khi thay đổi một giá trị dùng ở nhiều màn hình, cập nhật tài nguyên chung và kiểm tra các nơi sử dụng.
 
@@ -52,18 +52,25 @@ Khi thêm mục mới, khai báo trong [FloatingMenu](../fermata/src/main/java/m
 |---|---|---|
 | Duyệt nội dung, phát nhạc, video chia màn hình | Theo cấu hình | Ẩn |
 | Toàn màn hình trang web | Ẩn | Nút cứu hộ tùy chọn. Giữ video xem trước trong trang |
-| Video web toàn màn hình | Ẩn | Nút cứu hộ tùy chọn. Website hoặc trình duyệt xử lý thao tác phát |
+| Video web toàn màn hình | Ẩn | Bảng điều khiển Android phủ lên video CSS và nút cứu hộ tùy chọn. Nếu cần dùng khung riêng của WebView, website hoặc trình duyệt nhận thao tác |
 | Video gốc toàn màn hình | Ẩn | Phủ lên video, giữ nguyên kích thước khung hình |
 
 Trong **Cài đặt → Toàn màn hình web**, người dùng có thể tắt nút cứu hộ, đổi góc trên bên phải sang bên trái và chỉnh độ đậm từ 10 đến 100%. Mặc định nút rộng 48dp, cách cạnh bên 12dp và cách cạnh trên 60dp để tránh hàng điều khiển của trình phát, độ đậm 25%. Chạm để thoát toàn màn hình. Giữ 2 giây để tạo WebView mới và mở lại địa chỉ trang. Dữ liệu chưa lưu trong trang có thể mất.
 
-Trên điện thoại và Android Auto, WebView nhận thao tác trong khung video riêng. Mỗi lần mở video toàn màn hình tạo một phiên mới. Khi SumiCar yêu cầu thoát, ứng dụng giữ khung video đến khi WebView xác nhận hoặc hết thời gian chờ 1,5 giây. Khi trang tự thoát, SumiCar gỡ khung video và trả quyền chạm cho trang. Thông báo thoát video không đóng chế độ toàn màn hình trang.
+Trên điện thoại và Android Auto, chạm nút toàn màn hình của trình phát hoặc chọn **Toàn màn hình** từ menu nổi. Menu ưu tiên video đang phát trong vùng nhìn thấy, không tắt tiếng và có âm lượng lớn hơn 0. Nếu không có video phù hợp, menu mở toàn màn hình trang và vẫn cho phép cuộn. Cách mở từ menu cũng dùng được khi nút của trình duyệt không đi qua JavaScript.
+
+[Video web](../modules/web/src/main/res/raw/web_video.js) giữ nguyên phần tử video trong trang và dùng CSS để phủ vùng hiển thị. [Bộ điều khiển Android](../modules/web/src/main/java/me/aap/fermata/addon/web/WebVideoControls.java) nhận thao tác chạm và gửi lệnh phát, tua hoặc đổi tốc độ cho video. Nút thoát và Quay lại gỡ bảng điều khiển ngay. Nếu JavaScript bận, trang khôi phục kích thước video sau khi xử lý được lệnh thoát.
+
+- Chạm một lần để ẩn hoặc hiện bảng. Khi phát, bảng tự ẩn sau 3 giây. Khi tạm dừng hoặc kéo thanh tua, bảng giữ nguyên.
+- Chạm đúp nửa trái hoặc phải để lùi hoặc tiến 10 giây. Chạm tiếp cùng bên để tua cộng dồn. Video trực tiếp không có khoảng tua sẽ tắt thanh tua và hai nút tua.
+- Giữ trên hình để phát ở 2×. Thả tay hoặc hủy thao tác để trở về tốc độ trước đó. Chạm vào tốc độ để thay thanh tua bằng hai nút chỉnh theo bước 0,25×. Chạm lại để trở về thanh tua.
+- Mặc định, vuốt xuống để thoát, vuốt lên để mở chỉnh tốc độ và vuốt trái hoặc phải để tua 10 giây. Vuốt một ngón ít nhất 60dp, bắt đầu ngoài bảng điều khiển.
+
+Khung riêng của WebView vẫn xử lý yêu cầu toàn màn hình không có video phù hợp, trình phát trong iframe khác nguồn, CSS không áp dụng được hoặc trình duyệt không hỗ trợ cơ chế gửi thông báo. Khi SumiCar yêu cầu thoát khung này, ứng dụng giữ khung đến khi WebView xác nhận hoặc hết thời gian chờ 1,5 giây. Khi trang tự thoát, SumiCar gỡ khung và trả quyền chạm cho trang. Thông báo thoát khung cũ không đóng phiên CSS hoặc toàn màn hình trang.
 
 [WebRecovery](../modules/web/src/main/java/me/aap/fermata/addon/web/WebRecovery.java) đặt nút bên ngoài WebView. Khi trình dựng trang không phản hồi, ứng dụng đề nghị mở lại trang và tự ẩn đề nghị khi trang phản hồi. Nếu trình dựng trang dừng, mặc định ứng dụng tự mở lại trang một lần. Nếu gặp sự cố lần nữa trong 30 giây hoặc người dùng tắt tự phục hồi, chờ người dùng chọn **Mở lại trang**. Với YouTube, dùng vị trí gần nhất trong phiên nếu có. Sau khi khởi động lại ứng dụng, tùy chọn tiếp tục video gần nhất của YouTube vẫn quyết định việc mở lại video. Khi luồng giao diện Android bị chặn, nút cứu hộ cũng phải chờ luồng này hoạt động trở lại.
 
-Trong **Cài đặt → Tiện ích → YouTube → Cử chỉ trên ô tô**, chọn tác vụ cho từng hướng vuốt. Mặc định, vuốt xuống thoát toàn màn hình, vuốt lên mở cài đặt của trình phát YouTube nếu có, vuốt trái tua lùi 10 giây và vuốt phải tua tiến 10 giây. Có thể gán phát hoặc tạm dừng, tăng hoặc giảm tốc độ mỗi lần 0,25× (từ 0,25× đến 2×), hoặc tắt riêng từng hướng.
-
-Cử chỉ chỉ áp dụng cho video YouTube toàn màn hình trên ô tô. Vuốt một ngón ít nhất 60dp theo chiều ngang hoặc dọc, bắt đầu ngoài nút điều khiển và thanh tua. Toàn màn hình trang web và trình phát trên điện thoại giữ nguyên thao tác của website.
+Trong **Cài đặt → Tiện ích → YouTube → Cử chỉ trên ô tô**, chọn tác vụ cho từng hướng vuốt trên video YouTube toàn màn hình ở màn hình xe. Có thể gán thoát, cài đặt, tua, phát hoặc tạm dừng, tăng hoặc giảm tốc độ mỗi lần 0,25× (từ 0,25× đến 2×), hoặc tắt riêng từng hướng. Tác vụ cài đặt mở chỉnh tốc độ trong bảng Android. Khi dùng khung riêng của WebView, thao tác này mở cài đặt YouTube nếu có. Cấu hình riêng trên xe không ảnh hưởng điện thoại hoặc chế độ toàn màn hình trang.
 
 Khi phát video gốc toàn màn hình, chạm một lần để bật hoặc tắt điều khiển. Chạm đúp nửa trái hoặc phải để lùi hoặc tiến 10 giây nếu có thể tua. Bảng tự ẩn sau 3 giây khi đang phát, giữ nguyên khi tạm dừng hoặc kéo thanh tua. Khi rời toàn màn hình, ẩn bảng và khôi phục điều hướng của màn đích.
 

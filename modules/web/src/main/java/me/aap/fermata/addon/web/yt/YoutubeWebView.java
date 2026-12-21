@@ -133,6 +133,12 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	@Override
+	protected String swipeAction(String direction) {
+		return isCar() ? YoutubeSwipes.action(getAddon().getPreferenceStore(), direction) :
+				super.swipeAction(direction);
+	}
+
+	@Override
 	public void loadUrl(@NonNull String url) {
 		if (isDisposed()) return;
 		Log.d("Loading URL: " + url);

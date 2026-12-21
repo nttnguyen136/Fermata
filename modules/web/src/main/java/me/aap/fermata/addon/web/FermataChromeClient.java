@@ -50,6 +50,8 @@ public class FermataChromeClient extends WebChromeClient {
 	private final ViewGroup fullScreenView;
 	private boolean pageFullScreen;
 	private PlayerSession player;
+	private WebVideoControls controls;
+	private int videoRequest;
 	private boolean paused;
 	private boolean released;
 	private Mode pending = Mode.INLINE;
@@ -114,6 +116,7 @@ public class FermataChromeClient extends WebChromeClient {
 			callback.onCustomViewHidden();
 			return;
 		}
+		if (controls != null) exitFullScreen();
 		if (pageFullScreen && !fixedNavigation) exitFullScreen();
 		pending = Mode.INLINE;
 		pageFullScreen = false;
@@ -137,6 +140,32 @@ public class FermataChromeClient extends WebChromeClient {
 		playerContainer().addView(view, new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
 		web.setVisibility(INVISIBLE);
 		updateFullScreen(true);
+	}
+
+	void videoChanged(long id) {
+		if (released || web.disposed) return;
+		if (id < 0) {
+			if (controls != null && controls.id == -id) exitFullScreen();
+			return;
+		}
+		if (id == 0 || (controls != null && controls.id == id)) return;
+		if (!canShow() || player != null || controls != null) {
+			WebVideoControls.close(web, id);
+			return;
+		}
+
+		pending = Mode.INLINE;
+		pageFullScreen = false;
+		controls = new WebVideoControls(web, id);
+		fullScreenView.addView(controls);
+		fullScreenView.setVisibility(VISIBLE);
+		updateFullScreen(true);
+		controls.start();
+	}
+
+	void pageStarted() {
+		videoRequest++;
+		if (controls != null) exitFullScreen();
 	}
 
 	private boolean canShow() {
@@ -204,7 +233,7 @@ public class FermataChromeClient extends WebChromeClient {
 			var current = player;
 			if (!rendererGone) current.requestExit();
 			current.finish();
-		} else if (pageFullScreen) {
+		} else if (pageFullScreen || controls != null) {
 			exitFullScreen();
 		}
 	}
@@ -214,7 +243,7 @@ public class FermataChromeClient extends WebChromeClient {
 	}
 
 	public boolean isFullScreen() {
-		return player != null || pageFullScreen;
+		return player != null || controls != null || pageFullScreen;
 	}
 
 	public ViewGroup getFullScreenView() {
@@ -237,26 +266,69 @@ public class FermataChromeClient extends WebChromeClient {
 	public void enterFullScreen() {
 		if (!canShow() || isFullScreen()) return;
 		pending = Mode.INLINE;
+		if (web.videoScript != null) requestVideo(false);
+		else requestWebFullScreen();
+	}
+
+	private void requestVideo(boolean playingOnly) {
+		int request = ++videoRequest;
+		web.evaluateJavascript("window.__sumicarVideo?.open(" + playingOnly + ") || 0", result -> {
+			if (released || web.disposed) return;
+			long id = 0;
+			try {
+				// WebView can serialize a JavaScript timestamp in exponential notation.
+				if (result != null) id = (long) Double.parseDouble(result);
+			} catch (NumberFormatException ignored) {
+				// The document may have changed while the request was queued.
+			}
+			if (id <= 0) {
+				if (!playingOnly && request == videoRequest && canShow() && !isFullScreen()) {
+					requestWebFullScreen();
+				}
+				return;
+			}
+			if (request == videoRequest) videoChanged(id);
+			else if (controls == null || controls.id != id) WebVideoControls.close(web, id);
+		});
+	}
+
+	private void requestWebFullScreen() {
 		if (!web.requestFullScreen()) enterPageFullScreen();
 	}
 
 	void toggleFullScreen() {
 		if (player != null && player.exiting != null) pending = Mode.PAGE;
 		else if (isFullScreen()) exitFullScreen();
-		else enterPageFullScreen();
+		else {
+			enterPageFullScreen();
+			// The browser's built-in video button may bypass the JavaScript Fullscreen API.
+			// Offer the same native controls from the menu, but leave muted previews inline.
+			if (pageFullScreen && web.videoScript != null) requestVideo(true);
+		}
 	}
 
 	private void enterPageFullScreen() {
 		if (!canShow() || isFullScreen()) return;
 		pending = Mode.INLINE;
+		videoRequest++;
 		web.cancelFullScreenRequest();
 		pageFullScreen = true;
 		updateFullScreen(true);
 	}
 
 	public FutureSupplier<Void> exitFullScreen() {
+		videoRequest++;
 		pending = Mode.INLINE;
 		if (player != null) return player.requestExit();
+		if (controls != null) {
+			var current = controls;
+			controls = null;
+			current.stop();
+			fullScreenView.removeView(current);
+			fullScreenView.setVisibility(GONE);
+			updateFullScreen(false);
+			return completedVoid();
+		}
 		if (pageFullScreen) {
 			pageFullScreen = false;
 			touchStamp = 0;
@@ -272,7 +344,7 @@ public class FermataChromeClient extends WebChromeClient {
 		web.removeCallbacks(restore);
 		if (pending != Mode.INLINE) return;
 		Mode mode = pageFullScreen ? Mode.PAGE :
-				player != null && player.exiting == null ? Mode.PLAYER : Mode.INLINE;
+				(controls != null || (player != null && player.exiting == null)) ? Mode.PLAYER : Mode.INLINE;
 		exitFullScreen();
 		pending = mode;
 	}

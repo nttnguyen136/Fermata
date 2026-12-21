@@ -138,7 +138,7 @@ public class YoutubeAddon extends WebBrowserAddon implements PreferenceStore.Lis
 			o.title = R.string.auto_highest_video_quality;
 			o.visibility = visibility;
 		});
-		set.addBooleanPref(o -> {
+		if (!getInfo().isBuiltInForNavigation(ctx)) set.addBooleanPref(o -> {
 			o.store = getPreferenceStore();
 			o.pref = YT_PLAYER_CONTROLS;
 			o.title = R.string.youtube_player_controls;

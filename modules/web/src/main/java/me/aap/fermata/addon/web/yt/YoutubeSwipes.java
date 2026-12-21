@@ -58,12 +58,19 @@ final class YoutubeSwipes {
 		return false;
 	}
 
+	static String action(PreferenceStore store, String name) {
+		for (var direction : DIRECTIONS) {
+			if (!direction.name.equals(name)) continue;
+			int index = store.getIntPref(direction.pref);
+			return ACTIONS[index >= 0 && index < ACTIONS.length ? index : 0].name;
+		}
+		return "off";
+	}
+
 	static String configuration(PreferenceStore store) {
 		StringBuilder js = new StringBuilder("window.__fermataSwipes = {");
 		for (var direction : DIRECTIONS) {
-			int index = store.getIntPref(direction.pref);
-			if (index < 0 || index >= ACTIONS.length) index = 0;
-			js.append(direction.name).append(":'").append(ACTIONS[index].name).append("',");
+			js.append(direction.name).append(":'").append(action(store, direction.name)).append("',");
 		}
 		return js.append("};\n").toString();
 	}

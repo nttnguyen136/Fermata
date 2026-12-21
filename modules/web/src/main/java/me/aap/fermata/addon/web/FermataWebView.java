@@ -31,12 +31,17 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewRenderProcess;
 import androidx.webkit.WebViewRenderProcessClient;
 import androidx.webkit.WebViewFeature;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -68,6 +73,7 @@ public class FermataWebView extends WebView
 	private FermataChromeClient chrome;
 	private boolean keyNavigation;
 	WebRecovery recovery;
+	String videoScript;
 	boolean disposed;
 	String recoveryUrl;
 
@@ -119,6 +125,7 @@ public class FermataWebView extends WebView
 		s.setJavaScriptCanOpenWindowsAutomatically(true);
 
 		addJavascriptInterface(createJsInterface(), FermataJsInterface.NAME);
+		if (chromeClient.fixedNavigation) installVideoControls();
 		CookieManager.getInstance().setAcceptThirdPartyCookies(this, true);
 
 		addon.getPreferenceStore().addBroadcastListener(this);
@@ -126,6 +133,43 @@ public class FermataWebView extends WebView
 
 		setDesktopMode(addon, false);
 		setForceDark(addon, false);
+	}
+
+	private void installVideoControls() {
+		if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+		try (var reader = new InputStreamReader(getResources().openRawResource(R.raw.web_video),
+				StandardCharsets.UTF_8)) {
+			StringBuilder script = new StringBuilder();
+			char[] buffer = new char[4096];
+			for (int n; (n = reader.read(buffer)) != -1;) script.append(buffer, 0, n);
+			videoScript = script.toString();
+		} catch (IOException e) {
+			Log.e(e, "Could not load fullscreen controls");
+			return;
+		}
+
+		var origins = Collections.singleton("*");
+		WebViewCompat.addWebMessageListener(this, "SumicarVideoEvents", origins,
+				(view, message, origin, mainFrame, reply) -> {
+					if (!mainFrame || disposed || message.getType() != WebMessageCompat.TYPE_STRING) return;
+					try {
+						chrome.videoChanged(Long.parseLong(message.getData()));
+					} catch (NumberFormatException ignored) {
+						// Web pages may post arbitrary messages.
+					}
+				});
+		if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+			WebViewCompat.addDocumentStartJavaScript(this, videoScript, origins);
+		}
+	}
+
+	protected String swipeAction(String direction) {
+		return switch (direction) {
+			case "left" -> "rewind";
+			case "right" -> "forward";
+			case "up" -> "settings";
+			default -> "exit";
+		};
 	}
 
 	protected final boolean isDisposed() {

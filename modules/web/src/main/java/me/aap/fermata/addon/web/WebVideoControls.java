@@ -1,0 +1,266 @@
+package me.aap.fermata.addon.web;
+
+import static android.view.ViewConfiguration.getDoubleTapTimeout;
+import static android.view.ViewConfiguration.getLongPressTimeout;
+
+import android.text.format.DateUtils;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+
+import java.text.NumberFormat;
+
+import me.aap.fermata.R;
+
+/** Android owns the gestures. Only completed media commands are sent to the current video. */
+final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarChangeListener {
+	final long id;
+	private final FermataWebView web;
+	private final View panel, options, timeline, rewind, forward;
+	private final ImageButton toggle;
+	private final TextView position, duration, speed, feedback;
+	private final SeekBar seek;
+	private final NumberFormat format = NumberFormat.getNumberInstance();
+	private final float density;
+	private final int slop;
+	private final Runnable poll = () -> command("state", 0);
+	private final Runnable hide = () -> showPanel(false);
+	private final Runnable clearFeedback = this::clearFeedback;
+	private final Runnable hold = this::hold;
+	private boolean stopped, paused = true, dragging, holding, cancelled, moved;
+	private double min, max;
+	private float startX, startY;
+	private long lastTap;
+	private int lastSide, skipped;
+
+	WebVideoControls(FermataWebView web, long id) {
+		super(web.getContext());
+		this.web = web;
+		this.id = id;
+		density = getResources().getDisplayMetrics().density;
+		slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+		setId(R.id.web_controls);
+		inflate(getContext(), me.aap.fermata.addon.web.R.layout.web_video_controls, this);
+		panel = findViewById(R.id.web_panel);
+		options = findViewById(R.id.web_rate_options);
+		timeline = findViewById(me.aap.fermata.addon.web.R.id.video_timeline);
+		toggle = findViewById(R.id.web_toggle);
+		rewind = findViewById(R.id.web_rewind);
+		forward = findViewById(R.id.web_forward);
+		speed = findViewById(R.id.web_speed);
+		seek = findViewById(R.id.web_seek);
+		position = findViewById(me.aap.fermata.addon.web.R.id.video_position);
+		duration = findViewById(me.aap.fermata.addon.web.R.id.video_duration);
+		feedback = findViewById(me.aap.fermata.addon.web.R.id.video_feedback);
+		toggle.setOnClickListener(v -> action("toggle"));
+		rewind.setOnClickListener(v -> skip(-10));
+		forward.setOnClickListener(v -> skip(10));
+		speed.setOnClickListener(v -> action("settings"));
+		findViewById(me.aap.fermata.addon.web.R.id.video_slower).setOnClickListener(v -> action("slower"));
+		findViewById(me.aap.fermata.addon.web.R.id.video_faster).setOnClickListener(v -> action("faster"));
+		findViewById(R.id.web_exit).setOnClickListener(v -> action("exit"));
+		seek.setOnSeekBarChangeListener(this);
+		setOnClickListener(v -> showPanel(panel.getVisibility() != VISIBLE));
+	}
+
+	@Override
+	protected void onMeasure(int widthSpec, int heightSpec) {
+		int w = MeasureSpec.getSize(widthSpec);
+		panel.getLayoutParams().width = Math.min(Math.round(480 * density), Math.max(1, w - Math.round(24 * density)));
+		super.onMeasure(widthSpec, heightSpec);
+	}
+
+	void start() {
+		poll.run();
+	}
+
+	void stop() {
+		stopped = true;
+		removeCallbacks(poll);
+		removeCallbacks(hold);
+		removeCallbacks(hide);
+		removeCallbacks(clearFeedback);
+		if (!web.disposed) close(web, id);
+	}
+
+	static void close(FermataWebView web, long id) {
+		web.evaluateJavascript("window.__sumicarVideo?.command(" + id + ",'exit')", null);
+	}
+
+	private void command(String action, double value) {
+		if (stopped || web.disposed) return;
+		removeCallbacks(poll);
+		web.evaluateJavascript("window.__sumicarVideo?.command(" + id + ",'" + action + "'," + value + ")",
+				result -> {
+					if (stopped || web.disposed) return;
+					try {
+						update(new JSONArray(result == null ? "null" : result));
+					} catch (JSONException e) {
+						// The document or the video disappeared.
+						web.getWebChromeClient().exitFullScreen();
+						return;
+					}
+					removeCallbacks(poll);
+					postDelayed(poll, panel.getVisibility() == VISIBLE ? 500 : 1000);
+				});
+	}
+
+	private void update(JSONArray state) throws JSONException {
+		boolean wasPaused = paused;
+		paused = state.getBoolean(0);
+		if (wasPaused != paused) {
+			toggle.setImageResource(paused ? R.drawable.play : R.drawable.pause);
+			toggle.setContentDescription(getContext().getText(paused ? R.string.play : R.string.pause));
+			showPanel(true);
+		}
+		speed.setText(format.format(state.getDouble(4)) + "×");
+		if (dragging) return;
+		min = state.getDouble(2);
+		max = state.getDouble(3);
+		double time = state.getDouble(1);
+		boolean canSeek = max > min;
+		seek.setEnabled(canSeek);
+		rewind.setEnabled(canSeek);
+		forward.setEnabled(canSeek);
+		rewind.setAlpha(canSeek ? 1 : 0.35f);
+		forward.setAlpha(canSeek ? 1 : 0.35f);
+		seek.setProgress(canSeek ? (int) ((time - min) * seek.getMax() / (max - min)) : 0);
+		position.setText(elapsed(time - min));
+		duration.setText(canSeek ? elapsed(max - min) : "—");
+	}
+
+	private static String elapsed(double time) {
+		return DateUtils.formatElapsedTime(Math.max(0, (long) time));
+	}
+
+	@Override
+	public void onProgressChanged(SeekBar bar, int progress, boolean user) {
+		if (!user) return;
+		double offset = (max - min) * progress / bar.getMax();
+		position.setText(elapsed(offset));
+		if (!dragging) command("seek", min + offset);
+	}
+
+	@Override
+	public void onStartTrackingTouch(SeekBar bar) {
+		dragging = true;
+		removeCallbacks(hide);
+	}
+
+	@Override
+	public void onStopTrackingTouch(SeekBar bar) {
+		dragging = false;
+		command("seek", min + (max - min) * bar.getProgress() / bar.getMax());
+		showPanel(true);
+	}
+
+	private void showPanel(boolean show) {
+		removeCallbacks(hide);
+		panel.setVisibility(show ? VISIBLE : GONE);
+		if (!show) showSpeed(false);
+		else if (!paused && !dragging) postDelayed(hide, 3000);
+	}
+
+	private void showSpeed(boolean show) {
+		options.setVisibility(show ? VISIBLE : GONE);
+		timeline.setVisibility(show ? GONE : VISIBLE);
+	}
+
+	private void action(String action) {
+		switch (action) {
+			case "exit" -> web.getWebChromeClient().exitFullScreen();
+			case "settings" -> {
+				showSpeed(options.getVisibility() != VISIBLE);
+				showPanel(true);
+			}
+			case "toggle" -> {
+				showPanel(true);
+				command("toggle", 0);
+			}
+			case "rewind" -> skip(-10);
+			case "forward" -> skip(10);
+			case "faster", "slower" -> {
+				showPanel(true);
+				command("rate", action.equals("faster") ? 0.25 : -0.25);
+			}
+		}
+	}
+
+	private void skip(int seconds) {
+		if (max <= min) return;
+		skipped = skipped * seconds > 0 ? skipped + seconds : seconds;
+		feedback.setText((skipped > 0 ? "+" : "−") + elapsed(Math.abs(skipped)));
+		feedback.setVisibility(VISIBLE);
+		removeCallbacks(clearFeedback);
+		postDelayed(clearFeedback, 800);
+		if (panel.getVisibility() == VISIBLE) showPanel(true);
+		command("skip", seconds);
+	}
+
+	private void clearFeedback() {
+		skipped = 0;
+		feedback.setVisibility(GONE);
+	}
+
+	private void hold() {
+		holding = true;
+		lastTap = 0;
+		removeCallbacks(clearFeedback);
+		feedback.setText("2×");
+		feedback.setVisibility(VISIBLE);
+		command("hold", 0);
+	}
+
+	@Override
+	public boolean onTouchEvent(MotionEvent event) {
+		float dx = event.getX() - startX, dy = event.getY() - startY;
+		float x = Math.abs(dx), y = Math.abs(dy);
+		switch (event.getActionMasked()) {
+			case MotionEvent.ACTION_DOWN -> {
+				startX = event.getX();
+				startY = event.getY();
+				cancelled = moved = false;
+				getParent().requestDisallowInterceptTouchEvent(true);
+				postDelayed(hold, getLongPressTimeout());
+			}
+			case MotionEvent.ACTION_MOVE -> {
+				if (Math.max(x, y) > slop) {
+					moved = true;
+					removeCallbacks(hold);
+				}
+			}
+			case MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> {
+				removeCallbacks(hold);
+				if (event.getActionMasked() != MotionEvent.ACTION_UP) cancelled = true;
+				if (holding) {
+					holding = false;
+					clearFeedback();
+					command("release", 0);
+				} else if (cancelled) {
+					lastTap = 0;
+				} else if (!moved && Math.max(x, y) <= slop) {
+					int side = startX < getWidth() / 2f ? -1 : 1;
+					if (max > min && side == lastSide && event.getEventTime() - lastTap <= getDoubleTapTimeout()) {
+						skip(side * 10);
+					} else performClick();
+					lastSide = side;
+					lastTap = event.getEventTime();
+				} else {
+					lastTap = 0;
+					if (Math.max(x, y) >= 60 * density) {
+						if (x > 1.5f * y) action(web.swipeAction(dx > 0 ? "right" : "left"));
+						else if (y > 1.5f * x) action(web.swipeAction(dy > 0 ? "down" : "up"));
+					}
+				}
+			}
+		}
+		return true;
+	}
+}

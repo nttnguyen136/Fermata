@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="web_retry" type="id" />
+    <item name="web_controls" type="id" />
+    <item name="web_panel" type="id" />
+    <item name="web_toggle" type="id" />
+    <item name="web_seek" type="id" />
+    <item name="web_exit" type="id" />
+    <item name="web_speed" type="id" />
+    <item name="web_rate_options" type="id" />
+    <item name="web_rewind" type="id" />
+    <item name="web_forward" type="id" />
     <item name="web_rescue" type="id" />
     <item name="tool_view" type="id" />
     <item name="tool_view_title" type="id" />

@@ -37,6 +37,8 @@ public class FermataWebClient extends WebViewClientCompat {
 
 	@Override
 	public void onPageStarted(WebView view, String url, Bitmap favicon) {
+		var chrome = ((FermataWebView) view).getWebChromeClient();
+		if (chrome != null) chrome.pageStarted();
 		if (loading != null) {
 			loading.accept(true);
 		} else {
@@ -62,6 +64,9 @@ public class FermataWebClient extends WebViewClientCompat {
 
 		super.onPageFinished(view, url);
 		((FermataWebView) view).hideKeyboard();
+		if (v.videoScript != null && !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+			v.evaluateJavascript(v.videoScript, null);
+		}
 		v.pageLoaded(url);
 		f.onSuccess(a -> a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED));
 	}

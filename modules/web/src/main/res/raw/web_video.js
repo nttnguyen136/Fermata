@@ -1,0 +1,156 @@
+// Keep the media element in its original document and parent, including MSE and DRM sessions.
+(() => {
+  if (window !== top || window.__sumicarVideo || !window.SumicarVideoEvents) return;
+  const events = window.SumicarVideoEvents;
+  let session;
+  let serial = Date.now();
+
+  function findVideo(root, playingOnly) {
+    const videos = Array.from(root.querySelectorAll('video')).filter(video => {
+      const rect = video.getBoundingClientRect();
+      if (playingOnly && (video.paused || video.ended || video.muted || video.volume === 0 ||
+          rect.bottom <= 0 || rect.right <= 0 || rect.top >= innerHeight || rect.left >= innerWidth)) return false;
+      return rect.width && rect.height && getComputedStyle(video).visibility === 'visible' &&
+        (video.currentSrc || video.srcObject || video.src || Number.isFinite(video.duration));
+    });
+    return videos.find(v => !v.paused && !v.ended && !v.muted) ||
+      videos.find(v => !v.paused && !v.ended) ||
+      videos.find(v => v.closest('#player-container-id')) || videos[0];
+  }
+
+  function restoreSpeed() {
+    if (session.savedRate != null) {
+      session.video.playbackRate = session.savedRate;
+      session.savedRate = null;
+    }
+  }
+
+  function close() {
+    if (!session) return;
+    const {id, style, path, video} = session;
+    restoreSpeed();
+    session = null;
+    style.remove();
+    for (const node of path) node.removeAttribute('data-sumicar-path');
+    video.removeAttribute('data-sumicar-video');
+    events.postMessage(String(-id));
+  }
+
+  function open(root, playingOnly) {
+    if (document.fullscreenElement || !document.body) return false;
+    const video = root instanceof HTMLVideoElement ? root : findVideo(root, playingOnly);
+    if (!video || !video.isConnected || video.getRootNode() !== document) return false;
+    if (session) return session.video === video ? session.id : false;
+
+    // Transforms and containment on player wrappers otherwise trap a fixed-position child.
+    const path = [];
+    for (let node = video.parentElement; node; node = node.parentElement) {
+      path.push(node);
+      node.setAttribute('data-sumicar-path', '');
+    }
+    video.setAttribute('data-sumicar-video', '');
+    const style = document.createElement('style');
+    style.textContent = `
+      [data-sumicar-path] {
+        transform: none !important; filter: none !important; perspective: none !important;
+        contain: none !important; will-change: auto !important; clip-path: none !important;
+        container-type: normal !important; content-visibility: visible !important;
+        opacity: 1 !important; isolation: auto !important; z-index: auto !important;
+      }
+      [data-sumicar-path] > :not([data-sumicar-path], [data-sumicar-video]) {
+        visibility: hidden !important;
+      }
+      html[data-sumicar-path] { overflow: hidden !important; background: black !important; }
+      video[data-sumicar-video] {
+        display: block !important; position: fixed !important; inset: 0 !important;
+        margin: 0 !important; padding: 0 !important; border: none !important;
+        transform: none !important; transition: none !important; visibility: visible !important;
+        width: 100vw !important; height: 100vh !important; background: black !important;
+        max-width: none !important; max-height: none !important; z-index: 2147483647 !important;
+      }
+      video[data-sumicar-video]::-webkit-media-controls { display: none !important; }
+    `;
+    document.head.appendChild(style);
+    const id = ++serial;
+    session = {id, video, path, style};
+    const box = video.getBoundingClientRect();
+    if (!style.sheet || Math.abs(box.left) > 2 || Math.abs(box.top) > 2 ||
+        Math.abs(box.width - innerWidth) > 2 || Math.abs(box.height - innerHeight) > 2) {
+      close();
+      return false;
+    }
+    return id;
+  }
+
+  function command(id, action, value) {
+    if (!session || session.id !== id) return null;
+    const v = session.video;
+    if (action === 'exit' || !v.isConnected || !session.style.isConnected ||
+        v.parentElement !== session.path[0]) {
+      close();
+      return null;
+    }
+    const ranges = v.seekable;
+    const min = ranges.length ? ranges.start(0) : 0;
+    const max = ranges.length ? ranges.end(ranges.length - 1) : v.duration;
+    try {
+      switch (action) {
+        case 'toggle':
+          if (v.paused) v.play().catch(() => {});
+          else v.pause();
+          break;
+        case 'seek':
+        case 'skip':
+          if (Number.isFinite(max) && max > min) {
+            // A site player may take several taps to report its first seek.
+            const now = performance.now();
+            const from = now - session.seekAt < 500 ? session.target : v.currentTime;
+            const target = action === 'skip' ? from + value : value;
+            const time = Math.max(min, Math.min(max, target));
+            const player = v.closest('#movie_player, .html5-video-player');
+            if (typeof player?.seekTo === 'function') player.seekTo(time, true);
+            else v.currentTime = time;
+            session.seekAt = now;
+            session.target = time;
+          }
+          break;
+        case 'rate':
+          v.playbackRate = Math.max(0.25, Math.min(2, v.playbackRate + value));
+          break;
+        case 'hold':
+          session.savedRate = v.playbackRate;
+          v.playbackRate = 2;
+          break;
+        case 'release':
+          restoreSpeed();
+          break;
+      }
+    } catch (_) { /* Live streams may reject seeking or speed changes. */ }
+    return [v.paused, v.currentTime, min, Number.isFinite(max) ? max : 0, v.playbackRate];
+  }
+
+  window.__sumicarVideo = {open: playingOnly => open(document, playingOnly), command};
+  for (const key of ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen']) {
+    const original = Element.prototype[key];
+    if (!original) continue;
+    Element.prototype[key] = function (...args) {
+      const id = (!navigator.userActivation || navigator.userActivation.isActive) && open(this);
+      if (id) {
+        events.postMessage(String(id));
+        if (key === 'requestFullscreen') return Promise.resolve();
+        return;
+      }
+      return original.apply(this, args);
+    };
+  }
+  for (const key of ['exitFullscreen', 'webkitExitFullscreen', 'webkitCancelFullScreen']) {
+    const original = Document.prototype[key];
+    if (!original) continue;
+    Document.prototype[key] = function (...args) {
+      if (!session) return original.apply(this, args);
+      close();
+      if (key === 'exitFullscreen') return Promise.resolve();
+    };
+  }
+  window.addEventListener('pagehide', close);
+})();

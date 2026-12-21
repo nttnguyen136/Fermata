@@ -1,0 +1,98 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView
+        android:id="@+id/video_feedback"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/playback_panel"
+        android:padding="16dp"
+        android:textColor="@color/nav_selected"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@id/web_panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="20dp"
+        android:background="@drawable/playback_panel"
+        android:clickable="true"
+        android:layoutDirection="ltr"
+        android:orientation="vertical"
+        android:theme="@style/PlaybackPanelTheme">
+
+        <LinearLayout
+            android:id="@id/web_rate_options"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/video_slower"
+                style="@style/WebVideoButton"
+                android:contentDescription="@string/yt_swipe_slower"
+                android:text="−" />
+            <TextView
+                style="@style/WebVideoTime"
+                android:text="@string/speed" />
+            <TextView
+                android:id="@+id/video_faster"
+                style="@style/WebVideoButton"
+                android:contentDescription="@string/yt_swipe_faster"
+                android:text="+" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/video_timeline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="10dp">
+            <TextView
+                android:id="@+id/video_position"
+                style="@style/WebVideoTime" />
+            <SeekBar
+                android:id="@id/web_seek"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:max="10000"
+                android:progressTint="@color/nav_accent"
+                android:thumbTint="@color/nav_selected" />
+            <TextView
+                android:id="@+id/video_duration"
+                style="@style/WebVideoTime" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                android:id="@id/web_speed"
+                style="@style/WebVideoButton"
+                android:contentDescription="@string/speed" />
+            <ImageButton
+                android:id="@id/web_rewind"
+                style="@style/WebVideoButton"
+                android:contentDescription="@string/yt_swipe_rewind"
+                android:src="@drawable/rw" />
+            <ImageButton
+                android:id="@id/web_toggle"
+                style="@style/WebVideoButton"
+                android:background="@drawable/playback_action"
+                android:contentDescription="@string/play"
+                android:src="@drawable/play" />
+            <ImageButton
+                android:id="@id/web_forward"
+                style="@style/WebVideoButton"
+                android:contentDescription="@string/yt_swipe_forward"
+                android:src="@drawable/ff" />
+            <ImageButton
+                android:id="@id/web_exit"
+                style="@style/WebVideoButton"
+                android:contentDescription="@string/full_screen_exit"
+                android:src="@drawable/fullscreen_exit" />
+        </LinearLayout>
+    </LinearLayout>
+</merge>
