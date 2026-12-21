@@ -909,6 +909,33 @@ public class PhoneNavigationTest {
 	}
 
 	@Test
+	public void appShortcutsOpenHome() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null, "opens YouTube");
+			for (int id : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment}) {
+				String home = id == R.id.youtube_fragment ? "https://m.youtube.com/" : "https://fptplay.vn/";
+				scenario.onActivity(a -> shortcut(a, id));
+				await(scenario, a -> selected(a, id) && home.equals(visibleWebView(a).getUrl()), "opens " + home);
+				for (boolean switchAway : new boolean[]{false, true}) {
+					scenario.onActivity(a -> {
+						visibleWebView(a).stopLoading();
+						loadPage(visibleWebView(a), home + "watch?v=12345678901", "Video");
+					});
+					await(scenario, a -> "Video".equals(visibleWebView(a).getTitle()) &&
+							!home.equals(visibleWebView(a).getUrl()), "opens video on " + home);
+					if (switchAway) {
+						scenario.onActivity(a -> shortcut(a, R.id.web_browser_fragment));
+						await(scenario, a -> MainActivityDelegate.get(a).getActiveFragmentId() == R.id.web_browser_fragment,
+								"switches to Browser");
+					}
+					scenario.onActivity(a -> shortcut(a, id));
+					await(scenario, a -> selected(a, id) && home.equals(visibleWebView(a).getUrl()), "returns to " + home);
+				}
+			}
+		}
+	}
+
+	@Test
 	public void fptRedirectWithoutHistory() {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
@@ -925,7 +952,7 @@ public class PhoneNavigationTest {
 			await(scenario, a -> "redirected".equals(visibleWebView(a).getTitle()), "replaces FPT location");
 			scenario.onActivity(a -> visibleWebView(a).clearHistory());
 			await(scenario, a -> !visibleWebView(a).canGoBack(), "redirect has no history");
-			scenario.onActivity(a -> shortcut(a, me.aap.utils.R.id.tool_bar_back_button));
+			scenario.onActivity(a -> shortcut(a, R.id.nav_back));
 			await(scenario, a -> home.equals(visibleWebView(a).getUrl()), "returns to FPT home");
 		}
 	}
@@ -948,7 +975,20 @@ public class PhoneNavigationTest {
 			await(scenario, a -> onPage(a, FIRST_PAGE), "loads FPT home");
 			scenario.onActivity(a -> loadPage(visibleWebView(a), SECOND_PAGE, "FPT video"));
 			await(scenario, a -> onPage(a, SECOND_PAGE) && visibleWebView(a).canGoBack(), "FPT navigation");
-			scenario.onActivity(a -> shortcut(a, me.aap.utils.R.id.tool_bar_back_button));
+			scenario.onActivity(a -> {
+				var prefs = FloatingMenu.prefs(a, false);
+				try {
+					prefs.edit().putBoolean("BACK", false).apply();
+					a.findViewById(R.id.floating_button).performClick();
+					View menu = a.findViewById(R.id.nav_menu_view);
+					assertTrue(menu.isShown());
+					assertNull(menu.findViewById(R.id.nav_back));
+					a.getOnBackPressedDispatcher().onBackPressed();
+				} finally {
+					prefs.edit().remove("BACK").apply();
+				}
+			});
+			scenario.onActivity(a -> shortcut(a, R.id.nav_back));
 			await(scenario, a -> onPage(a, FIRST_PAGE), "returns to FPT home");
 			scenario.onActivity(a -> {
 				View menu = a.findViewById(R.id.floating_button);

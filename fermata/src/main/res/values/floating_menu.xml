@@ -1,4 +1,5 @@
 <resources>
+    <string name="nav_back">Back</string>
     <string name="floating_menu">Floating menu</string>
     <string name="floating_phone">Phone</string>
     <string name="floating_car">Car</string>

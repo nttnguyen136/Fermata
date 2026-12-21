@@ -45,7 +45,7 @@ public class FloatingButtonMediator implements BackMenu {
 			return getMenuIcon();
 		}
 		if (showBack(a)) {
-			fb.setContentDescription(fb.getContext().getText(androidx.appcompat.R.string.abc_action_bar_up_description));
+			fb.setContentDescription(fb.getContext().getText(R.string.nav_back));
 			return getBackIcon();
 		}
 		if (isAddFolderEnabled(a.getActiveFragment())) {

@@ -30,6 +30,7 @@ import me.aap.fermata.addon.web.yt.YoutubeFragment;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.MainActivityListener;
 import me.aap.fermata.ui.activity.VoiceCommand;
+import me.aap.fermata.ui.fragment.FloatingMenu;
 import me.aap.fermata.ui.fragment.MainActivityFragment;
 import me.aap.utils.function.BooleanConsumer;
 import me.aap.utils.function.Supplier;
@@ -49,6 +50,7 @@ import me.aap.utils.ui.view.ToolBarView;
 @SuppressWarnings("unused")
 public class WebBrowserFragment extends MainActivityFragment
 		implements OverlayMenu.SelectionHandler, MainActivityListener {
+	protected boolean homeRequested;
 
 	@Override
 	public int getFragmentId() {
@@ -75,7 +77,8 @@ public class WebBrowserFragment extends MainActivityFragment
 		FermataChromeClient chromeClient = new FermataChromeClient(webView, fullScreenView);
 		webView.init(addon, webClient, chromeClient);
 		Bundle history = savedInstanceState == null ? null : savedInstanceState.getBundle("webHistory");
-		if ((history == null) || (webView.restoreState(history) == null)) webView.loadUrl(addon.getLastUrl());
+		if (!openRequestedHome(webView) && (history == null || webView.restoreState(history) == null))
+			webView.loadUrl(addon.getLastUrl());
 		MainActivityDelegate.getActivityDelegate(ctx).onSuccess(this::registerListeners);
 	}
 
@@ -116,7 +119,10 @@ public class WebBrowserFragment extends MainActivityFragment
 	@Override
 	public void onHiddenChanged(boolean hidden) {
 		super.onHiddenChanged(hidden);
-		if (!hidden) return;
+		if (!hidden) {
+			openRequestedHome(getWebView());
+			return;
+		}
 		FermataWebView web = getWebView();
 		if (web != null && web.getWebChromeClient() != null) web.getWebChromeClient().exitFullScreen();
 	}
@@ -155,7 +161,20 @@ public class WebBrowserFragment extends MainActivityFragment
 
 	@Override
 	public void setInput(Object input) {
-		loadUrl(input.toString());
+		if (input == FloatingMenu.OPEN_HOME) {
+			// showFragment supplies input before creating or showing the target view.
+			homeRequested = true;
+			if (!isHidden()) openRequestedHome(getWebView());
+		} else {
+			loadUrl(input.toString());
+		}
+	}
+
+	protected boolean openRequestedHome(FermataWebView web) {
+		if (!homeRequested || web == null || web.getWebChromeClient() == null) return false;
+		homeRequested = false;
+		web.loadUrl(web.getAddon().getHomeUrl());
+		return true;
 	}
 
 	void openAddress(String text) {

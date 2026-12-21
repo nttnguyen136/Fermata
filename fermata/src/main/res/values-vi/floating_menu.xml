@@ -1,4 +1,5 @@
 <resources>
+    <string name="nav_back">Quay lại</string>
     <string name="floating_menu">Menu nổi</string>
     <string name="floating_phone">Điện thoại</string>
     <string name="floating_car">Ô tô</string>

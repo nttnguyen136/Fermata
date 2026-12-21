@@ -38,10 +38,11 @@ import me.aap.utils.ui.view.ToolBarView;
 @Keep
 @SuppressWarnings("unused")
 public class YoutubeFragment extends WebBrowserFragment implements FermataServiceUiBinder.Listener {
-	private static final String DEFAULT_URL = "https://m.youtube.com";
+	private static final String DEFAULT_URL = YoutubeUrls.HOME;
 	private static final Set<String> DEFAULT_URLS = new HashSet<>(Arrays.asList(DEFAULT_URL, DEFAULT_URL + '/'));
 	private static final Pref<LongSupplier> RESUME_POS = Pref.l("YT_RESUME_POS", 0L);
 	private boolean playOnResume;
+	private boolean skipResumeSync;
 
 	@Override
 	public int getFragmentId() {
@@ -76,6 +77,10 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 			YoutubeChromeClient chromeClient = new YoutubeChromeClient(webView, videoView);
 			webView.init(addon, webClient, chromeClient);
 			registerListeners(a);
+			if (openRequestedHome(webView)) {
+				skipResumeSync = !isResumed();
+				return;
+			}
 			YoutubeWebView.Video v = YoutubeWebView.takeOverVideo(a.getMediaSessionCallback(), webView);
 			if ((v == null) && (state != null)) v = new YoutubeWebView.Video(url, pos, !pause);
 			if ((v == null) && (state == null)) {
@@ -154,7 +159,8 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 	@Override
 	public void onResume() {
 		super.onResume();
-		syncPlayback();
+		if (!skipResumeSync) syncPlayback();
+		skipResumeSync = false;
 		if (!playOnResume) return;
 		playOnResume = false;
 		MainActivityDelegate.getActivityDelegate(getContext()).onSuccess(a -> {
@@ -167,8 +173,10 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 
 	@Override
 	public void onHiddenChanged(boolean hidden) {
+		// A shortcut takes precedence over transferring a video from another display.
+		boolean openingHome = homeRequested;
 		super.onHiddenChanged(hidden);
-		if (!hidden) syncPlayback();
+		if (!hidden && !openingHome) syncPlayback();
 	}
 
 	private boolean ownsPlayback(MediaSessionCallback cb) {

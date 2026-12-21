@@ -22,10 +22,13 @@ import me.aap.utils.ui.menu.OverlayMenu;
 
 /** Stable keys keep user order independent of generated resource ids. */
 public final class FloatingMenu {
+	public static final Object OPEN_HOME = new Object();
+
 	public enum Action {
 		YOUTUBE(R.id.youtube_fragment, R.drawable.youtube, R.string.addon_name_youtube),
 		FPT(R.id.fpt_play_fragment, R.drawable.tv, R.string.addon_name_fpt_play),
 		BROWSER(R.id.web_browser_fragment, R.drawable.web, R.string.addon_name_web_browser),
+		BACK(R.id.nav_back, me.aap.utils.R.drawable.back, R.string.nav_back),
 		FULLSCREEN(R.id.nav_fullscreen, R.drawable.fullscreen, R.string.nav_fullscreen),
 		FOLDERS(R.id.folders_fragment, me.aap.utils.R.drawable.folder, R.string.folders),
 		FAVORITES(R.id.favorites_fragment, R.drawable.favorite_filled, R.string.favorites),
@@ -58,7 +61,7 @@ public final class FloatingMenu {
 	}
 
 	static boolean enabled(SharedPreferences p, Action action, boolean car) {
-		return p.getBoolean(action.name(), action.primary() || action == Action.FULLSCREEN ||
+		return p.getBoolean(action.name(), action.primary() || action == Action.BACK || action == Action.FULLSCREEN ||
 				action == Action.EXIT ||
 				(!car && (action == Action.BOOKMARKS || action == Action.REFRESH)));
 	}
@@ -140,20 +143,20 @@ public final class FloatingMenu {
 		if (!shortcuts.isEmpty()) {
 			var row = tiles(c, shortcuts, a.getActiveFragmentId(), v -> {
 				b.getMenu().hide();
-				a.showFragment(v.getId());
+				int id = v.getId();
+				a.showFragment(id, id == R.id.web_browser_fragment ? null : OPEN_HOME);
 			});
 			int available = ((View) b.getMenu()).getRootView().getWidth() - toIntPx(c, 56);
 			row.setMinimumWidth(Math.max(0, Math.min(toIntPx(c, 360), available)));
 			b.setView(row);
 		}
-		if (web && a.getActiveFragmentId() == R.id.fpt_play_fragment && !fragment.isRootPage()) {
-			b.addItem(me.aap.utils.R.id.tool_bar_back_button, me.aap.utils.R.drawable.back,
-					androidx.appcompat.R.string.abc_action_bar_up_description)
-					.setHandler(i -> fragment.onBackPressed());
-		}
 		for (Action action : list) {
+			if (action.primary()) continue;
 			switch (action) {
-				case YOUTUBE, FPT, BROWSER -> {}
+				case BACK -> {
+					if (web && !fragment.isRootPage()) b.addItem(action.id, action.icon, action.label)
+							.setHandler(i -> fragment.onBackPressed());
+				}
 				case FULLSCREEN -> {
 					if (web) b.addItem(action.id, action.icon, action.label).setHandler(i -> {
 						fragment.toggleFullScreen();

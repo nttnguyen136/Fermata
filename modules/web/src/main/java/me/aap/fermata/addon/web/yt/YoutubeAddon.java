@@ -60,6 +60,11 @@ public class YoutubeAddon extends WebBrowserAddon implements PreferenceStore.Lis
 	private static final Pref<BooleanSupplier> YT_PAUSE_ON_LEAVE = Pref.b("YT_PAUSE_ON_LEAVE", !AUTO);
 	private boolean ignorePrefChange;
 
+	@Override
+	public String getHomeUrl() {
+		return YoutubeUrls.HOME;
+	}
+
 	@IdRes
 	@Override
 	public int getAddonId() {

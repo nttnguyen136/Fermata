@@ -20,7 +20,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="@drawable/settings_action"
-                android:contentDescription="@string/abc_action_bar_up_description"
+                android:contentDescription="@string/nav_back"
                 android:src="@drawable/back"
                 android:tint="@color/nav_selected" />
 

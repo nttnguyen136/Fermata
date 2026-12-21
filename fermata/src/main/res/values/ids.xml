@@ -56,6 +56,7 @@
 
     <item name="nav_got_to_current" type="id" />
     <item name="nav_donate" type="id" />
+    <item name="nav_back" type="id" />
     <item name="nav_fullscreen" type="id" />
     <item name="nav_about" type="id" />
     <item name="nav_exit" type="id" />

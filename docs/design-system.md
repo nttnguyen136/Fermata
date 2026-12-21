@@ -39,10 +39,12 @@ Trên điện thoại và giao diện xe, dành toàn bộ chiều cao cho nội
 
 | Cấu hình | Mục bật mặc định |
 |---|---|
-| Ô tô | YouTube, FPT Play, Trình duyệt, Toàn màn hình, Thoát và Cài đặt |
+| Ô tô | YouTube, FPT Play, Trình duyệt, Quay lại, Toàn màn hình, Thoát và Cài đặt |
 | Điện thoại | Các mục trên cùng Dấu trang và Làm mới |
 
-Toàn màn hình nằm trong nhóm **Tác vụ khác**, bên dưới các phím tắt chính. Bản xem trước thể hiện cấu hình đã chọn. Menu thực tế lọc theo ngữ cảnh. Toàn màn hình trang, Dấu trang và Làm mới cần màn web. Trên FPT Play, chọn **Quay lại** trong menu nổi để về trang trước. Nếu chuyển hướng làm mất lịch sử, nút này đưa về trang chủ FPT Play. Bài hát hiện tại cần nội dung hiện tại hoặc gần đây. Hiệu ứng âm thanh cần trình phát hỗ trợ hiệu ứng. Trên giao diện chiếu, thao tác Thoát sẽ khởi động lại ứng dụng.
+Chạm phím tắt YouTube, FPT Play hoặc ứng dụng web mới để mở trang chủ của ứng dụng, kể cả khi đang ở chính tab đó. Trình duyệt giữ trang đang xem.
+
+Quay lại và Toàn màn hình nằm trong nhóm **Tác vụ khác**, bên dưới các phím tắt chính. Bản xem trước thể hiện cấu hình đã chọn. Menu thực tế lọc theo ngữ cảnh. Toàn màn hình trang, Dấu trang và Làm mới cần màn web. Nút **Quay lại** chỉ hiện khi tab web có thể quay về trang trước. Nếu chuyển hướng trên FPT Play làm mất lịch sử, nút này đưa về trang chủ FPT Play. Bài hát hiện tại cần nội dung hiện tại hoặc gần đây. Hiệu ứng âm thanh cần trình phát hỗ trợ hiệu ứng. Trên giao diện chiếu, thao tác Thoát sẽ khởi động lại ứng dụng.
 
 Khi thêm mục mới, khai báo trong [FloatingMenu](../fermata/src/main/java/me/aap/fermata/ui/fragment/FloatingMenu.java), giữ ổn định tên khóa đã lưu, thêm nhãn [tiếng Anh](../fermata/src/main/res/values/floating_menu.xml) và [tiếng Việt](../fermata/src/main/res/values-vi/floating_menu.xml). Kiểm tra cả [trình chỉnh sửa](../fermata/src/main/java/me/aap/fermata/ui/fragment/MenuEditor.java) và menu thật. Xem [MenuButton](../fermata/src/main/java/me/aap/fermata/ui/view/MenuButton.java) khi sửa cử chỉ hoặc vị trí.
 

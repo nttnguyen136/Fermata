@@ -264,6 +264,10 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 		getPreferenceStore().applyStringArrayPref(getBookmarksPref(), p);
 	}
 
+	public String getHomeUrl() {
+		return lastUrl.getDefaultValue().get();
+	}
+
 	String getLastUrl() {
 		return getPreferenceStore().getStringPref(lastUrl);
 	}
