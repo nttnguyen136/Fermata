@@ -65,7 +65,9 @@ final class WebRecovery {
 		button.setContentDescription(context.getString(R.string.web_rescue_hint));
 		float opacity = Math.max(10, Math.min(100, prefs.getIntPref(WEB_RESCUE_OPACITY))) / 100f;
 		button.setAlpha(opacity);
-		button.setOnClickListener(v -> web.getWebChromeClient().exitFullScreen());
+		button.setOnClickListener(v -> {
+			if (v == rescue) web.getWebChromeClient().exitFullScreen();
+		});
 		button.setOnTouchListener((v, event) -> {
 			switch (event.getActionMasked()) {
 				case MotionEvent.ACTION_DOWN -> {
@@ -155,7 +157,7 @@ final class WebRecovery {
 		var session = canRestore ? web.restoreSession(url, prefs.getBooleanPref(WEB_RESTORE_POSITION)) : null;
 		web.disposed = true;
 		dispose();
-		if (activity != null) chrome.closeForRecovery(crashed);
+		if (activity != null) chrome.releaseFullScreen(crashed);
 		int index = parent == null ? -1 : parent.indexOfChild(web);
 		var layout = web.getLayoutParams();
 		int id = web.getId();

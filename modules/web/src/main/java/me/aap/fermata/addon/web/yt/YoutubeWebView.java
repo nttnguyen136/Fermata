@@ -31,7 +31,6 @@ import me.aap.fermata.addon.web.FermataJsInterface;
 import me.aap.fermata.addon.web.FermataWebView;
 import me.aap.fermata.media.service.MediaSessionCallback;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
-import me.aap.fermata.ui.view.VideoView;
 import me.aap.utils.async.FutureSupplier;
 import me.aap.utils.async.Promise;
 import me.aap.utils.log.Log;
@@ -56,8 +55,7 @@ public class YoutubeWebView extends FermataWebView {
 	@Override
 	protected FermataWebView replacement(ViewGroup surface) {
 		var next = new YoutubeWebView(getContext());
-		next.init(getAddon(), new YoutubeWebClient(), new YoutubeChromeClient(next,
-				(VideoView) surface));
+		next.init(getAddon(), new YoutubeWebClient(), new YoutubeChromeClient(next, surface));
 		return next;
 	}
 
@@ -485,13 +483,29 @@ public class YoutubeWebView extends FermataWebView {
 				YoutubeSponsorBlock.getConfigJson(getAddon().getPreferenceStore()) + ");", null);
 	}
 
+	@Override
+	protected void cancelFullScreenRequest() {
+		evaluateJavascript("clearTimeout(window.__fermataFullscreenTimer)", null);
+	}
+
+	@Override
 	protected boolean requestFullScreen() {
 		// With YouTube's controls, its own button lets YouTube switch to its full screen layout. Without the
 		// button (e.g. Shorts) the player goes full screen, and without the player the bare video, as without
 		// the option. A refused request falls back to the next one. Only the click can't tell, so whether
 		// full screen started is checked after a while.
+		// Ignore hidden previews inserted before the current player after a fullscreen exit.
 		loadUrl("javascript:(function() {\n" +
-				"  var v = document.querySelector('video');\n" +
+				"  clearTimeout(window.__fermataFullscreenTimer);\n" +
+				"  if (document.fullscreenElement) return;\n" +
+				"  function visible(v) {\n" +
+				"    var r = v.getBoundingClientRect();\n" +
+				"    return r.width > 0 && r.height > 0 && getComputedStyle(v).visibility === 'visible';\n" +
+				"  }\n" +
+				"  var videos = Array.from(document.querySelectorAll('video')).filter(visible);\n" +
+				"  var v = videos.find(v => !v.paused && !v.ended && !v.muted) ||\n" +
+				"          videos.find(v => v.closest('#player-container-id')) ||\n" +
+				"          videos.find(v => !v.paused && !v.ended) || videos[0];\n" +
 				"  if (!v) return;\n" +
 				"  var p = " + getAddon().youtubePlayerControls() + " && v.closest('#player-container-id');\n" +
 				"  var b = p && p.querySelector('button.fullscreen-icon');\n" +
@@ -508,8 +522,8 @@ public class YoutubeWebView extends FermataWebView {
 				"  if (!p) video();\n" +
 				"  else if (!b) player();\n" +
 				"  else {\n" +
-				"    var timer = setTimeout(function() {\n" +
-				"      if (!document.fullscreenElement && p.isConnected) player();\n" +
+				"    var timer = window.__fermataFullscreenTimer = setTimeout(function() {\n" +
+				"      if (!document.fullscreenElement && p.contains(v) && visible(v)) player();\n" +
 				"    }, 1500);\n" +
 				"    document.addEventListener('fullscreenchange', () => clearTimeout(timer), {once:true});\n" +
 				"    b.click();\n" +

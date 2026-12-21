@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
@@ -24,7 +25,6 @@ import me.aap.fermata.media.lib.MediaLib;
 import me.aap.fermata.media.service.FermataServiceUiBinder;
 import me.aap.fermata.media.service.MediaSessionCallback;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
-import me.aap.fermata.ui.view.VideoView;
 import me.aap.utils.function.LongSupplier;
 import me.aap.utils.log.Log;
 import me.aap.utils.pref.PreferenceStore;
@@ -65,8 +65,13 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 		long pos = ps.getLongPref(RESUME_POS);
 		ps.removePref(RESUME_POS);
 		MainActivityDelegate.getActivityDelegate(view.getContext()).onSuccess(a -> {
-			YoutubeWebView webView = a.findViewById(R.id.ytWebView);
-			VideoView videoView = a.findViewById(R.id.ytVideoView);
+			if (view != getView()) return;
+			YoutubeWebView webView = view.findViewById(R.id.ytWebView);
+			// Only legacy navigation needs the native video controls and gesture handlers.
+			FrameLayout videoView = a.usesFixedNavigation() ? new FrameLayout(view.getContext()) :
+					new YoutubeVideoView(view.getContext(), null);
+			videoView.setVisibility(View.GONE);
+			((FrameLayout) view).addView(videoView);
 			YoutubeWebClient webClient = new YoutubeWebClient();
 			YoutubeChromeClient chromeClient = new YoutubeChromeClient(webView, videoView);
 			webView.init(addon, webClient, chromeClient);

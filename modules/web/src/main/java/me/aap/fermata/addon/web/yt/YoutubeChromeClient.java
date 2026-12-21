@@ -12,46 +12,26 @@ import me.aap.fermata.ui.view.VideoView;
 
 import static android.support.v4.media.session.PlaybackStateCompat.STATE_PAUSED;
 import static android.support.v4.media.session.PlaybackStateCompat.STATE_PLAYING;
-import static android.view.View.GONE;
-import static android.view.View.VISIBLE;
-import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
 /**
  * @author Andrey Pavlenko
  */
 public class YoutubeChromeClient extends FermataChromeClient {
 
-	public YoutubeChromeClient(FermataWebView web, VideoView videoView) {
+	public YoutubeChromeClient(FermataWebView web, ViewGroup videoView) {
 		super(web, videoView);
 	}
 
 	@Override
-	public VideoView getFullScreenView() {
-		return (VideoView) super.getFullScreenView();
-	}
-
-	protected void addCustomView(View view) {
-		getWebView().setVisibility(GONE);
-		VideoView vv = getFullScreenView();
-		((ViewGroup) vv.getChildAt(0)).addView(view, new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
-		vv.setVisibility(VISIBLE);
-	}
-
-	protected void removeCustomView(View view) {
-		VideoView vv = getFullScreenView();
-		((ViewGroup) vv.getChildAt(0)).removeView(view);
-		vv.setVisibility(GONE);
-	}
-
-	protected void setFullScreen(MainActivityDelegate a, boolean fullScreen) {
-		if (fixedNavigation || isPageFullScreen()) super.setFullScreen(a, fullScreen);
-		else a.setVideoMode(fullScreen, getFullScreenView());
+	protected ViewGroup playerContainer() {
+		ViewGroup host = getFullScreenView();
+		return host instanceof YoutubeVideoView ? (ViewGroup) host.getChildAt(0) : host;
 	}
 
 	@Override
-	public void onShowCustomView(View view, CustomViewCallback callback) {
-		if (isPageFullScreen() && !fixedNavigation) onHideCustomView();
-		super.onShowCustomView(view, callback);
+	protected void setFullScreen(MainActivityDelegate a, boolean fullScreen) {
+		if (fixedNavigation || !fullScreen || isPageFullScreen()) super.setFullScreen(a, fullScreen);
+		else a.setVideoMode(true, (VideoView) getFullScreenView());
 	}
 
 	@Override

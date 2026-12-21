@@ -49,8 +49,6 @@ import me.aap.utils.ui.view.ToolBarView;
 @SuppressWarnings("unused")
 public class WebBrowserFragment extends MainActivityFragment
 		implements OverlayMenu.SelectionHandler, MainActivityListener {
-	private boolean fullScreenOnResume;
-	private boolean pageFullScreenOnResume;
 
 	@Override
 	public int getFragmentId() {
@@ -95,7 +93,10 @@ public class WebBrowserFragment extends MainActivityFragment
 	@Override
 	public void onDestroyView() {
 		var web = getWebView();
-		if (web != null && web.recovery != null) web.recovery.dispose();
+		if (web != null && web.recovery != null) {
+			web.getWebChromeClient().releaseFullScreen(false);
+			web.recovery.dispose();
+		}
 		MainActivityDelegate.getActivityDelegate(requireContext()).onSuccess(this::unregisterListeners);
 		super.onDestroyView();
 	}
@@ -113,39 +114,27 @@ public class WebBrowserFragment extends MainActivityFragment
 	}
 
 	@Override
+	public void onHiddenChanged(boolean hidden) {
+		super.onHiddenChanged(hidden);
+		if (!hidden) return;
+		FermataWebView web = getWebView();
+		if (web != null && web.getWebChromeClient() != null) web.getWebChromeClient().exitFullScreen();
+	}
+
+	@Override
 	public void onPause() {
 		super.onPause();
 		if (!BuildConfig.AUTO) return;
 		FermataWebView v = getWebView();
-		if (v == null) return;
-		FermataChromeClient chrome = v.getWebChromeClient();
-		if (chrome != null) {
-			if (chrome.isFullScreen()) {
-				pageFullScreenOnResume = chrome.isPageFullScreen();
-				chrome.exitFullScreen();
-				fullScreenOnResume = true;
-			} else {
-				fullScreenOnResume = false;
-			}
-		}
+		if (v != null && v.getWebChromeClient() != null) v.getWebChromeClient().pauseFullScreen();
 	}
 
 	@Override
 	public void onResume() {
 		super.onResume();
-		if (!BuildConfig.AUTO || !fullScreenOnResume) return;
+		if (!BuildConfig.AUTO) return;
 		FermataWebView v = getWebView();
-		if (v == null) return;
-		// Calling here onResume makes the video to not get freezed
-		// when you switch to another app and go back to Fermata
-		v.onResume();
-		MainActivityDelegate.getActivityDelegate(getContext()).onSuccess(a -> a.post(() -> {
-			if (v != getWebView() || !isResumed()) return;
-			FermataChromeClient chrome = v.getWebChromeClient();
-			if (chrome == null) return;
-			if (pageFullScreenOnResume) chrome.enterPageFullScreen();
-			else chrome.enterFullScreen();
-		}));
+		if (v != null && v.getWebChromeClient() != null) v.getWebChromeClient().resumeFullScreen();
 	}
 
 	protected void registerListeners(MainActivityDelegate a) {
@@ -226,9 +215,7 @@ public class WebBrowserFragment extends MainActivityFragment
 	public void toggleFullScreen() {
 		FermataWebView web = getWebView();
 		FermataChromeClient chrome = (web == null) ? null : web.getWebChromeClient();
-		if (chrome == null) return;
-		if (chrome.isFullScreen()) chrome.exitFullScreen();
-		else chrome.enterPageFullScreen();
+		if (chrome != null) chrome.toggleFullScreen();
 	}
 
 	@Override

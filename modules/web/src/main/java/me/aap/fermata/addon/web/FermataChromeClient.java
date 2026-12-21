@@ -3,6 +3,7 @@ package me.aap.fermata.addon.web;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.view.MotionEvent.ACTION_DOWN;
 import static android.view.View.GONE;
+import static android.view.View.INVISIBLE;
 import static android.view.View.VISIBLE;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static me.aap.utils.async.Completed.completedVoid;
@@ -41,12 +42,18 @@ import me.aap.utils.ui.view.FloatingButton;
  * @author Andrey Pavlenko
  */
 public class FermataChromeClient extends WebChromeClient {
+	private static final int EXIT_TIMEOUT_MS = 1500;
+	private enum Mode { INLINE, PAGE, PLAYER }
+
 	private final FermataWebView web;
 	protected final boolean fixedNavigation;
 	private final ViewGroup fullScreenView;
-	private View customView;
-	private CustomViewCallback customViewCallback;
-	private Promise<Void> fullScreenReq;
+	private boolean pageFullScreen;
+	private PlayerSession player;
+	private boolean paused;
+	private boolean released;
+	private Mode pending = Mode.INLINE;
+	private final Runnable restore = this::restoreFullScreen;
 	private long touchStamp;
 
 	public FermataChromeClient(FermataWebView web, ViewGroup fullScreenView) {
@@ -102,10 +109,15 @@ public class FermataChromeClient extends WebChromeClient {
 
 	@Override
 	public void onShowCustomView(View view, CustomViewCallback callback) {
-		if (web.disposed || (isFullScreen() && !isPageFullScreen())) {
-			if (view != customView) callback.onCustomViewHidden();
+		if (player != null && player.view == view) return;
+		if (!canShow() || player != null) {
+			callback.onCustomViewHidden();
 			return;
 		}
+		if (pageFullScreen && !fixedNavigation) exitFullScreen();
+		pending = Mode.INLINE;
+		pageFullScreen = false;
+		player = new PlayerSession(view, callback);
 		// Phone and car players own their controls. Installing even a passive listener
 		// would replace the touch handler supplied by WebView.
 		if (!fixedNavigation && view instanceof ViewGroup g) {
@@ -120,75 +132,97 @@ public class FermataChromeClient extends WebChromeClient {
 			}
 		}
 
-		addCustomView(view);
-		beginFullScreen(view, callback);
+		// Keep the inline viewport measured, but out of Android's touch dispatch.
+		fullScreenView.setVisibility(VISIBLE);
+		playerContainer().addView(view, new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
+		web.setVisibility(INVISIBLE);
+		updateFullScreen(true);
 	}
 
-	private void beginFullScreen(View view, CustomViewCallback callback) {
-		customView = view;
-		customViewCallback = callback;
-		MainActivityDelegate a = MainActivityDelegate.get(view.getContext());
-		setFullScreen(a, true);
-		if (fixedNavigation) web.recovery.fullscreen(true);
+	private boolean canShow() {
+		return !released && !paused && !web.disposed && fullScreenView.isAttachedToWindow() &&
+				fullScreenView.getParent() instanceof View parent && parent.isShown();
+	}
 
-		if (fullScreenReq != null) {
-			Promise<Void> req = fullScreenReq;
-			fullScreenReq = null;
-			req.complete(null);
+	private void updateFullScreen(boolean active) {
+		MainActivityDelegate a = MainActivityDelegate.get(web.getContext());
+		setFullScreen(a, active);
+		if (fixedNavigation) web.recovery.fullscreen(active);
+		a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED);
+	}
+
+	// WebView supplies one custom surface at a time. The callback requests an exit,
+	// onHideCustomView acknowledges it (or reports an exit initiated by the site).
+	private final class PlayerSession {
+		final View view;
+		final CustomViewCallback callback;
+		final Runnable timeout = this::finish;
+		Promise<Void> exiting;
+
+		PlayerSession(View view, CustomViewCallback callback) {
+			this.view = view;
+			this.callback = callback;
 		}
 
-		a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED);
+		FutureSupplier<Void> requestExit() {
+			if (exiting != null) return exiting;
+			exiting = new Promise<>();
+			// Keep the surface attached until WebView switches back to inline input.
+			// A stalled renderer may never acknowledge the request.
+			App.get().getHandler().postDelayed(timeout, EXIT_TIMEOUT_MS);
+			callback.onCustomViewHidden();
+			return exiting;
+		}
+
+		void finish() {
+			if (player != this) return;
+			App.get().getHandler().removeCallbacks(timeout);
+			player = null;
+			touchStamp = 0;
+			playerContainer().removeView(view);
+			fullScreenView.setVisibility(GONE);
+			if (!web.disposed) web.setVisibility(VISIBLE);
+			updateFullScreen(false);
+			if (exiting != null) {
+				if (released || web.disposed) exiting.cancel();
+				else exiting.complete(null);
+			}
+			restoreFullScreen();
+		}
 	}
 
 	@Override
 	public void onHideCustomView() {
-		closeForRecovery(false);
+		if (player != null) player.finish();
 	}
 
-	void closeForRecovery(boolean rendererGone) {
-		if (customViewCallback == null) return;
-		var callback = customViewCallback;
-		customViewCallback = null;
-		web.recovery.fullscreen(false);
-		touchStamp = 0;
-		MainActivityDelegate a = MainActivityDelegate.get(customView.getContext());
-		if (customView != web) removeCustomView(customView);
-		if (!rendererGone) web.setVisibility(VISIBLE);
-		setFullScreen(a, false);
-		customView = null;
-		if (!rendererGone) callback.onCustomViewHidden();
-
-		if (fullScreenReq != null) {
-			Promise<Void> req = fullScreenReq;
-			fullScreenReq = null;
-			req.complete(null);
+	void releaseFullScreen(boolean rendererGone) {
+		released = true;
+		web.removeCallbacks(restore);
+		pending = Mode.INLINE;
+		if (player != null) {
+			var current = player;
+			if (!rendererGone) current.requestExit();
+			current.finish();
+		} else if (pageFullScreen) {
+			exitFullScreen();
 		}
-
-		a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED);
 	}
 
 	public boolean isPageFullScreen() {
-		return customView == web;
+		return pageFullScreen;
 	}
 
 	public boolean isFullScreen() {
-		return customView != null;
+		return player != null || pageFullScreen;
 	}
 
 	public ViewGroup getFullScreenView() {
 		return fullScreenView;
 	}
 
-	protected void addCustomView(View view) {
-		ViewGroup fs = getFullScreenView();
-		fs.addView(view, new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
-		fs.setVisibility(VISIBLE);
-	}
-
-	protected void removeCustomView(View view) {
-		ViewGroup fs = getFullScreenView();
-		fs.removeView(view);
-		fs.setVisibility(GONE);
+	protected ViewGroup playerContainer() {
+		return fullScreenView;
 	}
 
 	protected void setFullScreen(MainActivityDelegate a, boolean fullScreen) {
@@ -200,42 +234,62 @@ public class FermataChromeClient extends WebChromeClient {
 		return true;
 	}
 
-	@SuppressWarnings("UnusedReturnValue")
-	public FutureSupplier<Void> enterFullScreen() {
-		if (isFullScreen()) return completedVoid();
-
-		Promise<Void> req;
-
-		if (fullScreenReq != null) {
-			req = fullScreenReq;
-			fullScreenReq = null;
-			req.cancel();
-		}
-
-		fullScreenReq = req = new Promise<>();
-
+	public void enterFullScreen() {
+		if (!canShow() || isFullScreen()) return;
+		pending = Mode.INLINE;
 		if (!web.requestFullScreen()) enterPageFullScreen();
-
-		return req;
 	}
 
-	void enterPageFullScreen() {
-		if (!isFullScreen()) beginFullScreen(web, () -> {});
+	void toggleFullScreen() {
+		if (player != null && player.exiting != null) pending = Mode.PAGE;
+		else if (isFullScreen()) exitFullScreen();
+		else enterPageFullScreen();
+	}
+
+	private void enterPageFullScreen() {
+		if (!canShow() || isFullScreen()) return;
+		pending = Mode.INLINE;
+		web.cancelFullScreenRequest();
+		pageFullScreen = true;
+		updateFullScreen(true);
 	}
 
 	public FutureSupplier<Void> exitFullScreen() {
-		if (!isFullScreen()) return completedVoid();
-		Promise<Void> req;
-
-		if (fullScreenReq != null) {
-			req = fullScreenReq;
-			fullScreenReq = null;
-			req.cancel();
+		pending = Mode.INLINE;
+		if (player != null) return player.requestExit();
+		if (pageFullScreen) {
+			pageFullScreen = false;
+			touchStamp = 0;
+			updateFullScreen(false);
+		} else if (!web.disposed) {
+			web.cancelFullScreenRequest();
 		}
+		return completedVoid();
+	}
 
-		fullScreenReq = req = new Promise<>();
-		onHideCustomView();
-		return req;
+	void pauseFullScreen() {
+		paused = true;
+		web.removeCallbacks(restore);
+		if (pending != Mode.INLINE) return;
+		Mode mode = pageFullScreen ? Mode.PAGE :
+				player != null && player.exiting == null ? Mode.PLAYER : Mode.INLINE;
+		exitFullScreen();
+		pending = mode;
+	}
+
+	void resumeFullScreen() {
+		paused = false;
+		if (pending == Mode.INLINE) return;
+		web.onResume();
+		web.post(restore);
+	}
+
+	private void restoreFullScreen() {
+		if (paused || player != null || pending == Mode.INLINE) return;
+		Mode mode = pending;
+		pending = Mode.INLINE;
+		if (mode == Mode.PAGE) enterPageFullScreen();
+		else enterFullScreen();
 	}
 
 	protected boolean onTouchEvent(View v, MotionEvent event) {

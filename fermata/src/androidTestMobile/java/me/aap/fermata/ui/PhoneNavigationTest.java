@@ -110,13 +110,24 @@ public class PhoneNavigationTest {
 				});
 				await(scenario, a -> page.equals(visibleWebView(a).getUrl()) &&
 						"Renderer".equals(visibleWebView(a).getTitle()), "loads page before renderer loss");
-				scenario.onActivity(a -> shortcut(a, R.id.nav_fullscreen));
+				// The first crash owns a player surface, the second owns page fullscreen.
+				View[] surface = new View[1];
+				if (attempt == 0) {
+					scenario.onActivity(a -> {
+						surface[0] = new FrameLayout(a);
+						original[0].getWebChromeClient().onShowCustomView(surface[0],
+								() -> fail("must not call back into a dead renderer"));
+					});
+				} else {
+					scenario.onActivity(a -> shortcut(a, R.id.nav_fullscreen));
+				}
 				await(scenario, a -> MainActivityDelegate.get(a).isVideoMode(), "enters fullscreen");
 				scenario.onActivity(a -> assertTrue(original[0].getWebViewRenderProcess().terminate()));
 				await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() &&
 						visibleWebView(a) != null && visibleWebView(a) != original[0], "replaces dead WebView");
 				if (attempt == 0) {
-					await(scenario, a -> FIRST_PAGE.equals(visibleWebView(a).getUrl()), "reopens current URL");
+					scenario.onActivity(a -> assertNull(surface[0].getParent()));
+					await(scenario, a -> onPage(a, FIRST_PAGE), "finishes reopening current URL");
 				} else {
 					scenario.onActivity(a -> {
 						View retry = a.findViewById(R.id.web_retry);
@@ -154,6 +165,155 @@ public class PhoneNavigationTest {
 	}
 
 	@Test
+	public void fullscreenSessionOwnsSurfaceUntilWebViewHidesIt() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			scenario.onActivity(a -> {
+				var web = visibleWebView(a);
+				var chrome = web.getWebChromeClient();
+				var first = new FrameLayout(a);
+				int[] requests = {0};
+				chrome.onShowCustomView(first, () -> requests[0]++);
+				chrome.onHideCustomView();
+				assertEquals("a browser exit must not request another exit", 0, requests[0]);
+				assertNull(first.getParent());
+
+				var second = new FrameLayout(a);
+				chrome.onShowCustomView(second, () -> {
+					assertTrue("player still mounted during exit request", second.isAttachedToWindow());
+					requests[0]++;
+				});
+				a.findViewById(R.id.web_rescue).performClick();
+				a.getOnBackPressedDispatcher().onBackPressed();
+				assertEquals("one exit request per player", 1, requests[0]);
+				assertTrue(second.isAttachedToWindow());
+				chrome.onHideCustomView();
+				assertNull(second.getParent());
+				assertTrue(web.isShown());
+				assertNull(a.findViewById(R.id.web_rescue));
+
+				var third = new FrameLayout(a);
+				chrome.onShowCustomView(third, () -> {
+					requests[0]++;
+					chrome.onHideCustomView();
+					shortcut(a, R.id.nav_fullscreen);
+				});
+				a.getOnBackPressedDispatcher().onBackPressed();
+				assertNull(third.getParent());
+				assertEquals(2, requests[0]);
+				chrome.onHideCustomView();
+				assertTrue("page still owns fullscreen", MainActivityDelegate.get(a).isVideoMode());
+			});
+		}
+	}
+
+	@Test
+	public void pendingExitSurvivesPauseAndMissingAcknowledgement() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			WebView[] web = new WebView[1];
+			View[] oldPlayer = new View[1];
+			scenario.onActivity(a -> {
+				web[0] = visibleWebView(a);
+				oldPlayer[0] = new FrameLayout(a);
+				web[0].getWebChromeClient().onShowCustomView(oldPlayer[0], () -> {});
+				a.findViewById(R.id.web_rescue).performClick();
+			});
+			scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED);
+			scenario.onActivity(a -> {
+				var late = new FrameLayout(a);
+				AtomicBoolean rejected = new AtomicBoolean();
+				web[0].getWebChromeClient().onShowCustomView(late, () -> rejected.set(true));
+				assertTrue(rejected.get());
+				assertNull(late.getParent());
+			});
+			scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+			await(scenario, a -> oldPlayer[0].getParent() == null && web[0].isShown() &&
+					!MainActivityDelegate.get(a).isVideoMode(), "recovers when the renderer never responds");
+			scenario.onActivity(a -> {
+				shortcut(a, R.id.nav_fullscreen);
+				web[0].getWebChromeClient().onHideCustomView();
+				assertTrue(MainActivityDelegate.get(a).isVideoMode());
+			});
+		}
+	}
+
+	private static void enableCarWebView(WebView web) {
+		// Exercise the car WebView branch on the phone emulator.
+		try {
+			var car = web.getClass().getSuperclass().getDeclaredField("isCar");
+			car.setAccessible(true);
+			car.setBoolean(web, true);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	@Test
+	public void carRescueThenYouTubeFullscreen() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			WebView[] web = new WebView[1];
+			scenario.onActivity(a -> {
+				web[0] = visibleWebView(a);
+				enableCarWebView(web[0]);
+				web[0].loadDataWithBaseURL(FIRST_PAGE, """
+						<meta name="viewport" content="width=device-width">
+						<style>
+						#player-container-id, button {position:fixed;inset:0}
+						:fullscreen button {inset:auto 0 0 auto}
+						</style>
+						<div id="player-container-id">
+						  <video muted playsinline></video>
+						  <button class="fullscreen-icon">Fullscreen</button>
+						</div>
+						<script>
+						const player = document.querySelector('div');
+						const video = document.querySelector('video');
+						const canvas = document.createElement('canvas');
+						video.srcObject = canvas.captureStream(10);
+						setInterval(() => canvas.getContext('2d').fillRect(0, 0, 80, 80), 100);
+						video.onplaying = () => document.title = 'playing';
+						video.play();
+						let exits = 0, enteredAt;
+						document.querySelector('button').onclick = e => {
+						  e.stopPropagation();
+						  if (!document.fullscreenElement) player.requestFullscreen();
+						  else document.exitFullscreen();
+						};
+						document.onfullscreenchange = () => {
+						  enteredAt = video.currentTime;
+						  document.title = document.fullscreenElement ? 'expanded' : 'inline' + (++exits);
+						};
+						player.onclick = () => {
+						  if (!document.fullscreenElement) return;
+						  video.requestVideoFrameCallback(() => {
+						    if (!video.paused && video.currentTime > enteredAt) document.title = 'controls';
+						  });
+						};
+						</script>
+						""", "text/html", "UTF-8", FIRST_PAGE);
+			});
+			await(scenario, a -> "playing".equals(web[0].getTitle()), "starts inline video");
+			for (int i = 0; i < 3; i++) {
+				tapCenter(scenario);
+				await(scenario, a -> "expanded".equals(web[0].getTitle()), "opens YouTube player");
+				tapCenter(scenario);
+				await(scenario, a -> "controls".equals(web[0].getTitle()), "shows controls after " + i + " exits");
+				String expected = "inline" + (i + 1);
+				Rect rescue = new Rect();
+				await(scenario, a -> {
+					View button = a.findViewById(R.id.web_rescue);
+					return button != null && button.getGlobalVisibleRect(rescue);
+				}, "lays out rescue button");
+				tap(rescue);
+				await(scenario, a -> expected.equals(web[0].getTitle()) && web[0].isShown() &&
+						!MainActivityDelegate.get(a).isVideoMode(), "returns to inline playback");
+			}
+		}
+	}
+
+	@Test
 	public void carPlayerSwipeDown() {
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null,
@@ -161,14 +321,7 @@ public class PhoneNavigationTest {
 			WebView[] web = new WebView[1];
 			scenario.onActivity(a -> {
 				web[0] = visibleWebView(a);
-				// Exercise the car WebView branch on the phone emulator.
-				try {
-					var car = web[0].getClass().getSuperclass().getDeclaredField("isCar");
-					car.setAccessible(true);
-					car.setBoolean(web[0], true);
-				} catch (ReflectiveOperationException e) {
-					throw new AssertionError(e);
-				}
+				enableCarWebView(web[0]);
 				web[0].loadDataWithBaseURL(FIRST_PAGE, """
 						<meta name="viewport" content="width=device-width">
 						<title>ready</title>
@@ -226,6 +379,25 @@ public class PhoneNavigationTest {
 			swipe(bounds, 0, distance);
 			await(scenario, a -> "closed".equals(web[0].getTitle()) && web[0].isShown(),
 					"exits player fullscreen after a downward swipe");
+			for (int i = 0; i < 4; i++) {
+				tapCenter(scenario);
+				await(scenario, a -> "expanded".equals(web[0].getTitle()), "reopens after swipe " + i);
+				swipe(bounds, 0, -distance);
+				await(scenario, a -> "settings".equals(web[0].getTitle()), "controls work after swipe " + i);
+				swipe(bounds, 0, distance);
+				await(scenario, a -> "closed".equals(web[0].getTitle()) && web[0].isShown(),
+						"returns to inline player " + i);
+			}
+		}
+	}
+
+	private static void tap(Rect bounds) {
+		long down = SystemClock.uptimeMillis();
+		for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+			MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+					bounds.centerX(), bounds.centerY(), 0);
+			getInstrumentation().sendPointerSync(event);
+			event.recycle();
 		}
 	}
 
@@ -239,6 +411,51 @@ public class PhoneNavigationTest {
 			getInstrumentation().sendPointerSync(event);
 			event.recycle();
 			SystemClock.sleep(16);
+		}
+	}
+
+	@Test
+	public void reopenActivePlayerAfterPreviewAdded() {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			WebView[] web = new WebView[1];
+			scenario.onActivity(a -> {
+				web[0] = visibleWebView(a);
+				web[0].loadDataWithBaseURL(FIRST_PAGE, """
+						<meta name="viewport" content="width=device-width">
+						<div id="player-container-id" style="position:fixed;inset:0">
+						  <video muted playsinline></video>
+						  <button class="fullscreen-icon"></button>
+						</div>
+						<script>
+						const player = document.querySelector('div');
+						player.onclick = () => {
+						  if (!document.fullscreenElement) player.requestFullscreen();
+						  else document.title = 'tapped';
+						};
+						document.onfullscreenchange = () => {
+						  if (document.fullscreenElement) {
+						    document.title = document.fullscreenElement === player ? 'expanded' : 'wrong player';
+						  } else {
+						    const preview = document.createElement('video');
+						    preview.hidden = true;
+						    document.body.prepend(preview);
+						    document.title = 'inline';
+						  }
+						};
+						requestAnimationFrame(() => requestAnimationFrame(() => document.title = 'ready'));
+						</script>
+						""", "text/html", "UTF-8", FIRST_PAGE);
+			});
+			await(scenario, a -> "ready".equals(web[0].getTitle()), "loads player");
+			tapCenter(scenario);
+			await(scenario, a -> "expanded".equals(web[0].getTitle()), "opens fullscreen player");
+			scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED);
+			await(scenario, a -> "inline".equals(web[0].getTitle()), "exits to inline player");
+			scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+			await(scenario, a -> "expanded".equals(web[0].getTitle()), "reopens visible player");
+			tapCenter(scenario);
+			await(scenario, a -> "tapped".equals(web[0].getTitle()), "reopened player receives tap");
 		}
 	}
 
@@ -265,10 +482,24 @@ public class PhoneNavigationTest {
 			await(scenario, a -> "ready".equals(web[0].getTitle()), "loads player");
 			scenario.onActivity(a -> shortcut(a, R.id.nav_fullscreen));
 			await(scenario, a -> MainActivityDelegate.get(a).isVideoMode(), "enters page fullscreen");
-			tapCenter(scenario);
-			await(scenario, a -> "expanded".equals(web[0].getTitle()), "opens fullscreen player");
-			tapCenter(scenario);
-			await(scenario, a -> "tapped".equals(web[0].getTitle()), "player receives tap");
+			for (int i = 0; i < 6; i++) {
+				tapCenter(scenario);
+				await(scenario, a -> "expanded".equals(web[0].getTitle()), "opens fullscreen player " + i);
+				tapCenter(scenario);
+				await(scenario, a -> "tapped".equals(web[0].getTitle()), "player receives tap " + i);
+				int exit = i % 3;
+				scenario.onActivity(a -> {
+					if (exit == 0) {
+						a.findViewById(R.id.web_rescue).performClick();
+						shortcut(a, R.id.nav_fullscreen);
+						// A late hide from the player must not close the new page fullscreen.
+						web[0].getWebChromeClient().onHideCustomView();
+					} else if (exit == 1) web[0].evaluateJavascript("document.exitFullscreen()", null);
+					else a.getOnBackPressedDispatcher().onBackPressed();
+				});
+				await(scenario, a -> "ready".equals(web[0].getTitle()) && web[0].isShown() &&
+						MainActivityDelegate.get(a).isVideoMode() == (exit == 0), "returns to the page " + i);
+			}
 		}
 	}
 

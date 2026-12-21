@@ -345,6 +345,9 @@ public class FermataWebView extends WebView
 				})()""", null);
 	}
 
+	protected void cancelFullScreenRequest() {
+	}
+
 	protected boolean requestFullScreen() {
 		return false;
 	}
