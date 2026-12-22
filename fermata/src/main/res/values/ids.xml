@@ -8,6 +8,8 @@
     <item name="web_exit" type="id" />
     <item name="web_speed" type="id" />
     <item name="web_rate_options" type="id" />
+    <item name="web_previous" type="id" />
+    <item name="web_next" type="id" />
     <item name="web_rewind" type="id" />
     <item name="web_forward" type="id" />
     <item name="web_rescue" type="id" />

@@ -26,7 +26,7 @@ Dùng **dp** cho kích thước, **sp** cho chữ. Tiêu đề Cài đặt dùng
 | Ô địa chỉ và bộ lọc | Góc 24dp, viền 1dp, đệm ngang 12dp và dọc 4dp | [Nền ô nhập](../fermata/src/main/res/drawable/toolbar_field.xml) |
 | Menu bật lên | Nền `#303033`, viền `#505054` dày 1dp, góc 24dp. Dùng `SettingsPopupTheme` và cắt nội dung theo đường viền | [Nền menu](../fermata/src/main/res/drawable/settings_popup.xml) · [Khởi tạo](../fermata/src/main/java/me/aap/fermata/ui/activity/MainActivityDelegate.java) |
 | Hộp thoại Material | Góc 24dp qua `SumicarDialogShape`. Biểu mẫu M3U dùng cùng kiểu hàng với Cài đặt | [Chủ đề](../fermata/src/main/res/values/theme_sumicar.xml) · [Biểu mẫu](../fermata/src/main/java/me/aap/fermata/vfs/VfsProviderBase.java) |
-| Điều khiển video | Nền `#DD1C1C1E` theo thứ tự ARGB, góc 28dp, rộng tối đa 480dp, lề ngang 12dp, cách đáy 20dp | [Nền](../fermata/src/main/res/drawable/playback_panel.xml) · [Kiểu điều khiển](../fermata/src/main/res/values/playback.xml) · [Vị trí](../fermata/src/main/res/layout/main_activity_floating.xml) |
+| Điều khiển video gốc | Nền `#DD1C1C1E` theo thứ tự ARGB, góc 28dp, rộng tối đa 480dp, lề ngang 12dp, cách đáy 20dp | [Nền](../fermata/src/main/res/drawable/playback_panel.xml) · [Kiểu điều khiển](../fermata/src/main/res/values/playback.xml) · [Vị trí](../fermata/src/main/res/layout/main_activity_floating.xml) |
 
 ## Menu nổi
 
@@ -63,7 +63,8 @@ Trên điện thoại và Android Auto, chạm nút toàn màn hình của trìn
 
 [Video web](../modules/web/src/main/res/raw/web_video.js) giữ nguyên phần tử video trong trang và dùng CSS để phủ vùng đang nhìn thấy, kể cả khi trang đã được phóng to. Mặc định hiển thị trọn khung hình. YouTube dùng tỷ lệ đã chọn trong cài đặt video. [Bộ điều khiển Android](../modules/web/src/main/java/me/aap/fermata/addon/web/WebVideoControls.java) nhận thao tác chạm và gửi lệnh phát, tua hoặc đổi tốc độ cho video. Nút thoát và Quay lại gỡ bảng điều khiển ngay. Nếu JavaScript bận, trang khôi phục kích thước video sau khi xử lý được lệnh thoát.
 
-- Chạm một lần để ẩn hoặc hiện bảng. Khi phát, bảng tự ẩn sau 3 giây. Khi tạm dừng hoặc kéo thanh tua, bảng giữ nguyên.
+- [Cụm nút giữa màn hình](fullscreen-controls-ux.md) gồm video trước, lùi 10 giây, phát hoặc tạm dừng, tiến 10 giây và video tiếp theo. Chỉ hiện từng nút chuyển video khi trình phát hỗ trợ. Hàng dưới gồm tốc độ, thời gian đã phát, thanh tua, tổng thời lượng nếu đủ chỗ và thoát.
+- Chạm một lần ngoài các nút để ẩn hoặc hiện bảng. Khi phát, bảng tự ẩn sau 3 giây. Khi tạm dừng hoặc kéo thanh tua, bảng giữ nguyên.
 - Chạm đúp nửa trái hoặc phải để lùi hoặc tiến 10 giây. Chạm tiếp cùng bên để tua cộng dồn. Video trực tiếp không có khoảng tua sẽ tắt thanh tua và hai nút tua.
 - Giữ trên hình để phát ở 2×. Thả tay hoặc hủy thao tác để trở về tốc độ trước đó. Chạm vào tốc độ để thay thanh tua bằng hai nút chỉnh theo bước 0,25×. Chạm lại để trở về thanh tua.
 - Mặc định, vuốt xuống để thoát, vuốt lên để mở chỉnh tốc độ và vuốt trái hoặc phải để tua 10 giây. Vuốt một ngón ít nhất 60dp, bắt đầu ngoài bảng điều khiển.

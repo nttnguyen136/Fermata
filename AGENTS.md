@@ -25,3 +25,5 @@ For missing car tabs, projection testing, or changes to shared mobile/auto behav
 ### Android release
 
 For signing, testing, or publishing Sumicar's `mobileRelease`, follow `RELEASE.md`.
+
+Treat “Release” as a request to publish Sumicar to Google Play. Use the Internal testing track by default and publish to Production only when explicitly requested.

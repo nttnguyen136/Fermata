@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -25,13 +26,14 @@ import me.aap.fermata.R;
 final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarChangeListener {
 	final long id;
 	private final FermataWebView web;
-	private final View panel, options, timeline, rewind, forward;
+	private final LinearLayout transport;
+	private final View panel, options, timeline, previous, rewind, forward, next;
 	private final ImageButton toggle;
 	private final TextView position, duration, speed, feedback;
 	private final SeekBar seek;
 	private final NumberFormat format = NumberFormat.getNumberInstance();
 	private final float density;
-	private final int slop;
+	private final int slop, doubleTapSlop;
 	private final Runnable poll = () -> command("state", 0);
 	private final Runnable hide = () -> showPanel(false);
 	private final Runnable clearFeedback = this::clearFeedback;
@@ -47,9 +49,14 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 		this.web = web;
 		this.id = id;
 		density = getResources().getDisplayMetrics().density;
-		slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+		var config = ViewConfiguration.get(getContext());
+		slop = config.getScaledTouchSlop();
+		doubleTapSlop = config.getScaledDoubleTapSlop();
 		setId(R.id.web_controls);
 		inflate(getContext(), me.aap.fermata.addon.web.R.layout.web_video_controls, this);
+		transport = findViewById(me.aap.fermata.addon.web.R.id.video_transport);
+		previous = findViewById(R.id.web_previous);
+		next = findViewById(R.id.web_next);
 		panel = findViewById(R.id.web_panel);
 		options = findViewById(R.id.web_rate_options);
 		timeline = findViewById(me.aap.fermata.addon.web.R.id.video_timeline);
@@ -61,6 +68,8 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 		position = findViewById(me.aap.fermata.addon.web.R.id.video_position);
 		duration = findViewById(me.aap.fermata.addon.web.R.id.video_duration);
 		feedback = findViewById(me.aap.fermata.addon.web.R.id.video_feedback);
+		previous.setOnClickListener(v -> action("previous"));
+		next.setOnClickListener(v -> action("next"));
 		toggle.setOnClickListener(v -> action("toggle"));
 		rewind.setOnClickListener(v -> skip(-10));
 		forward.setOnClickListener(v -> skip(10));
@@ -75,7 +84,16 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 	@Override
 	protected void onMeasure(int widthSpec, int heightSpec) {
 		int w = MeasureSpec.getSize(widthSpec);
-		panel.getLayoutParams().width = Math.min(Math.round(480 * density), Math.max(1, w - Math.round(24 * density)));
+		int gap = Math.max(0, Math.min(Math.round(16 * density), (w - Math.round(272 * density)) / 4));
+		for (int i = 1; i < transport.getChildCount(); i++) {
+			((LinearLayout.LayoutParams) transport.getChildAt(i).getLayoutParams()).leftMargin = gap;
+		}
+		// Keep a usable seek track on small displays and at large font scales.
+		float labels = position.getPaint().measureText(position.getText().toString()) +
+				duration.getPaint().measureText(duration.getText().toString());
+		float rate = Math.max(48 * density, speed.getPaint().measureText(speed.getText().toString()) +
+				speed.getPaddingLeft() + speed.getPaddingRight());
+		duration.setVisibility(w - labels - rate < 144 * density ? GONE : VISIBLE);
 		super.onMeasure(widthSpec, heightSpec);
 	}
 
@@ -124,6 +142,8 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 			toggle.setContentDescription(getContext().getText(paused ? R.string.play : R.string.pause));
 			showPanel(true);
 		}
+		previous.setVisibility(state.getBoolean(5) ? VISIBLE : INVISIBLE);
+		next.setVisibility(state.getBoolean(6) ? VISIBLE : INVISIBLE);
 		speed.setText(format.format(state.getDouble(4)) + "×");
 		if (dragging) return;
 		min = state.getDouble(2);
@@ -167,6 +187,7 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 
 	private void showPanel(boolean show) {
 		removeCallbacks(hide);
+		transport.setVisibility(show ? VISIBLE : GONE);
 		panel.setVisibility(show ? VISIBLE : GONE);
 		if (!show) showSpeed(false);
 		else if (!paused && !dragging) postDelayed(hide, 3000);
@@ -184,9 +205,9 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 				showSpeed(options.getVisibility() != VISIBLE);
 				showPanel(true);
 			}
-			case "toggle" -> {
+			case "toggle", "previous", "next" -> {
 				showPanel(true);
-				command("toggle", 0);
+				command(action, 0);
 			}
 			case "rewind" -> skip(-10);
 			case "forward" -> skip(10);
@@ -220,6 +241,17 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 		feedback.setText("2×");
 		feedback.setVisibility(VISIBLE);
 		command("hold", 0);
+	}
+
+	@Override
+	public boolean onInterceptTouchEvent(MotionEvent event) {
+		if (event.getActionMasked() != MotionEvent.ACTION_DOWN) return false;
+		// A first tap can reveal a button directly under the second tap.
+		if (lastTap != 0 && max > min && event.getEventTime() - lastTap <= getDoubleTapTimeout() &&
+				Math.hypot(event.getX() - startX, event.getY() - startY) <= doubleTapSlop &&
+				(event.getX() < getWidth() / 2f ? -1 : 1) == lastSide) return true;
+		lastTap = 0;
+		return false;
 	}
 
 	@Override

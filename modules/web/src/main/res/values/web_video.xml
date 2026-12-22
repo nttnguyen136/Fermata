@@ -12,6 +12,13 @@
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
     </style>
+    <style name="WebVideoTransport" parent="WebVideoButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_weight">0</item>
+        <item name="android:background">@drawable/web_transport</item>
+        <item name="android:padding">7dp</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
     <style name="WebVideoTime">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

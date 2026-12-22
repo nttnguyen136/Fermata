@@ -298,9 +298,9 @@ public class PhoneNavigationTest {
 				await(scenario, a -> a.findViewById(R.id.web_panel) != null &&
 						a.findViewById(R.id.web_panel).getHeight() > 0 &&
 						!a.findViewById(R.id.web_seek).isEnabled() && web[0].isShown(), "opens cycle " + i);
-				tapCenter(scenario);
+				tapBackdrop(scenario);
 				await(scenario, a -> !a.findViewById(R.id.web_panel).isShown(), "hides controls " + i);
-				tapCenter(scenario);
+				tapBackdrop(scenario);
 				await(scenario, a -> a.findViewById(R.id.web_toggle).getGlobalVisibleRect(new Rect()),
 						"restores controls " + i);
 				getInstrumentation().waitForIdleSync();
@@ -353,9 +353,9 @@ public class PhoneNavigationTest {
 					}, 0);
 					""", null));
 			await(scenario, a -> "busy".equals(web[0].getTitle()), "starts busy script");
-			tapCenter(scenario);
+			tapBackdrop(scenario);
 			scenario.onActivity(a -> assertTrue(!a.findViewById(R.id.web_panel).isShown()));
-			tapCenter(scenario);
+			tapBackdrop(scenario);
 			Rect exit = new Rect();
 			await(scenario, a -> a.findViewById(R.id.web_exit).getGlobalVisibleRect(exit), "responds to tap");
 			tap(exit);
@@ -413,6 +413,35 @@ public class PhoneNavigationTest {
 				tap(button);
 				await(scenario, a -> "pause".equals(web[0].getTitle()), "pauses the same video");
 				scenario.onActivity(a -> {
+					assertTrue(!a.findViewById(R.id.web_previous).isShown());
+					assertTrue(!a.findViewById(R.id.web_next).isShown());
+					Rect row = new Rect();
+					assertTrue(a.findViewById(R.id.web_seek).getGlobalVisibleRect(row));
+					for (int id : new int[]{R.id.web_speed, R.id.web_exit}) {
+						Rect edge = new Rect();
+						assertTrue(a.findViewById(id).getGlobalVisibleRect(edge));
+						assertEquals(row.centerY(), edge.centerY(), 1);
+					}
+					web[0].evaluateJavascript("""
+							const player = media.parentElement;
+							player.id = 'movie_player';
+							player.insertAdjacentHTML('beforeend', '<button class="ytp-prev-button"></button>');
+							player.lastElementChild.onclick = () => document.title = 'previous';
+							player.nextVideo = () => document.title = 'next';
+							""", null);
+				});
+				Rect track = new Rect();
+				await(scenario, a -> a.findViewById(R.id.web_next).isShown() &&
+						a.findViewById(R.id.web_next).getGlobalVisibleRect(track), "shows next");
+				assertEquals(button.centerY(), track.centerY(), 1);
+				tap(track);
+				await(scenario, a -> "next".equals(web[0].getTitle()), "plays next without closing");
+				await(scenario, a -> a.findViewById(R.id.web_previous).isShown() &&
+						a.findViewById(R.id.web_previous).getGlobalVisibleRect(track), "shows previous");
+				assertEquals(button.centerY(), track.centerY(), 1);
+				tap(track);
+				await(scenario, a -> "previous".equals(web[0].getTitle()), "plays previous without closing");
+				scenario.onActivity(a -> {
 					for (int i = 0; i < 3; i++) {
 						tapVideo(a, MotionEvent.ACTION_DOWN);
 						tapVideo(a, MotionEvent.ACTION_UP);
@@ -427,6 +456,17 @@ public class PhoneNavigationTest {
 				await(scenario, a -> a.findViewById(R.id.web_seek).getGlobalVisibleRect(button), "shows timeline");
 				tap(button);
 				await(scenario, a -> "at50".equals(web[0].getTitle()), "seeks to midpoint");
+				tapBackdrop(scenario);
+				await(scenario, a -> !a.findViewById(R.id.web_toggle).isShown(), "hides transport");
+				tap(track);
+				tap(track);
+				await(scenario, a -> "at40".equals(web[0].getTitle()), "double tap over previous rewinds");
+				scenario.onActivity(a -> a.findViewById(R.id.web_forward).performClick());
+				await(scenario, a -> "at50".equals(web[0].getTitle()), "forward restores midpoint");
+				scenario.onActivity(a -> web[0].evaluateJavascript(
+						"media.parentElement.lastElementChild.disabled = true", null));
+				await(scenario, a -> !a.findViewById(R.id.web_previous).isShown() &&
+						a.findViewById(R.id.web_next).isShown(), "hides only the unavailable direction");
 				scenario.onActivity(a -> a.findViewById(R.id.web_exit).performClick());
 				await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() &&
 						a.findViewById(R.id.web_controls) == null, "exits video mode");
@@ -439,11 +479,18 @@ public class PhoneNavigationTest {
 		}
 	}
 
+	private static void tapBackdrop(ActivityScenario<MainActivity> scenario) {
+		Rect bounds = new Rect();
+		scenario.onActivity(a -> assertTrue(a.findViewById(R.id.web_controls).getGlobalVisibleRect(bounds)));
+		bounds.bottom = bounds.centerY();
+		tap(bounds);
+	}
+
 	private static void tapVideo(MainActivity activity, int action) {
 		View overlay = activity.findViewById(R.id.web_controls);
 		long now = SystemClock.uptimeMillis();
 		MotionEvent event = MotionEvent.obtain(now, now, action, overlay.getWidth() * 0.75f,
-				overlay.getHeight() / 2f, 0);
+				overlay.getHeight() / 4f, 0);
 		overlay.dispatchTouchEvent(event);
 		event.recycle();
 	}
@@ -512,9 +559,9 @@ public class PhoneNavigationTest {
 				await(scenario, a -> "expanded".equals(web[0].getTitle()), "opens YouTube player");
 				await(scenario, a -> a.findViewById(R.id.web_controls) != null &&
 						a.findViewById(R.id.web_toggle).isShown() && web[0].isShown(), "native controls over video");
-				tapCenter(scenario);
+				tapBackdrop(scenario);
 				await(scenario, a -> !a.findViewById(R.id.web_panel).isShown(), "tap hides native controls");
-				tapCenter(scenario);
+				tapBackdrop(scenario);
 				await(scenario, a -> a.findViewById(R.id.web_panel).isShown(), "non-seekable live controls return");
 				String expected = "inline" + (i + 1);
 				Rect rescue = new Rect();
@@ -567,7 +614,7 @@ public class PhoneNavigationTest {
 				Rect panel = new Rect();
 				if (!a.findViewById(R.id.web_panel).getGlobalVisibleRect(panel) ||
 						!a.findViewById(R.id.web_controls).getGlobalVisibleRect(bounds)) return false;
-				bounds.bottom = panel.top;
+				bounds.bottom = bounds.centerY() - Math.round(32 * web[0].getResources().getDisplayMetrics().density);
 				return bounds.height() > 0;
 			}, "finds unobstructed video area");
 			float distance = 90 * web[0].getResources().getDisplayMetrics().density;

@@ -108,6 +108,20 @@
     return id;
   }
 
+  // Resolve against this video's player only. Clicking a page control does not require
+  // leaving CSS fullscreen, even when the player has no JavaScript navigation API.
+  function navigation(video, next) {
+    const player = video.closest('#movie_player, .html5-video-player');
+    const container = video.closest('#player-container-id') || player;
+    if (!container) return null;
+    const button = container.querySelector(next ? '.ytp-next-button' : '.ytp-prev-button') ||
+        container.querySelectorAll('button.player-middle-controls-prev-next-button')[next ? 1 : 0];
+    if (button?.disabled || button?.getAttribute('aria-disabled') === 'true') return null;
+    const method = next ? 'nextVideo' : 'previousVideo';
+    if (typeof player?.[method] === 'function') return () => player[method]();
+    return button ? () => button.click() : null;
+  }
+
   function command(id, action, value) {
     if (!session || session.id !== id) return null;
     const v = session.video;
@@ -116,11 +130,18 @@
       close();
       return null;
     }
+    const previous = navigation(v, false);
+    const next = navigation(v, true);
     const ranges = v.seekable;
     const min = ranges.length ? ranges.start(0) : 0;
     const max = ranges.length ? ranges.end(ranges.length - 1) : v.duration;
     try {
       switch (action) {
+        case 'previous':
+        case 'next':
+          session.seekAt = undefined;
+          (action === 'next' ? next : previous)?.();
+          break;
         case 'toggle':
           if (v.paused) v.play().catch(() => {});
           else v.pause();
@@ -152,7 +173,7 @@
           break;
       }
     } catch (_) { /* Live streams may reject seeking or speed changes. */ }
-    return [v.paused, v.currentTime, min, Number.isFinite(max) ? max : 0, v.playbackRate];
+    return [v.paused, v.currentTime, min, Number.isFinite(max) ? max : 0, v.playbackRate, !!previous, !!next];
   }
 
   function playingSound() {
