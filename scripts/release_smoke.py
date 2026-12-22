@@ -114,6 +114,12 @@ class Phone:
         self.screenshot("paused")
         self.tap("web_exit")
         self.wait("browser_addr")
+        self.tap(None, "Sumicar fullscreen test")
+        x, y = map(int, self.wait("web_toggle"))
+        self.shell("input", "swipe", str(x // 2), str(y * 2 // 3), str(x // 2), str(y // 6), "220")
+        self.wait(None, "Video settings opened")
+        self.wait("browser_addr")
+        self.screenshot("video-settings")
 
 
 def run(serial, previous, current, temp, report):

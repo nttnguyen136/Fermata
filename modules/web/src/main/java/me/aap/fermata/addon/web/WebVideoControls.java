@@ -73,7 +73,7 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 		toggle.setOnClickListener(v -> action("toggle"));
 		rewind.setOnClickListener(v -> skip(-10));
 		forward.setOnClickListener(v -> skip(10));
-		speed.setOnClickListener(v -> action("settings"));
+		speed.setOnClickListener(v -> toggleSpeed());
 		findViewById(me.aap.fermata.addon.web.R.id.video_slower).setOnClickListener(v -> action("slower"));
 		findViewById(me.aap.fermata.addon.web.R.id.video_faster).setOnClickListener(v -> action("faster"));
 		findViewById(R.id.web_exit).setOnClickListener(v -> action("exit"));
@@ -124,6 +124,8 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 					if (BuildConfig.D && start != 0) VideoDiagnostics.elapsed("js_" + action, start);
 					try {
 						update(new JSONArray(result == null ? "null" : result));
+						// A live session means the player had no settings button.
+						if ("settings".equals(action)) toggleSpeed();
 					} catch (JSONException e) {
 						// The document or the video disappeared.
 						web.getWebChromeClient().exitFullScreen();
@@ -198,13 +200,15 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 		timeline.setVisibility(show ? GONE : VISIBLE);
 	}
 
+	private void toggleSpeed() {
+		showSpeed(options.getVisibility() != VISIBLE);
+		showPanel(true);
+	}
+
 	private void action(String action) {
 		switch (action) {
 			case "exit" -> web.getWebChromeClient().exitFullScreen();
-			case "settings" -> {
-				showSpeed(options.getVisibility() != VISIBLE);
-				showPanel(true);
-			}
+			case "settings" -> command(action, 0);
 			case "toggle", "previous", "next" -> {
 				showPanel(true);
 				command(action, 0);

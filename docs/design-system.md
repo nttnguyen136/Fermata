@@ -67,7 +67,7 @@ Trên điện thoại và Android Auto, chạm nút toàn màn hình của trìn
 - Chạm một lần ngoài các nút để ẩn hoặc hiện bảng. Khi phát, bảng tự ẩn sau 3 giây. Khi tạm dừng hoặc kéo thanh tua, bảng giữ nguyên.
 - Chạm đúp nửa trái hoặc phải để lùi hoặc tiến 10 giây. Chạm tiếp cùng bên để tua cộng dồn. Video trực tiếp không có khoảng tua sẽ tắt thanh tua và hai nút tua.
 - Giữ trên hình để phát ở 2×. Thả tay hoặc hủy thao tác để trở về tốc độ trước đó. Chạm vào tốc độ để thay thanh tua bằng hai nút chỉnh theo bước 0,25×. Chạm lại để trở về thanh tua.
-- Mặc định, vuốt xuống để thoát, vuốt lên để mở chỉnh tốc độ và vuốt trái hoặc phải để tua 10 giây. Vuốt một ngón ít nhất 60dp, bắt đầu ngoài bảng điều khiển.
+- Mặc định, vuốt xuống để thoát, vuốt lên để trở về trang video và mở bảng cài đặt của YouTube (nếu không có nút cài đặt thì mở chỉnh tốc độ) và vuốt trái hoặc phải để tua 10 giây. Vuốt một ngón ít nhất 60dp, bắt đầu ngoài bảng điều khiển.
 
 Khung riêng của WebView vẫn xử lý yêu cầu toàn màn hình không có video phù hợp, trình phát trong iframe khác nguồn, CSS không áp dụng được hoặc trình duyệt không hỗ trợ cơ chế gửi thông báo. Khi SumiCar yêu cầu thoát khung này, ứng dụng giữ khung đến khi WebView xác nhận hoặc hết thời gian chờ 1,5 giây. Khi trang tự thoát, SumiCar gỡ khung và trả quyền chạm cho trang. Thông báo thoát khung cũ không đóng phiên CSS hoặc toàn màn hình trang.
 

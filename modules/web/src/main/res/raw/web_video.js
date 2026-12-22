@@ -137,6 +137,17 @@
     const max = ranges.length ? ranges.end(ranges.length - 1) : v.duration;
     try {
       switch (action) {
+        case 'settings': {
+          const player = v.closest('#player-container-id') || v.closest('#movie_player, .html5-video-player');
+          const icon = player?.querySelector('.player-settings-icon, .ytp-settings-button, ' +
+              'button[aria-label="Settings"], button[aria-label="Cài đặt"]');
+          const button = icon?.closest('button, [role="button"]') || icon;
+          if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') break;
+          // The sheet lives outside the video path and needs WebView touch input.
+          close();
+          button.click();
+          return null;
+        }
         case 'previous':
         case 'next':
           session.seekAt = undefined;
