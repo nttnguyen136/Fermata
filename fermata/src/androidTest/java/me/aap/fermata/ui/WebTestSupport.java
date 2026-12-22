@@ -4,17 +4,23 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.graphics.Rect;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 
 import androidx.test.core.app.ActivityScenario;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import me.aap.fermata.R;
@@ -60,7 +66,7 @@ final class WebTestSupport {
 	}
 
 	static void checkSound() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			player(scenario);
 			for (String state : new String[]{"muted/", "audible-0.5/"}) {
 				if (state.startsWith("audible")) unmute(scenario);
@@ -75,11 +81,11 @@ final class WebTestSupport {
 				await(scenario, a -> title(a, state) && !before[0].equals(visibleWebView(a).getTitle()) &&
 						visibleWebView(a).getProgress() == 100, "reload keeps video " + state);
 			}
-		}
+		});
 	}
 
 	static void checkFullscreen() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			player(scenario);
 			unmute(scenario);
 			scenario.onActivity(a -> visibleWebView(a).zoomBy(2));
@@ -122,7 +128,7 @@ final class WebTestSupport {
 					if (getComputedStyle(video).objectFit === 'cover') document.title = 'inline-restored';
 					""", null));
 			await(scenario, a -> title(a, "inline-restored"), "restores inline player styling");
-		}
+		});
 	}
 
 	static void tapCenter(ActivityScenario<MainActivity> scenario) {
@@ -149,7 +155,8 @@ final class WebTestSupport {
 	}
 
 	static WebView visibleWebView(MainActivity activity) {
-		return findWebView(activity.findViewById(R.id.frame_layout));
+		var fragment = MainActivityDelegate.get(activity).getActiveFragment();
+		return fragment == null || fragment.isHidden() ? null : findWebView(fragment.getView());
 	}
 
 	private static WebView findWebView(View view) {
@@ -162,6 +169,55 @@ final class WebTestSupport {
 			}
 		}
 		return null;
+	}
+
+	static void withActivity(Consumer<ActivityScenario<MainActivity>> test) {
+		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+			try {
+				test.accept(scenario);
+			} catch (AssertionError | RuntimeException failure) {
+				// Capture before ActivityScenario.close() tears down the failing UI.
+				try {
+					String run = InstrumentationRegistry.getArguments().getString("sumicarRun");
+					if (run != null && run.matches("[0-9a-f]{32}")) {
+						String file = "/data/local/tmp/sumicar-" + run + "/" + SystemClock.uptimeMillis() + ".png";
+						var fd = getInstrumentation().getUiAutomation().executeShellCommand("screencap -p " + file);
+						try (var stream = new ParcelFileDescriptor.AutoCloseInputStream(fd)) {
+							Log.e("SumicarVideo", "Failure screenshot " + file + " " +
+									new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+						}
+					}
+				} catch (Exception error) {
+					failure.addSuppressed(error);
+				}
+				try {
+					scenario.onActivity(activity -> {
+						var fragment = MainActivityDelegate.get(activity).getActiveFragment();
+						WebView web = visibleWebView(activity);
+						String url = web == null ? null : web.getUrl();
+						Uri uri = url == null ? Uri.EMPTY : Uri.parse(url);
+						// Only include paths from local test pages. Exclude credentials and query strings.
+						String page = uri.getHost() == null ? uri.getScheme() :
+								uri.getScheme() + "://" + uri.getHost() +
+										("sumicar.test".equals(uri.getHost()) ? uri.getPath() : "");
+						Log.e("SumicarVideo", "fragment=" + fragment + " url=" + page +
+								" progress=" + (web == null ? "none" : web.getProgress()));
+					});
+				} catch (Exception error) {
+					failure.addSuppressed(error);
+				}
+				throw failure;
+			}
+		}
+	}
+
+	static Rect awaitTouchable(ActivityScenario<MainActivity> scenario, int id) {
+		Rect bounds = new Rect();
+		await(scenario, a -> {
+			View v = a.findViewById(id);
+			return v != null && v.isShown() && v.isEnabled() && v.getGlobalVisibleRect(bounds) && !bounds.isEmpty();
+		}, "touchable " + getInstrumentation().getTargetContext().getResources().getResourceEntryName(id));
+		return bounds;
 	}
 
 	static void await(ActivityScenario<MainActivity> scenario,

@@ -4,6 +4,7 @@ import static android.view.KeyEvent.KEYCODE_BACK;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 import static me.aap.fermata.ui.WebTestSupport.asset;
 import static me.aap.fermata.ui.WebTestSupport.await;
+import static me.aap.fermata.ui.WebTestSupport.awaitTouchable;
 import static me.aap.fermata.ui.WebTestSupport.checkFullscreen;
 import static me.aap.fermata.ui.WebTestSupport.checkSound;
 import static me.aap.fermata.ui.WebTestSupport.shortcut;
@@ -56,7 +57,7 @@ public class PhoneNavigationTest {
 	@Test
 	@androidx.test.filters.SdkSuppress(minSdkVersion = 29)
 	public void stalledPageOffersRecoveryAndClearsPromptWhenResponsive() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			scenario.onActivity(a -> loadPage(visibleWebView(a), FIRST_PAGE, "Stall"));
 			await(scenario, a -> "Stall".equals(visibleWebView(a).getTitle()), "loads local page");
@@ -70,12 +71,12 @@ public class PhoneNavigationTest {
 			await(scenario, a -> a.findViewById(R.id.web_retry) == null, "clears prompt after recovery");
 			scenario.onActivity(a -> a.findViewById(R.id.web_rescue).performClick());
 			await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode(), "exits fullscreen");
-		}
+		});
 	}
 
 	@Test
 	public void rescueExitsOrRecreatesFullscreenPage() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			WebView[] original = new WebView[1];
 			scenario.onActivity(a -> {
@@ -106,13 +107,13 @@ public class PhoneNavigationTest {
 						a.findViewById(R.id.web_rescue) == null && visibleWebView(a) != null &&
 						(visibleWebView(a) != original[0]) == hold, "recovers fullscreen page");
 			}
-		}
+		});
 	}
 
 	@Test
 	@androidx.test.filters.SdkSuppress(minSdkVersion = 29)
 	public void rendererLossRecreatesPageAndStopsCrashLoop() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			WebView[] original = new WebView[1];
 			for (int attempt = 0; attempt < 2; attempt++) {
@@ -150,12 +151,12 @@ public class PhoneNavigationTest {
 					await(scenario, a -> page.equals(visibleWebView(a).getUrl()), "allows manual retry");
 				}
 			}
-		}
+		});
 	}
 
 	@Test
 	public void fullscreenPreservesPlayerTouchHandler() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			AtomicBoolean tapped = new AtomicBoolean();
 			View[] target = new View[1];
@@ -174,12 +175,12 @@ public class PhoneNavigationTest {
 			tapCenter(scenario);
 			assertTrue("WebView player receives the entire gesture", tapped.get());
 			scenario.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
-		}
+		});
 	}
 
 	@Test
 	public void fullscreenSessionOwnsSurfaceUntilWebViewHidesIt() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			scenario.onActivity(a -> {
 				var web = visibleWebView(a);
@@ -217,12 +218,12 @@ public class PhoneNavigationTest {
 				chrome.onHideCustomView();
 				assertTrue("page still owns fullscreen", MainActivityDelegate.get(a).isVideoMode());
 			});
-		}
+		});
 	}
 
 	@Test
 	public void pendingExitSurvivesPauseAndMissingAcknowledgement() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			WebView[] web = new WebView[1];
 			View[] oldPlayer = new View[1];
@@ -248,7 +249,7 @@ public class PhoneNavigationTest {
 				web[0].getWebChromeClient().onHideCustomView();
 				assertTrue(MainActivityDelegate.get(a).isVideoMode());
 			});
-		}
+		});
 	}
 
 	private static void enableCarWebView(WebView web) {
@@ -274,7 +275,7 @@ public class PhoneNavigationTest {
 
 	@Test
 	public void fullscreenSurvivesFiftyCycles() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			WebView[] web = new WebView[1];
 			scenario.onActivity(a -> {
@@ -301,8 +302,7 @@ public class PhoneNavigationTest {
 				tapBackdrop(scenario);
 				await(scenario, a -> !a.findViewById(R.id.web_panel).isShown(), "hides controls " + i);
 				tapBackdrop(scenario);
-				await(scenario, a -> a.findViewById(R.id.web_toggle).getGlobalVisibleRect(new Rect()),
-						"restores controls " + i);
+				awaitTouchable(scenario, R.id.web_toggle);
 				getInstrumentation().waitForIdleSync();
 				scenario.onActivity(a -> a.findViewById(R.id.web_exit).performClick());
 				await(scenario, a -> a.findViewById(R.id.web_controls) == null &&
@@ -315,12 +315,12 @@ public class PhoneNavigationTest {
 				await(scenario, a -> expected.equals(web[0].getTitle()), "restores inline playback " + i);
 			}
 			android.util.Log.i("SumicarVideo", "cycles_completed count=50");
-		}
+		});
 	}
 
 	@Test
 	public void nativeVideoControlsExitWhileScriptIsBusy() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			WebView[] web = new WebView[1];
 			scenario.onActivity(a -> {
@@ -356,9 +356,7 @@ public class PhoneNavigationTest {
 			tapBackdrop(scenario);
 			scenario.onActivity(a -> assertTrue(!a.findViewById(R.id.web_panel).isShown()));
 			tapBackdrop(scenario);
-			Rect exit = new Rect();
-			await(scenario, a -> a.findViewById(R.id.web_exit).getGlobalVisibleRect(exit), "responds to tap");
-			tap(exit);
+			tap(awaitTouchable(scenario, R.id.web_exit));
 			await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() &&
 					a.findViewById(R.id.web_controls) == null, "removes overlay without waiting for JS");
 			scenario.onActivity(a -> assertEquals("busy", web[0].getTitle()));
@@ -366,12 +364,12 @@ public class PhoneNavigationTest {
 			scenario.onActivity(a -> web[0].evaluateJavascript(
 					"if (movie.offsetWidth === 160) document.title = 'inline'", null));
 			await(scenario, a -> "inline".equals(web[0].getTitle()), "restores CSS after the stall");
-		}
+		});
 	}
 
 	@Test
 	public void phoneWebVideoControls() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			WebView[] web = new WebView[1];
 			for (int tab : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.web_browser_fragment}) {
@@ -405,12 +403,11 @@ public class PhoneNavigationTest {
 				});
 				await(scenario, a -> "speed1.25".equals(web[0].getTitle()), "opens test video");
 				tapCenter(scenario);
-				Rect button = new Rect();
-				await(scenario, a -> a.findViewById(R.id.web_toggle) != null && web[0].isShown() &&
-						a.findViewById(R.id.web_toggle).getGlobalVisibleRect(button), "lays out native playback");
+				await(scenario, a -> web[0].isShown(), "shows WebView");
+				Rect button = awaitTouchable(scenario, R.id.web_toggle);
 				tap(button);
 				await(scenario, a -> "play".equals(web[0].getTitle()), "plays the selected video");
-				tap(button);
+				tap(awaitTouchable(scenario, R.id.web_toggle));
 				await(scenario, a -> "pause".equals(web[0].getTitle()), "pauses the same video");
 				scenario.onActivity(a -> {
 					assertTrue(!a.findViewById(R.id.web_previous).isShown());
@@ -430,14 +427,11 @@ public class PhoneNavigationTest {
 							player.nextVideo = () => document.title = 'next';
 							""", null);
 				});
-				Rect track = new Rect();
-				await(scenario, a -> a.findViewById(R.id.web_next).isShown() &&
-						a.findViewById(R.id.web_next).getGlobalVisibleRect(track), "shows next");
+				Rect track = awaitTouchable(scenario, R.id.web_next);
 				assertEquals(button.centerY(), track.centerY(), 1);
 				tap(track);
 				await(scenario, a -> "next".equals(web[0].getTitle()), "plays next without closing");
-				await(scenario, a -> a.findViewById(R.id.web_previous).isShown() &&
-						a.findViewById(R.id.web_previous).getGlobalVisibleRect(track), "shows previous");
+				track = awaitTouchable(scenario, R.id.web_previous);
 				assertEquals(button.centerY(), track.centerY(), 1);
 				tap(track);
 				await(scenario, a -> "previous".equals(web[0].getTitle()), "plays previous without closing");
@@ -453,8 +447,7 @@ public class PhoneNavigationTest {
 				scenario.onActivity(a -> tapVideo(a, MotionEvent.ACTION_CANCEL));
 				await(scenario, a -> "speed1.25".equals(web[0].getTitle()), "cancel restores the previous speed");
 				tapCenter(scenario);
-				await(scenario, a -> a.findViewById(R.id.web_seek).getGlobalVisibleRect(button), "shows timeline");
-				tap(button);
+				tap(awaitTouchable(scenario, R.id.web_seek));
 				await(scenario, a -> "at50".equals(web[0].getTitle()), "seeks to midpoint");
 				tapBackdrop(scenario);
 				await(scenario, a -> !a.findViewById(R.id.web_toggle).isShown(), "hides transport");
@@ -476,7 +469,7 @@ public class PhoneNavigationTest {
 						""", null));
 				await(scenario, a -> "inline".equals(web[0].getTitle()), "restores the original inline player");
 			}
-		}
+		});
 	}
 
 	private static void tapBackdrop(ActivityScenario<MainActivity> scenario) {
@@ -500,79 +493,76 @@ public class PhoneNavigationTest {
 		var prefs = getInstrumentation().getTargetContext().getSharedPreferences("web", 0);
 		String previous = prefs.getString("VIDEO_SCALE", null);
 		prefs.edit().putString("VIDEO_SCALE", "none").apply();
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
-			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
-			WebView[] web = new WebView[1];
-			scenario.onActivity(a -> {
-				web[0] = visibleWebView(a);
-				enableCarWebView(web[0]);
-				web[0].loadDataWithBaseURL("https://m.youtube.com/watch?v=test", """
-						<meta name="viewport" content="width=device-width">
-						<style>
-						#player-container-id, button {position:fixed;inset:0}
-						#player-container-id video {object-fit:cover !important}
-						:fullscreen button {inset:auto 0 0 auto}
-						</style>
-						<div id="player-container-id">
-						  <video muted playsinline></video>
-						  <button class="fullscreen-icon">Fullscreen</button>
-						</div>
-						<script>
-						const player = document.querySelector('div');
-						const video = document.querySelector('video');
-						const canvas = document.createElement('canvas');
-						video.srcObject = canvas.captureStream(10);
-						setInterval(() => canvas.getContext('2d').fillRect(0, 0, 80, 80), 100);
-						video.onplaying = () => document.title = 'playing';
-						video.play();
-						let exits = 0, enteredAt;
-						// After exit the site switches layouts without the Fullscreen API.
-						player.onclick = () => {
-						  if (!exits) player.requestFullscreen();
-						  else document.title = 'site-controls';
-						};
-						setInterval(() => {
-						  const r = video.getBoundingClientRect();
-						  if (video.paused || document.fullscreenElement) return;
-						  if (r.width >= innerWidth - 2 && r.height >= innerHeight - 2) {
-						    if (enteredAt == null) enteredAt = video.currentTime;
-						    if (video.currentTime > enteredAt && getComputedStyle(video).objectFit === 'scale-down')
-						      document.title = 'expanded';
-						  } else if (enteredAt != null) {
-						    enteredAt = null;
-						    const button = player.querySelector('button');
-						    button.replaceWith(button.cloneNode(true));
-						    player.style.cssText = "transform:scale(1);transition:all 0.2s";
-						    document.title = 'inline' + (++exits);
-						  }
-						}, 60);
-						</script>
-						""", "text/html", "UTF-8", "https://m.youtube.com/watch?v=test");
+		try {
+			WebTestSupport.withActivity(scenario -> {
+				await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+				WebView[] web = new WebView[1];
+				scenario.onActivity(a -> {
+					web[0] = visibleWebView(a);
+					enableCarWebView(web[0]);
+					web[0].loadDataWithBaseURL("https://m.youtube.com/watch?v=test", """
+							<meta name="viewport" content="width=device-width">
+							<style>
+							#player-container-id, button {position:fixed;inset:0}
+							#player-container-id video {object-fit:cover !important}
+							:fullscreen button {inset:auto 0 0 auto}
+							</style>
+							<div id="player-container-id">
+							  <video muted playsinline></video>
+							  <button class="fullscreen-icon">Fullscreen</button>
+							</div>
+							<script>
+							const player = document.querySelector('div');
+							const video = document.querySelector('video');
+							const canvas = document.createElement('canvas');
+							video.srcObject = canvas.captureStream(10);
+							setInterval(() => canvas.getContext('2d').fillRect(0, 0, 80, 80), 100);
+							video.onplaying = () => document.title = 'playing';
+							video.play();
+							let exits = 0, enteredAt;
+							// After exit the site switches layouts without the Fullscreen API.
+							player.onclick = () => {
+							  if (!exits) player.requestFullscreen();
+							  else document.title = 'site-controls';
+							};
+							setInterval(() => {
+							  const r = video.getBoundingClientRect();
+							  if (video.paused || document.fullscreenElement) return;
+							  if (r.width >= innerWidth - 2 && r.height >= innerHeight - 2) {
+							    if (enteredAt == null) enteredAt = video.currentTime;
+							    if (video.currentTime > enteredAt && getComputedStyle(video).objectFit === 'scale-down')
+							      document.title = 'expanded';
+							  } else if (enteredAt != null) {
+							    enteredAt = null;
+							    const button = player.querySelector('button');
+							    button.replaceWith(button.cloneNode(true));
+							    player.style.cssText = "transform:scale(1);transition:all 0.2s";
+							    document.title = 'inline' + (++exits);
+							  }
+							}, 60);
+							</script>
+							""", "text/html", "UTF-8", "https://m.youtube.com/watch?v=test");
+				});
+				// YouTube may enter fullscreen on playback before the first tap.
+				await(scenario, a -> "playing".equals(web[0].getTitle()) ||
+						"expanded".equals(web[0].getTitle()), "starts YouTube video");
+				for (int i = 0; i < 3; i++) {
+					boolean[] inline = new boolean[1];
+					scenario.onActivity(a -> inline[0] = a.findViewById(R.id.web_controls) == null);
+					if (inline[0]) tapCenter(scenario);
+					await(scenario, a -> "expanded".equals(web[0].getTitle()), "opens YouTube player");
+					await(scenario, a -> a.findViewById(R.id.web_controls) != null &&
+							a.findViewById(R.id.web_toggle).isShown() && web[0].isShown(), "native controls over video");
+					tapBackdrop(scenario);
+					await(scenario, a -> !a.findViewById(R.id.web_panel).isShown(), "tap hides native controls");
+					tapBackdrop(scenario);
+					await(scenario, a -> a.findViewById(R.id.web_panel).isShown(), "non-seekable live controls return");
+					String expected = "inline" + (i + 1);
+					tap(awaitTouchable(scenario, R.id.web_rescue));
+					await(scenario, a -> expected.equals(web[0].getTitle()) && web[0].isShown() &&
+							!MainActivityDelegate.get(a).isVideoMode(), "returns to inline playback");
+				}
 			});
-			// YouTube may enter fullscreen on playback before the first tap.
-			await(scenario, a -> "playing".equals(web[0].getTitle()) ||
-					"expanded".equals(web[0].getTitle()), "starts YouTube video");
-			for (int i = 0; i < 3; i++) {
-				boolean[] inline = new boolean[1];
-				scenario.onActivity(a -> inline[0] = a.findViewById(R.id.web_controls) == null);
-				if (inline[0]) tapCenter(scenario);
-				await(scenario, a -> "expanded".equals(web[0].getTitle()), "opens YouTube player");
-				await(scenario, a -> a.findViewById(R.id.web_controls) != null &&
-						a.findViewById(R.id.web_toggle).isShown() && web[0].isShown(), "native controls over video");
-				tapBackdrop(scenario);
-				await(scenario, a -> !a.findViewById(R.id.web_panel).isShown(), "tap hides native controls");
-				tapBackdrop(scenario);
-				await(scenario, a -> a.findViewById(R.id.web_panel).isShown(), "non-seekable live controls return");
-				String expected = "inline" + (i + 1);
-				Rect rescue = new Rect();
-				await(scenario, a -> {
-					View button = a.findViewById(R.id.web_rescue);
-					return button != null && button.getGlobalVisibleRect(rescue);
-				}, "lays out rescue button");
-				tap(rescue);
-				await(scenario, a -> expected.equals(web[0].getTitle()) && web[0].isShown() &&
-						!MainActivityDelegate.get(a).isVideoMode(), "returns to inline playback");
-			}
 		} finally {
 			prefs.edit().putString("VIDEO_SCALE", previous).apply();
 		}
@@ -580,7 +570,7 @@ public class PhoneNavigationTest {
 
 	@Test
 	public void carPlayerSwipeDown() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null,
 					"opens YouTube WebView");
 			WebView[] web = new WebView[1];
@@ -657,7 +647,7 @@ public class PhoneNavigationTest {
 				await(scenario, a -> a.findViewById(R.id.web_controls) == null && web[0].isShown(),
 						"returns to inline player " + i);
 			}
-		}
+		});
 	}
 
 	private static void tap(Rect bounds) {
@@ -685,7 +675,7 @@ public class PhoneNavigationTest {
 
 	@Test
 	public void reopenActivePlayerAfterPreviewAdded() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			WebView[] web = new WebView[1];
 			scenario.onActivity(a -> {
@@ -725,12 +715,12 @@ public class PhoneNavigationTest {
 			await(scenario, a -> "expanded".equals(web[0].getTitle()), "reopens visible player");
 			tapCenter(scenario);
 			await(scenario, a -> "tapped".equals(web[0].getTitle()), "reopened player receives tap");
-		}
+		});
 	}
 
 	@Test
 	public void fullscreenPlayerReceivesTaps() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			WebView[] web = new WebView[1];
 			scenario.onActivity(a -> {
@@ -769,12 +759,12 @@ public class PhoneNavigationTest {
 				await(scenario, a -> "ready".equals(web[0].getTitle()) && web[0].isShown() &&
 						MainActivityDelegate.get(a).isVideoMode() == (exit == 0), "returns to the page " + i);
 			}
-		}
+		});
 	}
 
 	@Test
 	public void youtubePageFullscreenWithInlinePreview() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null,
 					"opens YouTube WebView");
 			scenario.onActivity(a -> visibleWebView(a).loadDataWithBaseURL(FIRST_PAGE, """
@@ -808,12 +798,12 @@ public class PhoneNavigationTest {
 			await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.nav_bar).isShown() && visibleWebView(a) != null &&
 					"playing".equals(visibleWebView(a).getTitle()) && selected(a, R.id.youtube_fragment),
 					"Back exits fullscreen on YouTube");
-		}
+		});
 	}
 
 	@Test
 	public void pageFullscreenWithoutVideo() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
 			for (int tab : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment}) {
 				scenario.onActivity(a -> {
@@ -832,12 +822,12 @@ public class PhoneNavigationTest {
 				await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.nav_bar).isShown() && selected(a, tab) &&
 						loaded.test(a), "Back restores the same page and tab");
 			}
-		}
+		});
 	}
 
 	@Test
 	public void settingsNavigation() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
 			scenario.onActivity(a -> a.findViewById(R.id.floating_button).performClick());
 			await(scenario, a -> a.findViewById(R.id.settings_fragment) != null, "shows Settings in menu");
@@ -858,12 +848,12 @@ public class PhoneNavigationTest {
 			scenario.onActivity(a -> a.findViewById(R.id.settings_back).performClick());
 			await(scenario, a -> visibleWebView(a) != null && a.findViewById(R.id.floating_button).isShown() &&
 					!MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.nav_bar).isShown(), "restores only the floating button on YouTube");
-		}
+		});
 	}
 
 	@Test
 	public void changeDoubleClickBindingByTouch() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> a.findViewById(R.id.floating_button).isShown(), "shows menu button");
 			scenario.onActivity(a -> shortcut(a, R.id.settings_fragment));
 			await(scenario, a -> settingsPage(a, R.string.settings), "opens Settings");
@@ -899,7 +889,7 @@ public class PhoneNavigationTest {
 			} finally {
 				scenario.onActivity(a -> Key.getPrefs().applyIntPref(pref, original));
 			}
-		}
+		});
 	}
 
 	private static View preference(MainActivity a, String label) {
@@ -929,12 +919,14 @@ public class PhoneNavigationTest {
 		boolean resume = prefs.getBoolean("YT_RESUME_LAST", false);
 		prefs.edit().remove("YT_RESUME_LAST")
 				.putString("YT_LAST_VIDEO_URL", "https://m.youtube.com/watch?v=abcdefghijk").apply();
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
-			await(scenario, a -> visibleWebView(a) != null && visibleWebView(a).getUrl() != null,
-					"loads YouTube");
-			getInstrumentation().waitForIdleSync();
-			scenario.onActivity(a -> assertEquals("https://m.youtube.com/",
-					visibleWebView(a).getUrl()));
+		try {
+			WebTestSupport.withActivity(scenario -> {
+				await(scenario, a -> visibleWebView(a) != null && visibleWebView(a).getUrl() != null,
+						"loads YouTube");
+				getInstrumentation().waitForIdleSync();
+				scenario.onActivity(a -> assertEquals("https://m.youtube.com/",
+						visibleWebView(a).getUrl()));
+			});
 		} finally {
 			var editor = prefs.edit().putString("YT_LAST_VIDEO_URL", previous);
 			if (configured) editor.putBoolean("YT_RESUME_LAST", resume);
@@ -945,7 +937,7 @@ public class PhoneNavigationTest {
 
 	@Test
 	public void floatingButtonDoubleTapKeepsYoutubeOpen() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment) &&
 					a.findViewById(R.id.floating_button).isShown(), "shows menu button on YouTube");
 			scenario.onActivity(a -> {
@@ -963,12 +955,12 @@ public class PhoneNavigationTest {
 			getInstrumentation().waitForIdleSync();
 			scenario.onActivity(a -> assertEquals(R.id.youtube_fragment,
 					MainActivityDelegate.get(a).getActiveFragmentId()));
-		}
+		});
 	}
 
 	@Test
 	public void appShortcutsOpenHome() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null, "opens YouTube");
 			for (int id : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment}) {
 				String home = id == R.id.youtube_fragment ? "https://m.youtube.com/" : "https://fptplay.vn/";
@@ -990,16 +982,15 @@ public class PhoneNavigationTest {
 					await(scenario, a -> selected(a, id) && home.equals(visibleWebView(a).getUrl()), "returns to " + home);
 				}
 			}
-		}
+		});
 	}
 
 	@Test
 	public void fptRedirectWithoutHistory() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			scenario.onActivity(a -> shortcut(a, R.id.fpt_play_fragment));
-			await(scenario, a -> MainActivityDelegate.get(a).getActiveFragmentId() == R.id.fpt_play_fragment &&
-					visibleWebView(a) != null, "opens FPT Play");
+			awaitFptHome(scenario);
 			String html = asset("redirect.html");
 			String home = "https://fptplay.vn/";
 			scenario.onActivity(a -> {
@@ -1012,20 +1003,20 @@ public class PhoneNavigationTest {
 			await(scenario, a -> !visibleWebView(a).canGoBack(), "redirect has no history");
 			scenario.onActivity(a -> shortcut(a, R.id.nav_back));
 			await(scenario, a -> home.equals(visibleWebView(a).getUrl()), "returns to FPT home");
-		}
+		});
 	}
 
 	@Test
 	public void mainTabsAndBackNavigation() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
 			scenario.onActivity(a -> {
 				assertTrue(!a.findViewById(R.id.nav_bar).isShown());
 				assertTrue(!a.findViewById(R.id.control_panel).isShown());
 				shortcut(a, R.id.fpt_play_fragment);
 			});
-			await(scenario, a -> selected(a, R.id.fpt_play_fragment) && visibleWebView(a) != null &&
-					MainActivityDelegate.get(a).getActiveFragmentId() == R.id.fpt_play_fragment, "selects FPT Play");
+			// The shortcut can still be opening home after the selected tab changes.
+			awaitFptHome(scenario);
 			scenario.onActivity(a -> {
 				visibleWebView(a).stopLoading();
 				loadPage(visibleWebView(a), FIRST_PAGE, "FPT home");
@@ -1076,12 +1067,12 @@ public class PhoneNavigationTest {
 			getInstrumentation().sendKeyDownUpSync(KEYCODE_BACK);
 			await(scenario, a -> selected(a, R.id.youtube_fragment) && a.hasWindowFocus(),
 					"one Back from Browser root returns to foreground YouTube");
-		}
+		});
 	}
 
 	@Test
 	public void menuProfilesAndSettingsAccess() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens YouTube");
 			scenario.onActivity(a -> {
 				var phone = FloatingMenu.prefs(a, false);
@@ -1105,12 +1096,12 @@ public class PhoneNavigationTest {
 			await(scenario, a -> settingsPage(a, R.string.floating_menu), "opens menu editor");
 			scenario.onActivity(a -> a.findViewById(R.id.settings_back).performClick());
 			await(scenario, a -> settingsPage(a, R.string.settings), "returns from editor");
-		}
+		});
 	}
 
 	@Test
 	public void autoHideAndWake() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens YouTube");
 			scenario.onActivity(a -> FloatingMenu.prefs(a, false).edit().putInt("timeout", 3).apply());
 			await(scenario, a -> a.findViewById(R.id.floating_button).getVisibility() == View.INVISIBLE,
@@ -1126,12 +1117,12 @@ public class PhoneNavigationTest {
 				FloatingMenu.prefs(a, false).edit().remove("timeout").apply();
 				assertTrue(a.findViewById(R.id.floating_button).isShown());
 			});
-		}
+		});
 	}
 
 	@Test
 	public void controlsOnlyOverlayNativeFullscreen() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens YouTube");
 			scenario.onActivity(a -> {
 				var d = MainActivityDelegate.get(a);
@@ -1149,7 +1140,15 @@ public class PhoneNavigationTest {
 				assertTrue(!d.getControlPanel().isShown());
 				d.getBody().setMode(BodyLayout.Mode.FRAME);
 			});
-		}
+		});
+	}
+
+	private static void awaitFptHome(ActivityScenario<MainActivity> scenario) {
+		await(scenario, a -> {
+			WebView web = visibleWebView(a);
+			return selected(a, R.id.fpt_play_fragment) && web != null &&
+					"https://fptplay.vn/".equals(web.getUrl());
+		}, "opens FPT Play home before injecting local history");
 	}
 
 	private static void loadPage(WebView web, String url, String title) {

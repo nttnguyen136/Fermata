@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import time
+import uuid
 import xml.etree.ElementTree as ET
 
 from emulator import ADB, ROOT, devices, wait_ready
@@ -20,7 +21,7 @@ if FLAVOR not in ("mobile", "auto"):
 CLASS = "me.aap.fermata.ui." + ("AutoNavigationTest" if FLAVOR == "auto" else "PhoneNavigationTest")
 SOURCE = ROOT / f"fermata/src/androidTest{FLAVOR.title()}/java" / (CLASS.replace(".", "/") + ".java")
 RESULTS = ROOT / "fermata/build/outputs/androidTest-results/connected/debug/flavors" / FLAVOR
-REPORTS = ROOT / "build/phone-tests"
+REPORTS = Path(os.environ.get("SUMICAR_TEST_REPORTS", ROOT / "build/phone-tests"))
 
 
 def required_tests():
@@ -112,6 +113,10 @@ def run():
         shutil.rmtree(destination)
     destination.mkdir(parents=True)
     adb = [ADB, "-s", serial]
+    run_id = uuid.uuid4().hex
+    remote = f"/data/local/tmp/sumicar-{run_id}"
+    options_for_run = [*options, f"-Pandroid.testInstrumentationRunnerArguments.sumicarRun={run_id}"]
+    subprocess.run([*adb, "shell", "mkdir", remote], check=True, timeout=15)
     log = destination / "logcat.txt"
     # Only capture the test process diagnostics. Never clear the device's log buffers.
     with log.open("w") as output:
@@ -120,11 +125,14 @@ def run():
         try:
             started = time.time_ns()
             result = subprocess.run(["./gradlew", f":fermata:connected{FLAVOR.title()}DebugAndroidTest",
-                                     "-PABI=x86_64", *options],
+                                     "-PABI=x86_64", *options_for_run],
                                     cwd=ROOT, env=dict(os.environ, ANDROID_SERIAL=serial))
         finally:
             logger.terminate()
             logger.wait(timeout=10)
+            # Each assertion captures the UI while the failing Activity is still open.
+            subprocess.run([*adb, "pull", remote + "/.", destination], timeout=30, check=True)
+            subprocess.run([*adb, "shell", "rm", "-r", remote], timeout=15, check=True)
     # -T 1 may include the last record from the previous run. Use an explicit boundary.
     events = log.read_text(errors="replace").splitlines()
     data = metrics(events[events.index("suite_started")+1:] if "suite_started" in events else [])
@@ -143,8 +151,9 @@ def run():
         if FLAVOR == "mobile" and not options and not required_metrics <= data["latency_ms"].keys():
             raise ValueError("Incomplete fullscreen diagnostics")
     except (ValueError, ET.ParseError, subprocess.CalledProcessError):
-        with (destination / "failure.png").open("wb") as screenshot:
-            subprocess.run([*adb, "exec-out", "screencap", "-p"], stdout=screenshot, timeout=15)
+        if not any(destination.glob("*.png")):
+            with (destination / "after-run.png").open("wb") as screenshot:
+                subprocess.run([*adb, "exec-out", "screencap", "-p"], stdout=screenshot, timeout=15)
         print(f"Diagnostics: {destination}", file=sys.stderr)
         raise
     print(f"{CLASS} passed: {len(expected)} tests on {serial} ({orientation}): {sorted(expected)}")

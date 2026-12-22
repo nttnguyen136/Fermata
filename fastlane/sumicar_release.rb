@@ -36,6 +36,22 @@ module SumicarRelease
     system("python3", "scripts/check-mobile-bundle.py", aab, code.to_s, exception: true)
   end
 
+  def self.previous_bundle(output, code)
+    files = if ENV["SUMICAR_PREVIOUS_AAB"]
+              [File.expand_path(ENV.fetch("SUMICAR_PREVIOUS_AAB"))]
+            else
+              Dir.glob(File.join(output, "play/sumicar-*.aab"))
+            end
+    previous = files.filter_map do |file|
+      version = File.basename(file)[/-(\d+)\.aab\z/, 1]&.to_i
+      [version, file] if version && version < code && File.file?("#{file}.sha256")
+    end.max
+    raise "Set SUMICAR_PREVIOUS_AAB to an older sumicar-<name>-<code>.aab with its .sha256" unless previous
+    file = previous.last
+    raise "Previous AAB checksum mismatch" unless Digest::SHA256.file(file).hexdigest == File.read("#{file}.sha256").strip
+    previous
+  end
+
   def self.with_play_state
     service = Google::Apis::AndroidpublisherV3::AndroidPublisherService.new
     File.open(ENV.fetch("SUPPLY_JSON_KEY")) do |key|

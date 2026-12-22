@@ -51,6 +51,8 @@ python3 scripts/emulator.py stop
 - [CI](../.github/workflows/mobile-checks.yml) chạy cùng lệnh kiểm thử trên AVD của runner. [Trình kiểm tra JUnit](../scripts/test-phone-navigation.py) đối chiếu mọi phương thức `@Test` của [PhoneNavigationTest](../fermata/src/androidTestMobile/java/me/aap/fermata/ui/PhoneNavigationTest.java) với XML mới đúng thiết bị. Thiếu, trùng, bỏ qua hoặc lỗi đều khiến lượt chạy thất bại.
 - Dùng `python3 -m unittest discover -s scripts/tests` để kiểm tra công cụ trên máy phát triển. Xem [kiểm thử Projection](android-auto.md#kiểm-thử-android-auto) cho điện thoại kết nối DHU hoặc xe.
 
+Khi viết test chạm vào nút, dùng `WebTestSupport.awaitTouchable` để chờ nút hiện, được bật và có vùng chạm trên màn hình. Khi đổi tab, lấy WebView từ fragment đang hoạt động. Trên FPT Play, đợi URL trang chủ trước khi nạp lịch sử giả lập để tránh ghi đè trang thử nghiệm.
+
 ### Tách lỗi phụ thuộc trạng thái
 
 Dùng cùng AVD để chạy riêng một ca, chạy nhóm trong cùng phiên và chạy trọn bộ. Trình chạy kiểm tra tên trước khi build, đối chiếu XML với danh sách yêu cầu và từ chối kết quả thiếu, thừa, trùng, bỏ qua hoặc sai thiết bị. JUnit quyết định thứ tự trong nhóm.
@@ -68,7 +70,7 @@ Trong `build/phone-tests/`, báo cáo riêng nằm ở `isolated/<tên>/<hướn
 
 ## Đọc kết quả
 
-Mở `build/phone-tests/<hướng>/` hoặc tải artifact `sumicar-mobile-test-results` trong CI. Mỗi lượt lưu XML, `logcat.txt` và `video.json`. Khi kiểm thử thất bại, `failure.png` ghi lại màn hình lúc trình chạy phát hiện lỗi. Activity có thể đã đóng. Kiểm tra thông tin cá nhân trước khi chia sẻ.
+Mở `build/phone-tests/<hướng>/` hoặc tải artifact `sumicar-mobile-test-results` trong CI. Mỗi lượt lưu XML, `logcat.txt` và `video.json`. Khi assertion lỗi hoặc quá thời gian, `WebTestSupport.withActivity` chụp màn hình trước khi đóng Activity. Tìm dòng `Failure screenshot` trong log để lấy tên ảnh PNG và xem fragment, URL cùng tiến độ tải. Log chỉ giữ đường dẫn của trang thử nghiệm `sumicar.test`. Nếu không lấy được ảnh tại chỗ, `after-run.png` ghi lại trạng thái sau lượt chạy. Kiểm tra thông tin cá nhân trước khi chia sẻ.
 
 Theo dõi trực tiếp bản debug bằng `adb -s SERIAL logcat -s SumicarVideo:I WebRecovery:W`. [VideoDiagnostics](../modules/web/src/main/java/me/aap/fermata/addon/web/VideoDiagnostics.java) chỉ ghi tên sự kiện và thời gian. Báo cáo thống kê số mẫu, trung vị, phân vị 95 và tối đa theo mili giây.
 

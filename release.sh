@@ -2,12 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 usage() {
-    echo "Usage: ./release.sh doctor|build|prepare | ./release.sh verify|internal|production <AAB>" >&2
+    echo "Usage: ./release.sh doctor|build|prepare | ./release.sh verify|test|internal|production <AAB>" >&2
     exit 2
 }
 case "${1:-}" in
     doctor|build|prepare) [[ $# == 1 ]] || usage ;;
-    verify|internal|production) [[ $# == 2 && -f "$2" ]] || usage ;;
+    verify|test|internal|production) [[ $# == 2 && -f "$2" ]] || usage ;;
     *) usage ;;
 esac
 action=$1

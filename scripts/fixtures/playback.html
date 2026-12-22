@@ -1,0 +1,39 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:,">
+<title>Sumicar playback test</title>
+<style>
+  body { margin: 0; background: #15354e }
+  button { position: fixed; inset: 0; font-size: 24px }
+</style>
+<div id="movie_player">
+  <video id="media" playsinline muted></video>
+  <button onclick="media.requestFullscreen()">Sumicar fullscreen test</button>
+</div>
+<script>
+  // Keep the element paused while inspecting controls. Each navigation target
+  // has a distinct position observable through the release app's own timeline.
+  const video = document.querySelector('video');
+  const player = video.parentElement;
+  let position = 30;
+  player.previousVideo = () => position = 30;
+  player.nextVideo = () => position = 60;
+  Object.defineProperties(video, {
+    duration: {value: 120},
+    currentTime: {get: () => position, set: value => position = value}
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d');
+  video.srcObject = canvas.captureStream(10);
+  setInterval(() => {
+    ctx.fillStyle = '#15354e';
+    ctx.fillRect(0, 0, 640, 360);
+    ctx.fillStyle = 'white';
+    ctx.font = '24px sans-serif';
+    ctx.fillText('Sumicar · ' + position + 's', 30, 48);
+  }, 100);
+  video.onplaying = () => position = 31;
+  video.onpause = () => { if (position === 31) position = 32; };
+</script>

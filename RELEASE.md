@@ -5,25 +5,33 @@ Sumicar dùng package `com.nttng.dev.sumicar`, biến thể `mobileRelease`. Ch�
 ## Phát hành bản mới
 
 1. Đồng bộ `master` với `origin/master`. Kiểm tra các thay đổi sẽ đưa vào bản phát hành. Chỉnh `appVersionName` nếu cần và giữ `appVersionCode` ít nhất bằng mốc của các bản đã phát hành ngoài Play.
-2. Chạy [kiểm tra môi trường](#kiểm-tra-môi-trường) bằng `./release.sh doctor`, sau đó chạy `./release.sh prepare`. Lệnh kiểm tra chứng thư upload, thử push Git ở chế độ dry run và chọn mã từ mốc lớn nhất trong catalog, các kênh, AAB và APK trên Play, cộng một. Sau khi build và kiểm tra AAB, lệnh ghi `appVersionCode` mới vào catalog và lưu AAB cùng file `.sha256` tại `fermata/build/outputs/play/`.
-3. [Kiểm tra bản mobile](#kiểm-tra-bản-mobile) bằng đúng AAB vừa tạo. Nếu thay đổi giao diện xe, WebView hoặc hành vi dùng chung giữa hai flavor, làm thêm [kiểm thử Android Auto](docs/android-auto.md#kiểm-thử-android-auto).
+2. Chạy [kiểm tra môi trường](#kiểm-tra-môi-trường) bằng `./release.sh doctor`, sau đó chạy `./release.sh prepare`. Lệnh kiểm tra chứng thư upload, thử push Git ở chế độ dry run và chọn mã từ mốc lớn nhất trong catalog, các kênh, AAB và APK trên Play, cộng một. Sau khi build và kiểm tra AAB, lệnh ghi `appVersionCode` mới vào catalog và lưu AAB cùng file `.sha256` và `.build.json` tại `fermata/build/outputs/play/`.
+3. Chạy `./release.sh test <đường-dẫn-AAB>` với đúng file vừa tạo, sau đó [kiểm tra tính năng thay đổi](#kiểm-tra-bản-mobile). Nếu thay đổi giao diện xe, WebView hoặc hành vi dùng chung giữa hai flavor, làm thêm [kiểm thử Android Auto](docs/android-auto.md#kiểm-thử-android-auto).
 4. Chạy `./release.sh internal <đường-dẫn-AAB>`. Lệnh kiểm tra chứng thư, package, phiên bản, các module và SHA-256 trước khi upload. Hoàn tất khi Play trả về bản `completed` đúng mã và đúng SHA-256. Nếu lần chạy trước đã phát hành chính AAB này, chạy lại sẽ xác minh bản trên kênh.
 5. Commit mã nguồn và mã phiên bản đã phát hành, rồi push lên `master`. Dùng [link tham gia thử nghiệm](https://play.google.com/apps/testing/com.nttng.dev.sumicar) để cài hoặc cập nhật từ CH Play bằng tài khoản tester.
 
-Ví dụ kiểm tra chữ ký và cấu trúc trước khi upload. Thay đường dẫn ví dụ bằng đường dẫn `prepare` vừa in. `verify` không chạy ứng dụng; hoàn tất bước 3 trước khi chạy `internal`.
+Thay đường dẫn ví dụ bằng đường dẫn `prepare` vừa in. Dùng `verify` khi chỉ cần kiểm tra chữ ký và cấu trúc. Lệnh `test` đã bao gồm bước này.
 
 ```bash
-aab=fermata/build/outputs/play/sumicar-2.0.3-273.aab
-./release.sh verify "$aab"
+aab=fermata/build/outputs/play/sumicar-2.0.4-297.aab
+./release.sh test "$aab"
 ./release.sh internal "$aab"
 ```
 
-Dùng `./release.sh build` để build và kiểm tra tại chỗ với mã hiện tại trong catalog. Để đưa bản Internal testing đã kiểm tra sang Production, dùng chức năng promote trong Play Console. Nếu cần phát hành trực tiếp một AAB mới đã kiểm tra, dùng `./release.sh production "$aab"` sau khi `prepare`.
+Dùng `./release.sh build` để build và kiểm tra tại chỗ với mã hiện tại trong catalog. Dùng AAB tại `fermata/build/outputs/local/` để thử lệnh `test` mà vẫn giữ nguyên bản trong `play/`. Để đưa bản Internal testing đã kiểm tra sang Production, dùng chức năng promote trong Play Console. Nếu cần phát hành trực tiếp một AAB mới đã kiểm tra, dùng `./release.sh production "$aab"` sau khi `prepare` và `test`.
 
 ## Kiểm tra bản mobile
 
-- Trên máy ảo điện thoại, dùng `bundletool build-apks` và `install-apks` với AAB chuẩn bị phát hành. Khi kiểm tra cập nhật, cài bản Internal testing trước với cùng khóa dùng để tạo APK kiểm thử, rồi cài đè bản mới. Kiểm tra mã phiên bản, ứng dụng lên foreground và crash log.
-- Chạy `python3 scripts/emulator.py test --orientation both` trên máy ảo x86_64 theo [hướng dẫn kiểm thử](docs/web-fullscreen.md#chạy-kiểm-thử-trên-linux). Lệnh kiểm tra `mobileDebug`, không phải AAB release hay màn hình ô tô. Bài kiểm tra dùng trang WebView cục bộ để xác minh lịch sử và nút Quay lại. Workflow `Sumicar mobile checks` chạy bài kiểm tra và kiểm tra chế độ cài cùng app của module trong AAB `mobileRelease`.
+Lệnh `./release.sh test "$aab"` cần [ảnh máy ảo API 35 x86_64 và KVM](docs/web-fullscreen.md#chạy-kiểm-thử-trên-linux). Công cụ tạo máy ảo riêng rồi xóa khi hoàn tất. Không chạy song song với phiên Gradle kiểm thử cùng dự án.
+
+1. [Fastlane](fastlane/sumicar_release.rb) chọn AAB có mã cao nhất thấp hơn bản mới kèm `.sha256` trong `fermata/build/outputs/play/`. Nếu máy chưa có bản cũ hoặc cần thử từ một bản cụ thể, đặt `SUMICAR_PREVIOUS_AAB` trỏ tới file `sumicar-<tên>-<mã>.aab` và đặt `.sha256` bên cạnh. Kiểm tra mã cũ trong báo cáo vì thư mục này có thể chứa cả bản đã chuẩn bị nhưng chưa phát hành.
+2. [Kiểm thử cập nhật](scripts/release_smoke.py) dùng bundletool tạo APK từ hai AAB với cùng khóa debug. Công cụ cài bản cũ, mở, cài đè bản mới, kiểm tra thời điểm cài ban đầu, mã phiên bản, ứng dụng ở foreground và crash log. Trên bản mới, công cụ mở [trang cục bộ](scripts/fixtures/playback.html) qua ADB reverse rồi thử toàn màn hình, chuyển video, tua hai hướng, phát, tạm dừng và thoát.
+3. [Trình kiểm tra phát hành](scripts/release_checks.py) chạy toàn bộ `mobileDebug` dọc và ngang, sau đó `autoDebug` ngang. Mỗi lượt có thư mục riêng trong `build/release-tests/<mã>/` gồm `results.json`, ảnh, crash log và [báo cáo instrumentation](docs/web-fullscreen.md#đọc-kết-quả).
+
+Trước khi upload mới lên Internal hoặc Production, Fastlane đối chiếu `.build.json` và `.tested.json` với mã phiên bản, SHA-256 của AAB và nội dung mã nguồn, gồm cả thay đổi chưa commit. Lượt `test` mới xóa kết quả đạt cũ và chỉ ghi lại sau khi mọi bước đều qua. Nếu kiểm thử lỗi, xem báo cáo và chạy lại toàn bộ lệnh `test`. Chạy riêng một ca chỉ phục vụ chẩn đoán. Nếu đổi mã nguồn, bộ kiểm thử hoặc AAB, chạy lại `prepare` và `test`. Có thể xác minh lại AAB đã phát hành trên đúng kênh mà không upload lại.
+
+### Kiểm tra trên dịch vụ thật
+
 - Mở các tính năng đã thay đổi trên AAB release. Ví dụ, mở YouTube và phát video trong WebView. Với FPT Play, mở tab và xác nhận trang thật tải được qua HTTPS. Địa chỉ chính thức là `https://fptplay.vn/`.
 - Sau khi phát hành, xác nhận mã phiên bản rồi thử lại các tính năng trên lượt cài từ CH Play.
 

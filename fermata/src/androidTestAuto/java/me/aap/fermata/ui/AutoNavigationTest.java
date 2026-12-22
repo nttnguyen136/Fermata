@@ -7,7 +7,6 @@ import static org.junit.Assert.assertNull;
 import android.os.SystemClock;
 import android.view.View;
 
-import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.BeforeClass;
@@ -17,7 +16,6 @@ import org.junit.runner.RunWith;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.aap.fermata.R;
-import me.aap.fermata.ui.activity.MainActivity;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 
 @RunWith(AndroidJUnit4.class)
@@ -39,7 +37,7 @@ public class AutoNavigationTest {
 
 	@Test
 	public void standaloneAutoOpensYouTube() {
-		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
+		WebTestSupport.withActivity(scenario -> {
 			long deadline = SystemClock.uptimeMillis() + 15_000;
 			AtomicBoolean selected = new AtomicBoolean();
 			do {
@@ -65,6 +63,6 @@ public class AutoNavigationTest {
 				SystemClock.sleep(100);
 			} while (SystemClock.uptimeMillis() < deadline);
 			fail("Expected YouTube to be the active tab on Auto startup");
-		}
+		});
 	}
 }

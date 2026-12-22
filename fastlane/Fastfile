@@ -3,7 +3,7 @@ require "fileutils"
 require_relative "sumicar_release"
 
 platform :android do
-  desc "Build, prepare, verify, or publish a Sumicar release"
+  desc "Build, prepare, verify, test, or publish a Sumicar release"
   lane :release do |options|
     action = options[:action]
     root = File.expand_path("..", __dir__)
@@ -23,12 +23,15 @@ platform :android do
         end
 
         source = File.join(output, "bundle/mobileRelease/fermata-#{name}-mobile-release.aab")
-        dest = File.join(output, "play/sumicar-#{name}-#{code}.aab")
+        # Local rebuilds must not overwrite a previously prepared Play artifact.
+        dest = File.join(output, action == "prepare" ? "play" : "local", "sumicar-#{name}-#{code}.aab")
+        snapshot = SumicarRelease.capture("python3", "scripts/release_checks.py", "source", code.to_s).strip
         sh("./gradlew", "-I", "fastlane/sign.gradle", "-PAPP_ID=#{SumicarRelease::PACKAGE}",
            "-PreleaseVersionCode=#{code}", ":fermata:bundleMobileRelease")
         SumicarRelease.check_bundle(source, code)
         FileUtils.mkdir_p(File.dirname(dest))
         FileUtils.cp(source, dest)
+        sh("python3", "scripts/release_checks.py", "record", code.to_s, dest, "--source", snapshot)
         if action == "prepare"
           UI.user_error!("Version catalog changed during build") unless File.read(catalog) == versions
           File.write("#{dest}.sha256", Digest::SHA256.file(dest).hexdigest + "\n")
@@ -37,6 +40,14 @@ platform :android do
         UI.success("AAB: #{dest}")
       elsif action == "verify"
         SumicarRelease.check_bundle(options.fetch(:aab), code)
+      elsif action == "test"
+        aab = options.fetch(:aab)
+        FileUtils.rm_f("#{aab}.tested.json")
+        SumicarRelease.check_bundle(aab, code)
+        previous_code, previous = SumicarRelease.previous_bundle(output, code)
+        SumicarRelease.check_bundle(previous, previous_code)
+        sh("python3", "scripts/release_checks.py", "test", code.to_s, aab,
+           "--previous", previous, "--previous-code", previous_code.to_s)
       elsif %w[internal production].include?(action)
         aab = options.fetch(:aab)
         SumicarRelease.check_bundle(aab, code)
@@ -55,6 +66,7 @@ platform :android do
           end
         end
         unless already_published
+          sh("python3", "scripts/release_checks.py", "check", code.to_s, aab)
           upload_to_play_store(
             package_name: SumicarRelease::PACKAGE, json_key: ENV.fetch("SUPPLY_JSON_KEY"),
             aab: aab, track: action, release_status: "completed", skip_upload_apk: true,
