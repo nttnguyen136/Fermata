@@ -118,8 +118,14 @@ class Phone:
         x, y = map(int, self.wait("web_toggle"))
         self.shell("input", "swipe", str(x // 2), str(y * 2 // 3), str(x // 2), str(y // 6), "220")
         self.wait(None, "Video settings opened")
-        self.wait("browser_addr")
         self.screenshot("video-settings")
+        self.tap(None, "Video settings opened")
+        # The same paused fullscreen session must regain Android touch controls.
+        self.wait("video_position", "00:32")
+        self.tap("web_forward")
+        self.wait("video_position", "00:42")
+        self.tap("web_exit")
+        self.wait("browser_addr")
 
 
 def run(serial, previous, current, temp, report):

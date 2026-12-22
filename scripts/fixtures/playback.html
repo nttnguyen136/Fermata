@@ -9,10 +9,15 @@
 <div id="movie_player">
   <video id="media" playsinline muted></video>
   <button onclick="media.requestFullscreen()">Sumicar fullscreen test</button>
-  <button hidden onclick="this.hidden = false; this.textContent = 'Video settings opened'">
+  <button hidden onclick="document.querySelector('bottom-sheet-container').hidden = false">
     <span class="player-settings-icon"></span>
   </button>
 </div>
+<bottom-sheet-container hidden>
+  <bottom-sheet-layout>
+    <button onclick="this.closest('bottom-sheet-container').hidden = true">Video settings opened</button>
+  </bottom-sheet-layout>
+</bottom-sheet-container>
 <script>
   // Keep the element paused while inspecting controls. Each navigation target
   // has a distinct position observable through the release app's own timeline.

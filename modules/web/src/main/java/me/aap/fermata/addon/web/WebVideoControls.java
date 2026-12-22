@@ -124,19 +124,30 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 					if (BuildConfig.D && start != 0) VideoDiagnostics.elapsed("js_" + action, start);
 					try {
 						update(new JSONArray(result == null ? "null" : result));
-						// A live session means the player had no settings button.
-						if ("settings".equals(action)) toggleSpeed();
+						if ("settings".equals(action) && getVisibility() == VISIBLE) toggleSpeed();
 					} catch (JSONException e) {
 						// The document or the video disappeared.
 						web.getWebChromeClient().exitFullScreen();
 						return;
 					}
 					removeCallbacks(poll);
-					postDelayed(poll, panel.getVisibility() == VISIBLE ? 500 : 1000);
+					postDelayed(poll, getVisibility() != VISIBLE ? 150 : panel.getVisibility() == VISIBLE ? 500 : 1000);
 				});
 	}
 
 	private void update(JSONArray state) throws JSONException {
+		// Pass touches through to the site's settings until its last sheet closes.
+		if (state.optBoolean(7)) {
+			if (getVisibility() == VISIBLE) {
+				showPanel(false);
+				setVisibility(INVISIBLE);
+			}
+			return;
+		}
+		if (getVisibility() != VISIBLE) {
+			setVisibility(VISIBLE);
+			showPanel(true);
+		}
 		boolean wasPaused = paused;
 		paused = state.getBoolean(0);
 		if (wasPaused != paused) {

@@ -30,6 +30,8 @@
     const {id, style, path, video} = session;
     window.visualViewport?.removeEventListener('resize', session.fit);
     window.visualViewport?.removeEventListener('scroll', session.fit);
+    session.sheet?.querySelector('ytw-scrim button')?.click();
+    releaseSheet();
     restoreSpeed();
     video.style.setProperty('object-fit', session.previousFit, session.fitPriority);
     session = null;
@@ -75,6 +77,35 @@
         max-width: none !important; max-height: none !important; z-index: 2147483647 !important;
       }
       video[data-sumicar-video]::-webkit-media-controls { display: none !important; }
+      [data-sumicar-sheet] {
+        position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+        padding: 0 !important; border: none !important; margin: 0 !important;
+        background: transparent !important; z-index: 2147483647 !important;
+      }
+      [data-sumicar-sheet], [data-sumicar-sheet] > ytw-scrim, [data-sumicar-sheet] > bottom-sheet-layout {
+        visibility: visible !important;
+      }
+      [data-sumicar-sheet] > ytw-scrim {
+        position: fixed !important; inset: 0 !important; background: #0004 !important;
+      }
+      [data-sumicar-sheet] > bottom-sheet-layout { position: relative; z-index: 1; }
+      [data-sumicar-sheet] .ytSpecBottomSheetLayoutHost {
+        position: fixed !important; left: auto !important; right: 8px !important; bottom: 12px !important;
+        transform: none !important; margin: 0 !important; width: calc(100vw - 16px) !important;
+        max-height: 48vh !important;
+      }
+      [data-sumicar-sheet] .ytSpecBottomSheetLayoutContentWrapper {
+        max-height: none !important; overflow: auto !important; flex: 1;
+      }
+      @media (orientation: portrait) {
+        video[data-sumicar-video][data-sumicar-raised] { object-position: center 27% !important; }
+      }
+      @media (orientation: landscape) {
+        [data-sumicar-sheet] .ytSpecBottomSheetLayoutHost {
+          right: min(66px, 8vw) !important; width: min(376px, 52vw) !important;
+          max-height: calc(100vh - 24px) !important;
+        }
+      }
     `;
     document.head.appendChild(style);
     const id = ++serial;
@@ -122,6 +153,43 @@
     return button ? () => button.click() : null;
   }
 
+  // YouTube mounts its sheet outside the player. Promote it without moving
+  // the DOM nodes, so its own menu, submenus and dismissal handlers stay intact.
+  function releaseSheet() {
+    const sheet = session.sheet;
+    if (!sheet) return;
+    if (session.promoted) {
+      if (sheet.matches(':popover-open')) sheet.hidePopover();
+      sheet.removeAttribute('popover');
+    }
+    sheet.removeAttribute('data-sumicar-sheet');
+    session.video.removeAttribute('data-sumicar-raised');
+    session.sheet = null;
+  }
+
+  function settingsVisible() {
+    if (!session.settingsUntil) return false;
+    const sheet = document.querySelector('bottom-sheet-container:not([hidden])');
+    if (sheet !== session.sheet) {
+      releaseSheet();
+      if (sheet) {
+        session.sheet = sheet;
+        sheet.setAttribute('data-sumicar-sheet', '');
+        session.video.setAttribute('data-sumicar-raised', '');
+        session.promoted = !!sheet.showPopover && !sheet.hasAttribute('popover');
+        if (session.promoted) {
+          sheet.popover = 'manual';
+          sheet.showPopover();
+        }
+      }
+    }
+    // Allow time for the initial render and replacements between submenus.
+    if (sheet) session.settingsUntil = performance.now() + 300;
+    if (performance.now() < session.settingsUntil) return true;
+    session.settingsUntil = 0;
+    return false;
+  }
+
   function command(id, action, value) {
     if (!session || session.id !== id) return null;
     const v = session.video;
@@ -143,10 +211,9 @@
               'button[aria-label="Settings"], button[aria-label="Cài đặt"]');
           const button = icon?.closest('button, [role="button"]') || icon;
           if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') break;
-          // The sheet lives outside the video path and needs WebView touch input.
-          close();
           button.click();
-          return null;
+          session.settingsUntil = performance.now() + 1000;
+          break;
         }
         case 'previous':
         case 'next':
@@ -184,7 +251,7 @@
           break;
       }
     } catch (_) { /* Live streams may reject seeking or speed changes. */ }
-    return [v.paused, v.currentTime, min, Number.isFinite(max) ? max : 0, v.playbackRate, !!previous, !!next];
+    return [v.paused, v.currentTime, min, Number.isFinite(max) ? max : 0, v.playbackRate, !!previous, !!next, settingsVisible()];
   }
 
   function playingSound() {
