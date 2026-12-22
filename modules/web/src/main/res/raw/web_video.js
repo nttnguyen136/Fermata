@@ -31,6 +31,7 @@
     window.visualViewport?.removeEventListener('resize', session.fit);
     window.visualViewport?.removeEventListener('scroll', session.fit);
     restoreSpeed();
+    video.style.setProperty('object-fit', session.previousFit, session.fitPriority);
     session = null;
     style.remove();
     for (const node of path) node.removeAttribute('data-sumicar-path');
@@ -69,7 +70,7 @@
         display: block !important; position: fixed !important; inset: 0 !important;
         margin: 0 !important; padding: 0 !important; border: none !important;
         transform: none !important; transition: none !important; visibility: visible !important;
-        object-fit: var(--sumicar-fit, contain) !important; object-position: center !important;
+        object-position: center !important;
         width: 100vw !important; height: 100vh !important; background: black !important;
         max-width: none !important; max-height: none !important; z-index: 2147483647 !important;
       }
@@ -91,7 +92,11 @@
     fit();
     viewport?.addEventListener('resize', fit);
     viewport?.addEventListener('scroll', fit);
-    session = {id, video, path, style, fit};
+    // A player ID selector with !important can beat the fullscreen stylesheet.
+    const previousFit = video.style.objectFit;
+    const fitPriority = video.style.getPropertyPriority('object-fit');
+    video.style.setProperty('object-fit', 'var(--sumicar-fit, contain)', 'important');
+    session = {id, video, path, style, fit, previousFit, fitPriority};
     const box = video.getBoundingClientRect();
     if (!style.sheet || Math.abs(box.left - (viewport?.offsetLeft || 0)) > 2 ||
         Math.abs(box.top - (viewport?.offsetTop || 0)) > 2 ||
@@ -154,15 +159,29 @@
     const video = findVideo(document, true);
     if (!video) return null;
     const videos = Array.from(document.querySelectorAll('video'));
-    return [video.volume, video.id, videos.indexOf(video), videos.length];
+    // YouTube reorders anonymous videos as feed previews appear and disappear.
+    const playerId = video.closest('#movie_player, #player-container-id')?.id || '';
+    return [video.volume, video.id, videos.indexOf(video), videos.length, playerId];
   }
 
-  function restoreSound(volume, id, index, count) {
+  // A menu refresh can also trigger the page reload hook. Restore only once
+  // so a late Android callback cannot override a new mute by the user.
+  let restoringSound = false;
+  function restoreSound(volume, id, index, count, playerId) {
+    if (restoringSound) return;
+    restoringSound = true;
     const url = location.href;
     function restore() {
       if (location.href !== url) return cancel();
-      const videos = document.querySelectorAll('video');
-      const video = id ? document.getElementById(id) : videos.length === count && videos[index];
+      let video;
+      if (id) video = document.getElementById(id);
+      else if (playerId) {
+        const player = document.getElementById(playerId);
+        if (player) video = findVideo(player, false);
+      } else {
+        const videos = document.querySelectorAll('video');
+        if (videos.length === count) video = videos[index];
+      }
       if (!(video instanceof HTMLVideoElement) || video.paused || video.ended ||
           !video.getBoundingClientRect().width) return;
       cancel();
@@ -184,9 +203,28 @@
     open: playingOnly => open(document, playingOnly), command,
     playingSound, restoreSound
   };
-  // YouTube can switch layouts without calling the intercepted Fullscreen API.
-  // Delegate clicks because the controls are rebuilt after leaving fullscreen.
   if (location.hostname === 'youtube.com' || location.hostname.endsWith('.youtube.com')) {
+    // A page-initiated reload bypasses WebView.reload(). Consume the snapshot
+    // once, only for a reload of the same video in this tab.
+    const soundKey = 'sumicar.reloadSound';
+    window.addEventListener('pagehide', () => {
+      try {
+        sessionStorage.removeItem(soundKey);
+        const sound = playingSound();
+        if (sound?.[4]) sessionStorage.setItem(soundKey, JSON.stringify([location.href, sound]));
+      } catch (_) { /* Storage may be disabled. */ }
+    });
+    try {
+      const saved = sessionStorage.getItem(soundKey);
+      sessionStorage.removeItem(soundKey);
+      if (saved && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+        const [url, sound] = JSON.parse(saved);
+        if (url === location.href && Array.isArray(sound) && sound.length === 5 &&
+            sound[0] > 0 && sound[0] <= 1) restoreSound(...sound);
+      }
+    } catch (_) { /* Storage unavailable or invalid. */ }
+
+    // YouTube rebuilds its controls and can change layouts without the Fullscreen API.
     window.addEventListener('click', event => {
       if (!event.isTrusted || session || document.fullscreenElement) return;
       const button = event.target.closest?.('button.fullscreen-icon, button.ytp-fullscreen-button');

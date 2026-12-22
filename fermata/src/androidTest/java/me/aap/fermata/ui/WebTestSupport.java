@@ -67,6 +67,9 @@ final class WebTestSupport {
 				String[] before = new String[1];
 				scenario.onActivity(a -> {
 					before[0] = visibleWebView(a).getTitle();
+					// Feed previews can change the video count and index across reloads.
+					visibleWebView(a).evaluateJavascript(
+								"document.body.prepend(document.createElement('video'))", null);
 					visibleWebView(a).reload();
 				});
 				await(scenario, a -> title(a, state) && !before[0].equals(visibleWebView(a).getTitle()) &&
@@ -104,12 +107,21 @@ final class WebTestSupport {
 						""".formatted(size, size), null));
 				await(scenario, a -> title(a, "fit-" + size), "fits " + size);
 			}
+			scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""
+					document.documentElement.style.setProperty('--sumicar-fit', 'fill');
+					if (getComputedStyle(video).objectFit === 'fill') document.title = 'fit-changed';
+					""", null));
+			await(scenario, a -> title(a, "fit-changed"), "applies scaling changes during playback");
 			await(scenario, a -> !a.findViewById(R.id.web_panel).isShown(), "hides controls while playing");
 			tapCenter(scenario);
 			await(scenario, a -> a.findViewById(R.id.web_panel).isShown(), "tap brings back native controls");
 			scenario.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
 			await(scenario, a -> a.findViewById(R.id.web_controls) == null &&
 					!MainActivityDelegate.get(a).isVideoMode(), "Back exits CSS fullscreen");
+			scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""
+					if (getComputedStyle(video).objectFit === 'cover') document.title = 'inline-restored';
+					""", null));
+			await(scenario, a -> title(a, "inline-restored"), "restores inline player styling");
 		}
 	}
 

@@ -450,6 +450,9 @@ public class PhoneNavigationTest {
 
 	@Test
 	public void carRescueThenYouTubeFullscreen() {
+		var prefs = getInstrumentation().getTargetContext().getSharedPreferences("web", 0);
+		String previous = prefs.getString("VIDEO_SCALE", null);
+		prefs.edit().putString("VIDEO_SCALE", "none").apply();
 		try (var scenario = ActivityScenario.launch(MainActivity.class)) {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			WebView[] web = new WebView[1];
@@ -460,6 +463,7 @@ public class PhoneNavigationTest {
 						<meta name="viewport" content="width=device-width">
 						<style>
 						#player-container-id, button {position:fixed;inset:0}
+						#player-container-id video {object-fit:cover !important}
 						:fullscreen button {inset:auto 0 0 auto}
 						</style>
 						<div id="player-container-id">
@@ -485,7 +489,8 @@ public class PhoneNavigationTest {
 						  if (video.paused || document.fullscreenElement) return;
 						  if (r.width >= innerWidth - 2 && r.height >= innerHeight - 2) {
 						    if (enteredAt == null) enteredAt = video.currentTime;
-						    if (video.currentTime > enteredAt) document.title = 'expanded';
+						    if (video.currentTime > enteredAt && getComputedStyle(video).objectFit === 'scale-down')
+						      document.title = 'expanded';
 						  } else if (enteredAt != null) {
 						    enteredAt = null;
 						    const button = player.querySelector('button');
@@ -497,9 +502,13 @@ public class PhoneNavigationTest {
 						</script>
 						""", "text/html", "UTF-8", "https://m.youtube.com/watch?v=test");
 			});
-			await(scenario, a -> "playing".equals(web[0].getTitle()), "starts inline video");
+			// YouTube may enter fullscreen on playback before the first tap.
+			await(scenario, a -> "playing".equals(web[0].getTitle()) ||
+					"expanded".equals(web[0].getTitle()), "starts YouTube video");
 			for (int i = 0; i < 3; i++) {
-				tapCenter(scenario);
+				boolean[] inline = new boolean[1];
+				scenario.onActivity(a -> inline[0] = a.findViewById(R.id.web_controls) == null);
+				if (inline[0]) tapCenter(scenario);
 				await(scenario, a -> "expanded".equals(web[0].getTitle()), "opens YouTube player");
 				await(scenario, a -> a.findViewById(R.id.web_controls) != null &&
 						a.findViewById(R.id.web_toggle).isShown() && web[0].isShown(), "native controls over video");
@@ -517,6 +526,8 @@ public class PhoneNavigationTest {
 				await(scenario, a -> expected.equals(web[0].getTitle()) && web[0].isShown() &&
 						!MainActivityDelegate.get(a).isVideoMode(), "returns to inline playback");
 			}
+		} finally {
+			prefs.edit().putString("VIDEO_SCALE", previous).apply();
 		}
 	}
 

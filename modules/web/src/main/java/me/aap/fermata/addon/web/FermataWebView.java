@@ -348,7 +348,7 @@ public class FermataWebView extends WebView
 			try {
 				var state = new org.json.JSONArray(result);
 				double volume = state.getDouble(0);
-				if (state.length() == 4 && volume > 0 && volume <= 1) {
+				if (state.length() == 5 && volume > 0 && volume <= 1) {
 					soundUrl = url;
 					sound = state;
 				}

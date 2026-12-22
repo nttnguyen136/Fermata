@@ -25,9 +25,15 @@ rg -n 'isRootPage|onBackPressed|tool_bar_back_button' modules/web/src/main ferma
 4. Android xử lý chạm, vuốt, nhấn giữ và thanh tua. [YoutubeSwipes](../modules/web/src/main/java/me/aap/fermata/addon/web/yt/YoutubeSwipes.java) cung cấp cấu hình vuốt của YouTube trên xe. Lệnh phát, tua, tốc độ gửi qua `command()`. Bảng lấy trạng thái sau mỗi lệnh, sau đó thăm dò khi cần.
 5. Kiểm tra cả Quay lại, nút thoát, chuyển tab, tạm dừng, quay lại ứng dụng và thay WebView. [WebRecovery](../modules/web/src/main/java/me/aap/fermata/addon/web/WebRecovery.java) quản lý nút cứu hộ và phục hồi trang. Khi JavaScript bận, Android vẫn có thể gỡ bảng. Trang phải đợi JavaScript chạy lại để khôi phục CSS. Khi luồng giao diện Android bị chặn, cả nút cứu hộ cũng phải đợi.
 
+## Kiểm tra YouTube trên thiết bị
+
+Chọn **Giữ nguyên kích thước** và phát video ngang 4K trên điện thoại dọc. Kiểm tra cả trong trang, khi mở toàn màn hình và sau khi thoát. Chế độ này dùng `scale-down` để thu nhỏ video vượt kích thước trình phát và giữ nguyên video nhỏ. **Phù hợp nhất** vẫn dùng `contain`.
+
+Thử lần lượt **Làm mới** và `location.reload()` trên cùng trang xem video. Với mỗi cách, kiểm tra khi bật tiếng và khi chủ động tắt tiếng. Đối chiếu `video.muted`, `video.volume` và `movie_player.isMuted()` sau khi video phát lại. Khi trang tự tải lại, mã YouTube dùng `sessionStorage` của tab để chuyển trạng thái âm thanh sang tài liệu mới. Chỉ khôi phục một lần khi loại điều hướng là `reload` và URL trùng khớp.
+
 ## Kiểm tra khi tải lại
 
-Khi chọn **Làm mới**, WebView ghi nhận âm lượng của video đang phát có tiếng trong vùng nhìn thấy. Nếu địa chỉ vẫn giữ nguyên, ứng dụng khôi phục âm lượng một lần khi video phát trong vòng 15 giây sau khi tải xong. Thử cả video đang bật tiếng và video xem trước tắt tiếng. Trang có nhiều video cần kiểm tra thêm vì trình phát có thể thay phần tử video khi tải lại.
+Khi chọn **Làm mới**, WebView ghi nhận âm lượng của video đang phát có tiếng trong vùng nhìn thấy. Nếu địa chỉ vẫn giữ nguyên, ứng dụng khôi phục âm lượng một lần khi video phát trong vòng 15 giây sau khi tải xong. Thử cả video đang bật tiếng và video xem trước tắt tiếng. Nếu video không có ID riêng, ứng dụng tìm lại video trong khung phát `#movie_player` hoặc `#player-container-id`. Với trang không có các khung này, ứng dụng dùng vị trí cũ khi số video không đổi.
 
 ## Chạy kiểm thử trên Linux
 
@@ -58,7 +64,7 @@ python3 scripts/emulator.py test --flavor auto --orientation landscape
 
 Trong `build/phone-tests/`, báo cáo riêng nằm ở `isolated/<tên>/<hướng>/`, nhóm ở `selected/<hướng>/`, toàn bộ ở `<hướng>/`. Bản Auto dùng thêm tiền tố `auto/`. Mỗi lượt cùng loại và hướng thay thế kết quả trước.
 
-[WebTestSupport](../fermata/src/androidTest/java/me/aap/fermata/ui/WebTestSupport.java) mở trình duyệt và nạp [trang phát thử](../fermata/src/androidTest/assets/player.html) dùng chung cho cả hai flavor. Trang tạo hai video từ canvas và một tín hiệu âm thanh Web Audio. Ca tải lại kiểm tra track đang hoạt động, trạng thái tắt tiếng, âm lượng và video xem trước. Kiểm tra loa thực tế trên thiết bị. Ca toàn màn hình thử zoom 2× với ba tỷ lệ 16:9, 9:16 và 4:3. [Trang chuyển hướng](../fermata/src/androidTest/assets/redirect.html) dùng `location.replace()` trên tab FPT Play.
+[WebTestSupport](../fermata/src/androidTest/java/me/aap/fermata/ui/WebTestSupport.java) mở trình duyệt và nạp [trang phát thử](../fermata/src/androidTest/assets/player.html) dùng chung cho cả hai flavor. Trang tạo hai video từ canvas và một tín hiệu âm thanh Web Audio. Ca tải lại kiểm tra track đang hoạt động, trạng thái tắt tiếng và âm lượng khi số video trên trang thay đổi. Video xem trước phải giữ im lặng. Kiểm tra loa thực tế trên thiết bị. Ca toàn màn hình thử zoom 2× với ba tỷ lệ 16:9, 9:16 và 4:3 khi trang ép `object-fit: cover !important`, sau đó đổi chế độ hiển thị và kiểm tra CSS của trang khi thoát. [Trang chuyển hướng](../fermata/src/androidTest/assets/redirect.html) dùng `location.replace()` trên tab FPT Play.
 
 ## Đọc kết quả
 

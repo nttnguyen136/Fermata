@@ -297,7 +297,7 @@ public class YoutubeWebView extends FermataWebView {
 
 	private void attachListeners() {
 		String debug = BuildConfig.D ? JS_EVENT + "(" + JS_VIDEO_FOUND + ", null);\n" : "";
-		String scale = getAddon().getScale().prefName();
+		String scale = getAddon().getScale().objectFit();
 		// YouTube can keep inline pixel dimensions after the player enters fullscreen on projection.
 		// Scope the override to fullscreen so leaving it restores the site's layout and controls.
 		String fullscreen = isCar() ? YoutubeSwipes.configuration(getAddon().getPreferenceStore()) + """
@@ -419,7 +419,7 @@ public class YoutubeWebView extends FermataWebView {
 				"function attachVideoListeners(v) {\n" +
 				"  if (v.getAttribute('FermataAttached') === 'true') return;\n" +
 				"  v.setAttribute('FermataAttached', 'true');\n" +
-				"  v.style.objectFit = '" + scale + "';\n" + debug +
+				"  v.style.setProperty('object-fit', 'var(--sumicar-fit, contain)', 'important');\n" + debug +
 				"  if ((v.currentTime > 0) && !v.paused && !v.ended) videoEvent(v, " + JS_VIDEO_PLAYING + ");\n" +
 				"  v.addEventListener('playing', function(e) {\n" +
 				"    v.fermataStopped = false;\n" +
@@ -782,10 +782,7 @@ public class YoutubeWebView extends FermataWebView {
 
 	void setScale(YoutubeAddon.VideoScale scale) {
 		getAddon().setScale(scale);
-		String p = scale.prefName();
-		loadUrl("javascript:" +
-				"document.documentElement.style.setProperty('--sumicar-fit', '" + p + "');" +
-				"document.querySelectorAll('video')" +
-				".forEach(v=> v.style.objectFit = '" + p + "');");
+		String p = scale.objectFit();
+		evaluateJavascript("document.documentElement.style.setProperty('--sumicar-fit', '" + p + "')", null);
 	}
 }

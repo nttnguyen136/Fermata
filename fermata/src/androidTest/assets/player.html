@@ -2,11 +2,12 @@
 <style>
   video { width: 160px; height: 90px; object-fit: cover }
   #preview { width: 48px; height: 32px }
+  #movie_player video { object-fit: cover !important }
 </style>
 <video id="preview" muted playsinline></video>
-<video id="movie" muted playsinline controls></video>
+<div id="movie_player"><video muted playsinline controls></video></div>
 <script>
-const video = document.querySelector('#movie');
+const video = document.querySelector('#movie_player video');
 const previewVideo = document.querySelector('#preview');
 const canvas = document.createElement('canvas');
 const ctx = canvas.getContext('2d');

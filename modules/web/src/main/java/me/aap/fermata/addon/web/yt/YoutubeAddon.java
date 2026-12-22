@@ -213,8 +213,10 @@ public class YoutubeAddon extends WebBrowserAddon implements PreferenceStore.Lis
 				return VideoScale.CONTAIN;
 			case "cover":
 				return VideoScale.COVER;
-			default:
+			case "none":
 				return VideoScale.NONE;
+			default:
+				return VideoScale.CONTAIN;
 		}
 	}
 
@@ -286,6 +288,11 @@ public class YoutubeAddon extends WebBrowserAddon implements PreferenceStore.Lis
 
 	enum VideoScale {
 		FILL, CONTAIN, COVER, NONE;
+
+		// Keep the stored "none" setting, but shrink oversized sources to the player.
+		String objectFit() {
+			return this == NONE ? "scale-down" : prefName();
+		}
 
 		String prefName() {
 			return name().toLowerCase();
