@@ -22,7 +22,6 @@
     
 
     <string name="addons">Addons</string>
-    <string name="addon_name_tv">ទូរទស្សន៍</string>
     <string name="addon_name_web_browser">Web កម្មវិធីរុករក</string>
     
     
@@ -38,7 +37,6 @@
     <string name="interface_prefs_aa">Android Auto</string>
     <string name="playback_settings">ការកំណត់ការចាក់សារថ្មី</string>
     <string name="playback_control">ការគ្រប់គ្រងការចាក់សារថ្មី</string>
-    <string name="engine_prefs">ម៉ាស៊ីន​ពហុមេឌៀ</string>
 
     <string name="theme">ស្បែក​កម្មវិធី</string>
     <string name="theme_sub">រូបរាង​បច្ចុប្បន្ន៖ %1$s</string>
@@ -113,12 +111,6 @@
     <string name="video_control_seek_delay">បង្ហាញ​ការ​បញ្ជូន​បន្ត​/ថយក្រោយ​យ៉ាង​លឿន</string>
     <string name="video_aa_show_status">បង្ហាញរបារស្ថានភាពនៅក្នុង Android Auto</string>
 
-    <string name="enable_exoplayer">បើក ExoPlayer</string>
-    <string name="enable_vlcplayer">បើក VLC</string>
-    <string name="preferred_audio_engine">ម៉ាស៊ីនអូឌីយ៉ូដែលពេញចិត្ត</string>
-    <string name="preferred_video_engine">ម៉ាស៊ីនវីដេអូដែលពេញចិត្ត</string>
-    <string name="engine_installed">ម៉ាស៊ីនមេឌៀដែលបានដំឡើង៖ %1$s</string>
-    <string name="engine_uninstalled">បាន​លុប​ម៉ាស៊ីន​មេឌៀ៖ %1$s</string>
 
     <string name="preferred_media_scanner">ម៉ាស៊ីនស្កេនមេឌៀដែលពេញចិត្ត</string>
     <string name="preferred_media_scanner_default">លំនាំដើម</string>
@@ -153,11 +145,6 @@
     <string name="video">វីដេអូ</string>
     <string name="video_settings">ការកំណត់វីដេអូ</string>
     <string name="video_scaling">ការ​ធ្វើ​មាត្រដ្ឋាន​វីដេអូ</string>
-    <string name="hw_accel">ការបង្កើនល្បឿនផ្នែករឹង</string>
-    <string name="hw_accel_auto">ស្វ័យប្រវត្តិ</string>
-    <string name="hw_accel_full">បញ្ចប់</string>
-    <string name="hw_accel_decoding">ការ​ឌិកូដ</string>
-    <string name="hw_accel_disabled">បាន​បិទ</string>
     <string name="video_scaling_best">ការធ្វើមាត្រដ្ឋានល្អបំផុត</string>
     <string name="video_scaling_fill">បំពេញអេក្រង់</string>
     <string name="video_scaling_orig">ទំហំដើម</string>
@@ -243,7 +230,6 @@
     <string name="favorites_remove">លុប​ចេញ​ពី​សំណព្វ</string>
     <string name="mark_watched">សម្គាល់​ថា​បាន​ឃើញ</string>
     <string name="mark_unwatched">សម្គាល់​ថា​មិន​បាន​មើល</string>
-    <string name="preferred_media_engine">ម៉ាស៊ីនមេឌៀដែលពេញចិត្ត</string>
     <string name="by_default">លំនាំដើម</string>
 
     <string name="playlist_add">បន្ថែម​ទៅ​បញ្ជី​ចាក់</string>
@@ -282,7 +268,6 @@
 
     <string name="vfs_content">មាតិកា</string>
     <string name="vfs_file_system">ប្រព័ន្ធ​ឯកសារ</string>
-    <string name="vfs_gdrive">Google Drive</string>
     
     
     <string name="m3u_playlist">បញ្ជីចាក់ M3U</string>
@@ -315,9 +300,6 @@
     <string name="private_key">សោឯកជន</string>
     <string name="private_key_pass">ពាក្យសម្ងាត់សោឯកជន</string>
 
-    <string name="donate">ផ្តល់ជូនអ្នកអភិវឌ្ឍន៍នូវកាហ្វេមួយ</string>
-    <string name="donate_text">ប្រសិន​បើ​អ្នក​ចូល​ចិត្ត​កម្មវិធី អ្នក​អាច​ទិញ​កាហ្វេ​ឱ្យ​ខ្ញុំ​បាន។</string>
-    <string name="use_phone_for_donation">អ្នកអាចប្រើទូរសព្ទរបស់អ្នកដើម្បីបរិច្ចាគកាហ្វេ។</string>
 
     <string name="timer">កម្មវិធីកំណត់ម៉ោង</string>
     <string name="hours">ម៉ោង</string>
@@ -344,8 +326,6 @@
 
     <string name="other">ផ្សេងទៀត</string>
     <string name="check_updates">ពិនិត្យ​មើល​បច្ចុប្បន្នភាព​នៅពេល​ចាប់ផ្ដើម</string>
-    <string name="update">អាប់ដេត</string>
-    <string name="update_question">កំណែ​ថ្មី %1$s មាន​ហើយ។\nតើ​អ្នក​ចង់​ធ្វើ​បច្ចុប្បន្នភាព​កម្មវិធី​ដែរ​ឬ​ទេ?</string>
     <string name="export_prefs">ចំណូលចិត្តនាំចេញទៅឯកសារ</string>
     <string name="export_prefs_sub">នាំចេញការកំណត់ ថតឯកសារ បញ្ជីចាក់។ល។ ទៅ​ឯកសារ</string>
     <string name="export_prefs_ok">ចំណូលចិត្ត​ត្រូវ​បាន​រក្សា​ទុក​ក្នុង​ឯកសារ %1$s។</string>

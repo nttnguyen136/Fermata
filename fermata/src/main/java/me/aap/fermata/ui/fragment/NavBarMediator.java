@@ -4,29 +4,19 @@ import static android.view.View.FOCUS_DOWN;
 import static android.view.View.FOCUS_LEFT;
 import static android.view.View.FOCUS_RIGHT;
 import static android.view.View.FOCUS_UP;
-import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static me.aap.fermata.BuildConfig.VERSION_CODE;
 import static me.aap.fermata.BuildConfig.VERSION_NAME;
 import static me.aap.utils.collection.CollectionUtils.newLinkedHashSet;
 import static me.aap.utils.ui.UiUtils.isVisible;
-import static me.aap.utils.ui.UiUtils.showInfo;
 import static me.aap.utils.ui.view.NavBarItem.create;
 import static me.aap.utils.ui.view.NavBarView.POSITION_LEFT;
 import static me.aap.utils.ui.view.NavBarView.POSITION_RIGHT;
 
 import android.content.Context;
-import android.content.DialogInterface;
-import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.TextView;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.LinearLayoutCompat;
 import androidx.core.text.HtmlCompat;
 
 import java.util.ArrayList;
@@ -49,7 +39,6 @@ import me.aap.fermata.ui.view.MediaItemListView;
 import me.aap.fermata.util.Utils;
 import me.aap.utils.collection.CollectionUtils;
 import me.aap.utils.function.Supplier;
-import me.aap.utils.holder.IntHolder;
 import me.aap.utils.log.Log;
 import me.aap.utils.pref.PreferenceStore;
 import me.aap.utils.pref.PreferenceStore.Pref;
@@ -85,7 +74,7 @@ public class NavBarMediator extends PrefNavBarMediator
 		Context ctx = nb.getContext();
 
 		if (MainActivityDelegate.get(ctx).usesFixedNavigation()) {
-			items.add(create(ctx, R.id.nav_fullscreen, R.drawable.fullscreen, R.string.nav_fullscreen, true));
+			// Keep tab selection in sync while the floating menu owns fullscreen.
 			if (amgr.hasAddon(R.id.youtube_fragment))
 				items.add(create(ctx, R.id.youtube_fragment, R.drawable.youtube, R.string.addon_name_youtube, true));
 			if (amgr.hasAddon(R.id.fpt_play_fragment))
@@ -131,48 +120,6 @@ public class NavBarMediator extends PrefNavBarMediator
 	@Override
 	protected boolean canSwap(NavBarView nb) {
 		return !MainActivityDelegate.get(nb.getContext()).usesFixedNavigation();
-	}
-
-	@Override
-	public void initButton(NavButtonView button, Drawable icon, CharSequence text) {
-		super.initButton(button, icon, text);
-		if (MainActivityDelegate.get(button.getContext()).usesFixedNavigation()) {
-			button.setLabelAlwaysVisible(true);
-			button.setContentDescription(text);
-		}
-	}
-
-	@Override
-	public void addView(NavBarView nb, View view, int id, View.OnClickListener onClick) {
-		super.addView(nb, view, id, onClick);
-		if (!MainActivityDelegate.get(nb.getContext()).usesFixedNavigation()) return;
-
-		NavButtonView button = (NavButtonView) view;
-		Context ctx = nb.getContext();
-		boolean fullScreen = id == R.id.nav_fullscreen;
-		button.setLabelAlwaysVisible(!fullScreen);
-		button.setOrientation(LinearLayoutCompat.HORIZONTAL);
-		button.setGravity(Gravity.CENTER);
-		button.setBackgroundResource(R.drawable.nav_dock_item);
-		button.setLayoutParams(new LinearLayoutCompat.LayoutParams(
-				fullScreen ? UiUtils.toIntPx(ctx, 48) : WRAP_CONTENT, MATCH_PARENT, fullScreen ? 0 : 1));
-		var icon = button.getIcon();
-		int size = UiUtils.toIntPx(ctx, fullScreen ? 30 : 22);
-		icon.setLayoutParams(new LinearLayoutCompat.LayoutParams(size, size));
-		icon.setDuplicateParentStateEnabled(true);
-		icon.setImageTintList(ctx.getColorStateList(R.color.nav_dock_icon));
-		if (fullScreen) return;
-
-		int padding = UiUtils.toIntPx(ctx, 14);
-		button.setPadding(padding, 0, padding, 0);
-		TextView label = (TextView) button.getChildAt(1);
-		label.setTextSize(14);
-		label.setSingleLine();
-		label.setDuplicateParentStateEnabled(true);
-		label.setTextColor(ctx.getColorStateList(R.color.nav_dock_label));
-		label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-		label.setPaddingRelative(UiUtils.toIntPx(ctx, 6), 0, 0, 0);
-		label.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, TypedValue.COMPLEX_UNIT_SP);
 	}
 
 	@Override
@@ -230,9 +177,7 @@ public class NavBarMediator extends PrefNavBarMediator
 
 	@Override
 	public void itemSelected(View item, int id, ActivityDelegate a) {
-		if (id == R.id.nav_fullscreen) {
-			if (a.getActiveFragment() instanceof MainActivityFragment f) f.toggleFullScreen();
-		} else if (id == R.id.menu) {
+		if (id == R.id.menu) {
 			showMenu(MainActivityDelegate.get(item.getContext()));
 		} else {
 			super.itemSelected(item, id, a);
@@ -327,7 +272,6 @@ public class NavBarMediator extends PrefNavBarMediator
 
 			b.addItem(R.id.nav_about, R.drawable.about, R.string.about);
 			b.addItem(R.id.settings_fragment, R.drawable.settings, R.string.settings);
-			if (BuildConfig.AUTO) b.addItem(R.id.nav_donate, R.drawable.coffee, R.string.donate);
 			b.addItem(R.id.nav_exit, R.drawable.exit, a.isCarActivityNotMirror() ? R.string.restart : R.string.exit);
 		});
 	}
@@ -354,7 +298,7 @@ public class NavBarMediator extends PrefNavBarMediator
 				v.setBackgroundResource(R.drawable.media_item_bg);
 				g.setPadding(pad / 2, pad / 2, pad / 2, pad / 2);
 				v.setText(HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_LEGACY));
-				v.setOnClickListener(t -> openUrl(t.getContext(), url));
+				v.setOnClickListener(t -> Utils.openUrl(t.getContext(), url));
 				g.addView(v);
 			});
 			return true;
@@ -369,38 +313,7 @@ public class NavBarMediator extends PrefNavBarMediator
 			}
 			return true;
 		}
-		MainActivityDelegate a;
-		if (BuildConfig.AUTO && (item.getItemId() == R.id.nav_donate)) {
-			Context ctx = item.getContext();
-			a = MainActivityDelegate.get(ctx);
-
-			DialogInterface.OnClickListener ok = (d, i) -> {
-				IntHolder selection = new IntHolder();
-				String[] wallets = new String[]{"PayPal", "CloudTips", "Yandex",};
-				String[] urls =
-						new String[]{"https://www.paypal.com/donate/?hosted_button_id=NP5Q3YDSCJ98N",
-								"https://pay.cloudtips.ru/p/a03a73da", "https://yoomoney.ru/to/410014661137336"};
-
-				a.createDialogBuilder().setTitle(R.drawable.coffee, R.string.donate)
-						.setSingleChoiceItems(wallets, 0, (dlg, which) -> selection.value = which)
-						.setNegativeButton(android.R.string.cancel, null)
-						.setPositiveButton(android.R.string.ok, (d1, w1) -> openUrl(ctx,
-								urls[selection.value]))
-						.show();
-			};
-
-			a.createDialogBuilder().setTitle(R.drawable.coffee, R.string.donate)
-					.setMessage(R.string.donate_text).setNegativeButton(android.R.string.cancel, null)
-					.setPositiveButton(android.R.string.ok, ok).show();
-
-			return true;
-		}
-
 		return false;
-	}
-
-	private static void openUrl(Context ctx, String url) {
-		if (!Utils.openUrl(ctx, url)) showInfo(ctx, R.string.use_phone_for_donation);
 	}
 
 	private Collection<String> getLayout(NavBarView nb) {

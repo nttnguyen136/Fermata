@@ -233,27 +233,6 @@ public class VideoView extends FrameLayout
 		drawSubtitles();
 	}
 
-	public void clearVideoSurface() {
-		createSurface.onSuccess(v -> {
-			SurfaceView sv = getVideoSurface();
-			if (sv == null) return;
-			var h = sv.getHolder();
-			var c = h.lockCanvas();
-			try {
-				c.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
-			} catch (Exception err) {
-				Log.e(err);
-			} finally {
-				h.unlockCanvasAndPost(c);
-			}
-
-			h.removeCallback(this);
-			h.setFormat(PixelFormat.TRANSPARENT);
-			h.setFormat(PixelFormat.OPAQUE);
-			h.addCallback(this);
-		});
-	}
-
 	public void clearSubtitleSurface() {
 		createSurface.onSuccess(v -> {
 			SurfaceView sv = getSubtitleSurface();

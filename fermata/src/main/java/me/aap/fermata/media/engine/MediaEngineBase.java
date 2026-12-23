@@ -9,7 +9,6 @@ import static me.aap.fermata.media.sub.SubGrid.Position.BOTTOM_RIGHT;
 import static me.aap.utils.async.Completed.cancelled;
 import static me.aap.utils.async.Completed.completed;
 import static me.aap.utils.async.Completed.completedEmptyList;
-import static me.aap.utils.async.Completed.completedVoid;
 import static me.aap.utils.collection.CollectionUtils.comparing;
 import static me.aap.utils.text.TextUtils.timeToString;
 
@@ -59,10 +58,6 @@ public abstract class MediaEngineBase implements MediaEngine {
 
 	protected boolean isPlaying() {
 		return state == STATE_PLAYING;
-	}
-
-	protected boolean isPaused() {
-		return state == STATE_PAUSED;
 	}
 
 	protected FutureSupplier<Long> getSubtitlePosition() {

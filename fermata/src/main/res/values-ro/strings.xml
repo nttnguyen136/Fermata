@@ -22,7 +22,6 @@
     
 
     <string name="addons">Suplimente</string>
-    <string name="addon_name_tv">TV</string>
     <string name="addon_name_web_browser">Browser Web</string>
     
     
@@ -38,7 +37,6 @@
     <string name="interface_prefs_aa">Android Auto</string>
     <string name="playback_settings">Setări de redare</string>
     <string name="playback_control">Control redare</string>
-    <string name="engine_prefs">Motor media</string>
 
     <string name="theme">Tema aplicației</string>
     <string name="theme_sub">Tema curentă: %1$s</string>
@@ -113,12 +111,6 @@
     <string name="video_control_seek_delay">Arată la căutare</string>
     <string name="video_aa_show_status">Arată bara de stare în Android Auto</string>
 
-    <string name="enable_exoplayer">Activează ExoPlayer</string>
-    <string name="enable_vlcplayer">Activează VLC</string>
-    <string name="preferred_audio_engine">Motor audio preferat</string>
-    <string name="preferred_video_engine">Motor video preferat</string>
-    <string name="engine_installed">Motor media instalat: %1$s</string>
-    <string name="engine_uninstalled">Motor media dezinstalat: %1$s</string>
 
     <string name="preferred_media_scanner">Scaner media preferat</string>
     <string name="preferred_media_scanner_default">Implicit</string>
@@ -153,11 +145,6 @@
     <string name="video">Video</string>
     <string name="video_settings">Setări video</string>
     <string name="video_scaling">Scalare video</string>
-    <string name="hw_accel">Accelerare hardware</string>
-    <string name="hw_accel_auto">Automat</string>
-    <string name="hw_accel_full">Complet</string>
-    <string name="hw_accel_decoding">Decodare</string>
-    <string name="hw_accel_disabled">Dezactivat</string>
     <string name="video_scaling_best">Cea mai bună potrivire</string>
     <string name="video_scaling_fill">Umplere ecran</string>
     <string name="video_scaling_orig">Dimensiune originală</string>
@@ -243,7 +230,6 @@
     <string name="favorites_remove">Elimină din favorite</string>
     <string name="mark_watched">Marchează ca văzut</string>
     <string name="mark_unwatched">Marchează ca nevizionat</string>
-    <string name="preferred_media_engine">Motor media preferat</string>
     <string name="by_default">Implicit</string>
 
     <string name="playlist_add">Adaugă la lista de redare</string>
@@ -282,7 +268,6 @@
 
     <string name="vfs_content">Conținut</string>
     <string name="vfs_file_system">Sistem de fișiere</string>
-    <string name="vfs_gdrive">Google drive</string>
     
     
     <string name="m3u_playlist">Listă de redare M3U</string>
@@ -315,9 +300,6 @@
     <string name="private_key">Cheie privată</string>
     <string name="private_key_pass">Parola cheii private</string>
 
-    <string name="donate">Cafea pentru dezvoltator</string>
-    <string name="donate_text">Dacă îți place aplicația, ia în considerare să-mi cumperi o cafea.</string>
-    <string name="use_phone_for_donation">Folosește-ți telefonul pentru a cumpăra o cafea.</string>
 
     <string name="timer">Temporizator</string>
     <string name="hours">Ore</string>
@@ -344,8 +326,6 @@
 
     <string name="other">Altele</string>
     <string name="check_updates">Verifică actualizări la pornire</string>
-    <string name="update">Actualizare</string>
-    <string name="update_question">Este disponibilă o nouă versiune %1$s.\nDorești să actualizezi aplicația?</string>
     <string name="export_prefs">Exportă preferințele în fișier</string>
     <string name="export_prefs_sub">Exportă setările, dosarele, listele de redare etc. în fișier</string>
     <string name="export_prefs_ok">Preferințele au fost salvate în fișierul %1$s.</string>

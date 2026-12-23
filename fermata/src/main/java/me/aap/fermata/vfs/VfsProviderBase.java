@@ -196,13 +196,4 @@ public abstract class VfsProviderBase implements VfsProvider {
 		}
 		return true;
 	}
-
-	@SuppressWarnings("unchecked")
-	protected boolean anySet(PreferenceStore ps, PreferenceStore.Pref<Supplier<String>>... prefs) {
-		for (PreferenceStore.Pref<Supplier<String>> p : prefs) {
-			String v = ps.getStringPref(p);
-			if ((v != null) && !v.trim().isEmpty()) return true;
-		}
-		return false;
-	}
 }

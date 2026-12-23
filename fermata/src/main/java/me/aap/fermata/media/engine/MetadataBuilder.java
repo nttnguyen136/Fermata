@@ -12,7 +12,6 @@ public class MetadataBuilder {
 	private final MediaMetadataCompat.Builder builder = new MediaMetadataCompat.Builder();
 	private String imageUri;
 	private long duration;
-	private boolean hasBitmap;
 
 	public String getImageUri() {
 		return imageUri;
@@ -21,10 +20,6 @@ public class MetadataBuilder {
 	public void setImageUri(String imageUri) {
 		this.imageUri = imageUri;
 		builder.putString(METADATA_KEY_ALBUM_ART_URI, imageUri);
-	}
-
-	public boolean hasImage() {
-		return hasBitmap || (imageUri != null);
 	}
 
 	public long getDuration() {
@@ -43,7 +38,6 @@ public class MetadataBuilder {
 
 	public void putBitmap(String key, Bitmap value) {
 		builder.putBitmap(key, value);
-		hasBitmap = true;
 	}
 
 	public MediaMetadataCompat build() {

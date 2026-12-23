@@ -45,7 +45,6 @@ import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
-import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.net.Uri;
 import android.os.Build.VERSION;
@@ -338,7 +337,7 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	private void defaultIntent() {
 		if (getActiveFragment() != null) {
-			checkUpdates();
+			uninstallLegacyControl();
 			return;
 		}
 
@@ -351,14 +350,14 @@ public class MainActivityDelegate extends ActivityDelegate
 
 			if (addon instanceof FermataFragmentAddon) {
 				showFragment(((FermataFragmentAddon) addon).getFragmentId());
-				checkUpdates();
+				uninstallLegacyControl();
 				return;
 			}
 		}
 
 		if (youtubeHome) {
 			showFragment(R.id.youtube_fragment);
-			if (!phone) checkUpdates();
+			if (!phone) uninstallLegacyControl();
 			return;
 		}
 
@@ -367,7 +366,7 @@ public class MainActivityDelegate extends ActivityDelegate
 				Log.e(fail1, "Last played track not found");
 			}
 			if ((ok == null) || !ok) showFragment(R.id.folders_fragment);
-			checkUpdates();
+			uninstallLegacyControl();
 		});
 
 		if (!f.isDone() || f.isFailed() || !Boolean.TRUE.equals(f.peek())) {
@@ -376,11 +375,8 @@ public class MainActivityDelegate extends ActivityDelegate
 		}
 	}
 
-	private void checkUpdates() {
-		if (!STANDALONE_AUTO) return;
-		if (getAppActivity() instanceof MainActivity a) a.uninstallControl().thenRun(() -> {
-			if (getPrefs().getCheckUpdatesPref()) a.checkUpdates();
-		});
+	private void uninstallLegacyControl() {
+		if (STANDALONE_AUTO && getAppActivity() instanceof MainActivity a) a.uninstallControl();
 	}
 
 	@Override
@@ -585,8 +581,7 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	@Override
 	public float getNavBarSize() {
-		float scale = getPrefs().getNavBarSizePref(this);
-		return usesFixedNavigation() ? Math.max(1.4F, scale) : scale;
+		return getPrefs().getNavBarSizePref(this);
 	}
 
 	public BodyLayout getBody() {
@@ -1192,21 +1187,6 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	public Cancellable postDelayed(Runnable task, long delay) {
 		return getHandler().schedule(task, delay);
-	}
-
-	public Cancellable interruptPlayback() {
-		MediaSessionCallback cb = getMediaSessionCallback();
-		if (!cb.isPlaying()) return Cancellable.CANCELED;
-		PlaybackStateCompat playbackState = cb.getPlaybackState();
-		cb.onPause();
-		return () -> {
-			PlaybackStateCompat state = cb.getPlaybackState();
-			if ((state.getState() == PlaybackStateCompat.STATE_PAUSED) &&
-					((state == playbackState) || (state.getPosition() != playbackState.getPosition()))) {
-				cb.onPlay();
-			}
-			return true;
-		};
 	}
 
 	@Override

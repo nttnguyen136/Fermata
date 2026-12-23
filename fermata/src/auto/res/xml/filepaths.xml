@@ -1,13 +1,4 @@
 <paths>
-    <cache-path
-        name="updates"
-        path="updates/" />
-    <external-cache-path
-        name="ext_updates"
-        path="updates/" />
-    <paths>
-        <external-path
-            name="ext_files"
-            path="." />
-    </paths>
+    <external-files-path name="external_logs" path="." />
+    <files-path name="logs" path="." />
 </paths>

@@ -662,18 +662,17 @@ public class SettingsFragment extends MainActivityFragment
 				o.onClick = () -> importPrefs(a);
 			});
 		}
-		if (BuildConfig.STANDALONE_AUTO) {
+		if (a.usesPhoneNavigation()) {
 			sub1.addBooleanPref(o -> {
 				o.store = a.getPrefs();
 				o.pref = MainActivityPrefs.CHECK_UPDATES;
 				o.title = R.string.check_updates;
 			});
-			if (!a.isCarActivityNotMirror()) {
-				sub1.addButton(o -> {
-					o.title = R.string.open_log;
-					o.onClick = () -> openLog(a);
-				});
-			}
+		} else if (BuildConfig.STANDALONE_AUTO && !a.isCarActivityNotMirror()) {
+			sub1.addButton(o -> {
+				o.title = R.string.open_log;
+				o.onClick = () -> openLog(a);
+			});
 		}
 
 		return new PreferenceViewAdapter(set) {

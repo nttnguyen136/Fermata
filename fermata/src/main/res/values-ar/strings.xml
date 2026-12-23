@@ -22,7 +22,6 @@
     
 
     <string name="addons">إضافات</string>
-    <string name="addon_name_tv">تلفزيون</string>
     <string name="addon_name_web_browser">متصفح الإنترنت</string>
     
     
@@ -38,7 +37,6 @@
     <string name="interface_prefs_aa">أندرويد أوتو</string>
     <string name="playback_settings">إعدادات التشغيل</string>
     <string name="playback_control">التحكم في التشغيل</string>
-    <string name="engine_prefs">مشغل الوسائط</string>
 
     <string name="theme">لون التطبيق</string>
     <string name="theme_sub">لون واجهة التطبيق</string>
@@ -113,12 +111,6 @@
     <string name="video_control_seek_delay">العرض خلال ترجيع/تقديم</string>
     <string name="video_aa_show_status">إظهار شريط الحالة في Android Auto</string>
 
-    <string name="enable_exoplayer">تمكين مشغل exoplayer</string>
-    <string name="enable_vlcplayer">تمكين برنامج VLC</string>
-    <string name="preferred_audio_engine">محرك الصوت المفضل</string>
-    <string name="preferred_video_engine">محرك الفيديو المفضل</string>
-    <string name="engine_installed">تم تثبيت محرك الوسائط</string>
-    <string name="engine_uninstalled">تم إلغاء تثبيت محرك الوسائط</string>
 
     <string name="preferred_media_scanner">اختيار الوسائط المفضل</string>
     <string name="preferred_media_scanner_default">الإفتراضي</string>
@@ -153,11 +145,6 @@
     <string name="video">فيديو</string>
     <string name="video_settings">اعدادات الفيديو</string>
     <string name="video_scaling">تحجيم الفيديو</string>
-    <string name="hw_accel">تسريع الجهاز</string>
-    <string name="hw_accel_auto">تسريع تلقائي</string>
-    <string name="hw_accel_full">تسريع أقصى</string>
-    <string name="hw_accel_decoding">فك التشفير</string>
-    <string name="hw_accel_disabled">منع</string>
     <string name="video_scaling_best">الأنسب</string>
     <string name="video_scaling_fill">ملء الشاشة</string>
     <string name="video_scaling_orig">الحجم الأصلي</string>
@@ -243,7 +230,6 @@
     <string name="favorites_remove">إزالة من المفضلة</string>
     <string name="mark_watched">تعليم شوهد مسبقا</string>
     <string name="mark_unwatched">تعليم عدم المشاهدة مسبقا</string>
-    <string name="preferred_media_engine">مشغل الوسائط المفضل</string>
     <string name="by_default">الإفتراضي</string>
 
     <string name="playlist_add">إضافة إلى قائمة التشغيل</string>
@@ -282,7 +268,6 @@
 
     <string name="vfs_content">Content</string>
     <string name="vfs_file_system">إضافة من الجهاز </string>
-    <string name="vfs_gdrive">Google drive</string>
     
     
     <string name="m3u_playlist">M3U playlist</string>
@@ -315,9 +300,6 @@
     <string name="private_key">Private key</string>
     <string name="private_key_pass">Private key password</string>
 
-    <string name="donate">شراء قهوة للمطور</string>
-    <string name="donate_text">في حال اعجبك التطبيق يرجى التطوع بقهوة للمطور</string>
-    <string name="use_phone_for_donation">عن طريق الهاتف</string>
 
     <string name="timer">مؤقت</string>
     <string name="hours">الساعات</string>
@@ -344,8 +326,6 @@
 
     <string name="other">أخرى</string>
     <string name="check_updates">البحث عن تحديث عند بدء التطبيق</string>
-    <string name="update">تحديث</string>
-    <string name="update_question">يوجد تحديث للتطبيق. هل تريد التحديث الآن؟</string>
     <string name="export_prefs">إستخراج تفضيلات الإعدادات إلى ملف</string>
     <string name="export_prefs_sub">إستخراج تفضيلات الإعدادات والمجلدات وقوائم التشغيل إلى ملف</string>
     <string name="export_prefs_ok">تم إستخراج تفضيلات الإعدادات إلى ملف</string>

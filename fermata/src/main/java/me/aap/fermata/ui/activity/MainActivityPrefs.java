@@ -107,15 +107,6 @@ public interface MainActivityPrefs
 		applyStringPref(SHOW_ADDON_ON_START, className);
 	}
 
-	default boolean getCheckUpdatesPref() {
-		if (!getBooleanPref(CHECK_UPDATES)) return false;
-		var now = System.currentTimeMillis();
-		var stamp = getLongPref(CHECK_UPDATES_STAMP);
-		if ((now - stamp) < (24L * 3600000L)) return false;
-		applyLongPref(CHECK_UPDATES_STAMP, now);
-		return true;
-	}
-
 	static boolean hasFullscreenPref(MainActivityDelegate a, List<Pref<?>> prefs) {
 		if (AUTO && a.isCarActivity()) return prefs.contains(FULLSCREEN_AA);
 		return prefs.contains(FULLSCREEN);

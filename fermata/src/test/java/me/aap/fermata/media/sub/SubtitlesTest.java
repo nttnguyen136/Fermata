@@ -14,6 +14,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.aap.utils.concurrent.HandlerExecutor;
 import me.aap.utils.function.BiConsumer;
@@ -142,13 +143,12 @@ Multi line
 
 			@Override
 			public synchronized Cancellable schedule(@NonNull Runnable task, long delay) {
-				var f = scheduler.schedule(task, delay, TimeUnit.MILLISECONDS);
-				return new Cancellable() {
-					@Override
-					public boolean cancel() {
-						return f.cancel(false);
-					}
-				};
+				// HandlerExecutor removes a task from the queue before invoking it.
+				var pending = new AtomicBoolean(true);
+				var f = scheduler.schedule(() -> {
+					if (pending.getAndSet(false)) task.run();
+				}, delay, TimeUnit.MILLISECONDS);
+				return () -> pending.getAndSet(false) && f.cancel(false);
 			}
 		};
 		Semaphore sem = new Semaphore(0);
@@ -159,25 +159,25 @@ Multi line
 		};
 		SubScheduler sched = new SubScheduler(exec, sg, consumer);
 		sched.start(0, 0, 1);
-		sem.acquire();
+		assertTrue("Timed out waiting for subtitles", sem.tryAcquire(10, TimeUnit.SECONDS));
 		assertArrayEquals(expect.toArray(), received.toArray());
 
 		sched.stop(false);
 		received.clear();
 		sched.start(0, 10, 1);
-		sem.acquire();
+		assertTrue("Timed out waiting for subtitles", sem.tryAcquire(10, TimeUnit.SECONDS));
 		assertArrayEquals(expect.toArray(), received.toArray());
 
 		sched.stop(false);
 		received.clear();
 		sched.start(0, 10, 2);
-		sem.acquire();
+		assertTrue("Timed out waiting for subtitles", sem.tryAcquire(10, TimeUnit.SECONDS));
 		assertArrayEquals(expect.toArray(), received.toArray());
 
 		sched.stop(false);
 		received.clear();
 		sched.start(0, 10, 0.5f);
-		sem.acquire();
+		assertTrue("Timed out waiting for subtitles", sem.tryAcquire(10, TimeUnit.SECONDS));
 		assertArrayEquals(expect.toArray(), received.toArray());
 	}
 }

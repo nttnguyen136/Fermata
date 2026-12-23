@@ -23,8 +23,10 @@ Từ bản 273, hai flavor dùng chung `fermata/src/main/AndroidManifest.xml`, `
 Khi sửa hành vi dùng chung, phân biệt:
 
 - `BuildConfig.AUTO` hiện là `true` cho cả hai flavor. Cờ này không cho biết ứng dụng đang hiển thị trên xe.
-- `BuildConfig.STANDALONE_AUTO` phân biệt bản Auto độc lập với bản mobile, ví dụ khi xử lý tự cập nhật ngoài Play.
+- `BuildConfig.STANDALONE_AUTO` phân biệt bản Auto độc lập với bản mobile. Bản Auto độc lập dùng package riêng và không tự kiểm tra cập nhật.
 - `MainActivityDelegate.isCarActivity()` xác định ngữ cảnh giao diện xe khi chạy; `usesPhoneNavigation()` xác định bố cục điện thoại.
+
+Trên điện thoại, **Cài đặt → Khác → Kiểm tra bản cập nhật trên Google Play khi mở ứng dụng** mặc định bật. Khi ứng dụng trở lại màn hình, [PlayUpdates](../fermata/src/main/java/me/aap/fermata/ui/activity/PlayUpdates.java) hỏi Google Play về bản cập nhật của gói đang chạy. Ứng dụng chỉ mời cập nhật tối đa một lần trong 24 giờ và có thể tiếp tục lượt cập nhật đã chấp nhận. Khi kiểm thử trên xe, kiểm tra lời mời trên điện thoại.
 
 Khi đổi các điều kiện này, kiểm tra cả hành vi WebView và phát nhạc/video trên điện thoại. Ví dụ, `YoutubeAddon` dùng `!AUTO` làm giá trị mặc định của `YT_PAUSE_ON_LEAVE`. Thử trên cả lượt cài mới và lượt cập nhật vì tùy chọn đã lưu có thể che khuất thay đổi mặc định.
 

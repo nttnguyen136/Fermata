@@ -22,7 +22,6 @@
     
 
     <string name="addons">Dodatki</string>
-    <string name="addon_name_tv">TV</string>
     <string name="addon_name_web_browser">Przeglądarka internetowa</string>
     
     
@@ -38,7 +37,6 @@
     <string name="interface_prefs_aa">Android Auto</string>
     <string name="playback_settings">Ustawienia odtwarzania</string>
     <string name="playback_control">Sterowanie odtwarzaniem</string>
-    <string name="engine_prefs">Silnik multimediów</string>
 
     <string name="theme">Motyw aplikacji</string>
     <string name="theme_sub">Aktualny motyw: %1$s</string>
@@ -113,12 +111,6 @@
     <string name="video_control_seek_delay">Pokaż przy wyszukiwaniu</string>
     <string name="video_aa_show_status">Pokaż pasek stanu w Android Auto</string>
 
-    <string name="enable_exoplayer">Włącz ExoPlayer</string>
-    <string name="enable_vlcplayer">Włącz VLC</string>
-    <string name="preferred_audio_engine">Preferowany silnik dźwiękowy</string>
-    <string name="preferred_video_engine">Preferowany silnik wideo</string>
-    <string name="engine_installed">Zainstalowany silnik multimediów: %1$s</string>
-    <string name="engine_uninstalled">Odinstalowano silnik multimediów: %1$s</string>
 
     <string name="preferred_media_scanner">Preferowany skaner multimediów</string>
     <string name="preferred_media_scanner_default">Domyślny</string>
@@ -153,11 +145,6 @@
     <string name="video">Obraz</string>
     <string name="video_settings">Ustawienia obrazu</string>
     <string name="video_scaling">Skalowanie obrazu</string>
-    <string name="hw_accel">Przyspieszenie sprzętowe</string>
-    <string name="hw_accel_auto">Autmatyczny</string>
-    <string name="hw_accel_full">Pełny ekran</string>
-    <string name="hw_accel_decoding">Rozkodowanie</string>
-    <string name="hw_accel_disabled">Wyłączony</string>
     <string name="video_scaling_best">Najlepiej dopasowany</string>
     <string name="video_scaling_fill">Wypełnij ekran</string>
     <string name="video_scaling_orig">Oryginalny rozmiar</string>
@@ -243,7 +230,6 @@
     <string name="favorites_remove">Usuń z ulubionych</string>
     <string name="mark_watched">Zaznacz jako obejrzane</string>
     <string name="mark_unwatched">Zaznacz jako nieobejrzane</string>
-    <string name="preferred_media_engine">Preferowany silnik multimediów</string>
     <string name="by_default">Domyślny</string>
 
     <string name="playlist_add">Dodaj do listy odtwarzania</string>
@@ -282,7 +268,6 @@
 
     <string name="vfs_content">Content</string>
     <string name="vfs_file_system">File system</string>
-    <string name="vfs_gdrive">Google drive</string>
     
     
     <string name="m3u_playlist">Playlista M3U</string>
@@ -315,9 +300,6 @@
     <string name="private_key">Private key</string>
     <string name="private_key_pass">Private key password</string>
 
-    <string name="donate">Kawa dla programisty</string>
-    <string name="donate_text">Jeśli podoba Ci się aplikacja, rozważ możliwość zakupu mi kawy.</string>
-    <string name="use_phone_for_donation">Użyj telefonu, aby kupić kawe.</string>
 
     <string name="timer">Odliczanie</string>
     <string name="hours">Godziny</string>
@@ -344,8 +326,6 @@
 
     <string name="other">Inne</string>
     <string name="check_updates">Sprawdź dostępność aktualizacji podczas uruchamiania</string>
-    <string name="update">Aktualizacja</string>
-    <string name="update_question">Dostępna jest nowa wersja %1$s.\nCzy chcesz zaktualizować aplikację?</string>
     <string name="export_prefs">Eksportuj ustawienia do pliku</string>
     <string name="export_prefs_sub">Eksportuj ustawienia, foldery, listy odtwarzania itp. do pliku</string>
     <string name="export_prefs_ok">Ustawienia zostały zapisane w pliku %1$s.</string>

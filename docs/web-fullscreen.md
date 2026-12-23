@@ -8,6 +8,8 @@ Trên điện thoại và Android Auto, [FermataChromeClient](../modules/web/src
 | Video CSS | `requestVideo()` hoặc yêu cầu toàn màn hình của trang được JavaScript xử lý | [WebVideoControls](../modules/web/src/main/java/me/aap/fermata/addon/web/WebVideoControls.java) phủ trên WebView | Android gỡ bảng ngay và gửi lệnh khôi phục CSS đúng phiên |
 | Khung riêng của WebView | `onShowCustomView()` | Khung do WebView cung cấp, WebView ban đầu được ẩn | Chờ `onHideCustomView()` hoặc hết thời gian chờ 1,5 giây |
 
+Trên điện thoại và Android Auto, [FloatingMenu](../fermata/src/main/java/me/aap/fermata/ui/fragment/FloatingMenu.java) nhận thao tác **Toàn màn hình**. Thanh điều hướng ẩn vẫn giữ trạng thái chọn YouTube và FPT Play. Mục **Cài đặt → Toàn màn hình web** điều khiển nút cứu hộ và việc phục hồi WebView. Tắt nút cứu hộ vẫn cho phép mở toàn màn hình từ menu nổi và thoát bằng Quay lại.
+
 ## Tìm mã liên quan
 
 Giới hạn tìm kiếm theo thư mục nguồn và tên file để tránh shell mở rộng nhiều mẫu đường dẫn trùng nhau.

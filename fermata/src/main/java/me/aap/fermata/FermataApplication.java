@@ -24,7 +24,6 @@ import me.aap.utils.app.NetSplitCompatApp;
 import me.aap.utils.log.Log;
 import me.aap.utils.pref.PreferenceStore;
 import me.aap.utils.pref.SharedPreferenceStore;
-import me.aap.utils.ui.activity.ActivityDelegate;
 
 /**
  * @author Andrey Pavlenko
@@ -61,10 +60,6 @@ public class FermataApplication extends NetSplitCompatApp {
 			preferenceStore = ps;
 		}
 		super.attachBaseContext(ctx);
-	}
-
-	public boolean isConnectedToAuto() {
-		return BuildConfig.AUTO && ActivityDelegate.getContextToDelegate() != null;
 	}
 
 	public FermataVfsManager getVfsManager() {

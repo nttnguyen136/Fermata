@@ -10,6 +10,11 @@ import static me.aap.fermata.ui.WebTestSupport.checkSound;
 import static me.aap.fermata.ui.WebTestSupport.shortcut;
 import static me.aap.fermata.ui.WebTestSupport.tapCenter;
 import static me.aap.fermata.ui.WebTestSupport.visibleWebView;
+import static me.aap.fermata.ui.activity.MainActivityPrefs.CHECK_UPDATES;
+import static me.aap.fermata.ui.activity.MainActivityPrefs.CHECK_UPDATES_STAMP;
+import static me.aap.fermata.ui.activity.MainActivityPrefs.WEB_RESCUE;
+import static me.aap.fermata.ui.activity.MainActivityPrefs.WEB_RESCUE_LEFT;
+import static me.aap.fermata.ui.activity.MainActivityPrefs.WEB_RESCUE_OPACITY;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -27,6 +32,8 @@ import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.google.android.play.core.appupdate.testing.FakeAppUpdateManager;
+
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -40,6 +47,7 @@ import me.aap.fermata.action.Key;
 import me.aap.fermata.addon.AddonManager;
 import me.aap.utils.pref.PreferenceStore;
 import me.aap.fermata.ui.activity.MainActivity;
+import me.aap.fermata.ui.activity.PlayUpdates;
 import me.aap.fermata.ui.fragment.FloatingMenu;
 import me.aap.fermata.ui.view.BodyLayout;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
@@ -52,6 +60,46 @@ public class PhoneNavigationTest {
 	@BeforeClass
 	public static void markSuiteStart() {
 		android.util.Log.i("SumicarVideo", "suite_started");
+	}
+
+	@Test
+	public void googlePlayUpdatePrompt() {
+		WebTestSupport.withActivity(scenario -> {
+			await(scenario, a -> MainActivity.getActiveInstance() == a && visibleWebView(a) != null,
+					"opens the phone WebView");
+			var manager = new FakeAppUpdateManager(getInstrumentation().getTargetContext());
+			var prefs = MainActivityDelegate.get(MainActivity.getActiveInstance()).getPrefs();
+			boolean enabled = prefs.getBooleanPref(CHECK_UPDATES);
+			long stamp = prefs.getLongPref(CHECK_UPDATES_STAMP);
+			try {
+				prefs.removePref(CHECK_UPDATES_STAMP);
+				prefs.applyBooleanPref(CHECK_UPDATES, true);
+				manager.setUpdateNotAvailable();
+				scenario.onActivity(a -> PlayUpdates.check(a, manager));
+				getInstrumentation().waitForIdleSync();
+				assertTrue(!manager.isImmediateFlowVisible());
+				assertEquals(0L, prefs.getLongPref(CHECK_UPDATES_STAMP));
+
+				manager.setUpdateAvailable(Integer.MAX_VALUE);
+				prefs.applyBooleanPref(CHECK_UPDATES, false);
+				scenario.onActivity(a -> PlayUpdates.check(a, manager));
+				getInstrumentation().waitForIdleSync();
+				assertTrue(!manager.isImmediateFlowVisible());
+
+				prefs.applyBooleanPref(CHECK_UPDATES, true);
+				scenario.onActivity(a -> PlayUpdates.check(a, manager));
+				await(scenario, a -> manager.isImmediateFlowVisible(), "offers Google Play update");
+				scenario.onActivity(a -> {
+					manager.userRejectsUpdate();
+					PlayUpdates.check(a, manager);
+				});
+				getInstrumentation().waitForIdleSync();
+				assertTrue(!manager.isImmediateFlowVisible());
+			} finally {
+				prefs.applyBooleanPref(CHECK_UPDATES, enabled);
+				prefs.applyLongPref(CHECK_UPDATES_STAMP, stamp);
+			}
+		});
 	}
 
 	@Test
@@ -71,6 +119,45 @@ public class PhoneNavigationTest {
 			await(scenario, a -> a.findViewById(R.id.web_retry) == null, "clears prompt after recovery");
 			scenario.onActivity(a -> a.findViewById(R.id.web_rescue).performClick());
 			await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode(), "exits fullscreen");
+		});
+	}
+
+	@Test
+	public void floatingMenuUsesWebRecoverySettings() {
+		WebTestSupport.withActivity(scenario -> {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			scenario.onActivity(a -> loadPage(visibleWebView(a), FIRST_PAGE, "Recovery"));
+			await(scenario, a -> onPage(a, FIRST_PAGE), "loads recovery page");
+			scenario.onActivity(a -> {
+				var delegate = MainActivityDelegate.get(a);
+				var prefs = delegate.getPrefs();
+				boolean enabled = prefs.getBooleanPref(WEB_RESCUE);
+				boolean left = prefs.getBooleanPref(WEB_RESCUE_LEFT);
+				int opacity = prefs.getIntPref(WEB_RESCUE_OPACITY);
+				try {
+					assertNull(a.findViewById(R.id.nav_bar).findViewById(R.id.nav_fullscreen));
+					prefs.applyBooleanPref(WEB_RESCUE, false);
+					shortcut(a, R.id.nav_fullscreen);
+					assertTrue(delegate.isVideoMode());
+					assertNull(a.findViewById(R.id.web_rescue));
+					a.getOnBackPressedDispatcher().onBackPressed();
+
+					prefs.applyBooleanPref(WEB_RESCUE, true);
+					prefs.applyBooleanPref(WEB_RESCUE_LEFT, true);
+					prefs.applyIntPref(WEB_RESCUE_OPACITY, 65);
+					shortcut(a, R.id.nav_fullscreen);
+					View button = a.findViewById(R.id.web_rescue);
+					assertEquals(0.65f, button.getAlpha(), 0.001f);
+					var layout = (FrameLayout.LayoutParams) button.getLayoutParams();
+					assertEquals(android.view.Gravity.TOP | android.view.Gravity.LEFT, layout.gravity);
+					button.performClick();
+					assertTrue(!delegate.isVideoMode());
+				} finally {
+					prefs.applyBooleanPref(WEB_RESCUE, enabled);
+					prefs.applyBooleanPref(WEB_RESCUE_LEFT, left);
+					prefs.applyIntPref(WEB_RESCUE_OPACITY, opacity);
+				}
+			});
 		});
 	}
 

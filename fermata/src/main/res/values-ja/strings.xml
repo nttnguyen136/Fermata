@@ -22,7 +22,6 @@
     
 
     <string name="addons">アドイン</string>
-    <string name="addon_name_tv">TV</string>
     <string name="addon_name_web_browser">Webブラウザ</string>
     
     
@@ -43,7 +42,6 @@
     <string name="interface_prefs_aa">Android Autoの設定</string>
     <string name="playback_settings">再生設定</string>
     <string name="playback_control">再生操作設定</string>
-    <string name="engine_prefs">メディアエンジン</string>
 
     <string name="theme">アプリケーションテーマ</string>
     <string name="theme_sub">現在のテーマ: %1$s</string>
@@ -120,12 +118,6 @@
     <string name="video_control_seek_delay">シーク時の表示時間</string>
     <string name="video_aa_show_status">Android Autoでステータスバーを表示する</string>
 
-    <string name="enable_exoplayer">ExoPlayerを有効</string>
-    <string name="enable_vlcplayer">VLCを有効</string>
-    <string name="preferred_audio_engine">優先するオーディオエンジン</string>
-    <string name="preferred_video_engine">優先するビデオエンジン</string>
-    <string name="engine_installed">インストールされたメディアエンジン: %1$s</string>
-    <string name="engine_uninstalled">アンインストールされたメディアエンジン: %1$s</string>
 
     <string name="preferred_media_scanner">優先するメディアスキャナー</string>
     <string name="preferred_media_scanner_default">デフォルト</string>
@@ -160,11 +152,6 @@
     <string name="video">ビデオ</string>
     <string name="video_settings">ビデオ設定</string>
     <string name="video_scaling">ビデオスケーリング</string>
-    <string name="hw_accel">ハードウェアアクセラレーション</string>
-    <string name="hw_accel_auto">自動</string>
-    <string name="hw_accel_full">フル</string>
-    <string name="hw_accel_decoding">Decoding</string>
-    <string name="hw_accel_disabled">無効</string>
     <string name="video_scaling_best">ベストフィット</string>
     <string name="video_scaling_fill">フルスクリーン</string>
     <string name="video_scaling_orig">オリジナルサイズ</string>
@@ -250,7 +237,6 @@
     <string name="favorites_remove">お気に入りから削除</string>
     <string name="mark_watched">視聴済みとしてマーク</string>
     <string name="mark_unwatched">未視聴としてマーク</string>
-    <string name="preferred_media_engine">メディアエンジン</string>
     <string name="by_default">デフォルト</string>
 
     <string name="playlist_add">プレイリストに追加</string>
@@ -289,7 +275,6 @@
 
     <string name="vfs_content">コンテンツ</string>
     <string name="vfs_file_system">ファイルシステム</string>
-    <string name="vfs_gdrive">Google drive</string>
     
     
     <string name="m3u_playlist">M3U プレイリスト</string>
@@ -322,9 +307,6 @@
     <string name="private_key">プライベートキー</string>
     <string name="private_key_pass">プライベートキーパスワード</string>
 
-    <string name="donate">開発者にコーヒーを寄付</string>
-    <string name="donate_text">このアプリケーションが気に入っていただけましたら、私にコーヒーを奢って頂くことをご検討ください。</string>
-    <string name="use_phone_for_donation">コーヒーを購入していただく際は、スマートフォンをご使用ください。</string>
 
     <string name="timer">タイマー</string>
     <string name="hours">時</string>
@@ -351,8 +333,6 @@
 
     <string name="other">その他</string>
     <string name="check_updates">起動時にアップデートを確認する</string>
-    <string name="update">アップデート</string>
-    <string name="update_question">新しいバージョン %1$s が利用可能です。\nアプリを更新しますか？</string>
     <string name="export_prefs">環境設定をファイルにエクスポートする</string>
     <string name="export_prefs_sub">設定、フォルダー、プレイリストなどをファイルにエクスポート</string>
     <string name="export_prefs_ok">設定がファイルに保存されました %1$s.</string>

@@ -12,39 +12,17 @@
     <string name="media_service_name_auto_release" translatable="false">Fermata Media Service</string>
     <string name="media_service_name_mobile_debug" translatable="false">@string/app_name_mobile_debug</string>
     <string name="media_service_name_auto_debug" translatable="false">Debug Fermata Media Service</string>
-    <string name="engine_mp_name" translatable="false">MediaPlayer</string>
-    <string name="engine_exo_name" translatable="false">ExoPlayer</string>
-    <string name="engine_vlc_name" translatable="false">VLC</string>
 
-    <string name="module_name_gdrive" translatable="false">Google Drive</string>
-    <string name="module_name_sftp" translatable="false">SFTP</string>
-    <string name="module_name_smb" translatable="false">SMB</string>
     <string name="module_name_web" translatable="false">Web</string>
-    <string name="module_name_tv" translatable="false">TV</string>
 
     <string name="addons">Приставки</string>
-    <string name="addon_name_tv">Телевизия</string>
     <string name="addon_name_web_browser">Уеб браузър</string>
     <string name="addon_name_youtube" translatable="false">Youtube</string>
-    <string name="addon_name_felex" translatable="false">Felex</string>
-    <string name="addon_name_cast" translatable="false">Google Cast</string>
-    <string name="addon_name_chat" translatable="false">ChatGPT</string>
-    <string name="addon_name_translate" translatable="false">Language translator</string>
-    <string name="addon_name_subgen" translatable="false">Subtitles generator</string>
-    <string name="addon_name_whisper" translatable="false">Whisper</string>
-    <string name="addon_name_mlkit" translatable="false">ML Kit</string>
-    <string name="addon_name_mlkit_translate" translatable="false">ML Kit Translate</string>
-    <string name="addon_name_opusmt" translatable="false">OPUS-MT</string>
-    <string name="addon_name_opusmt_translate" translatable="false">OPUS-MT Translate</string>
-    <string name="addon_name_nllb" translatable="false">NLLB-200</string>
-    <string name="addon_name_nllb_translate" translatable="false">NLLB-200 Translate</string>
-    <string name="addon_name_poi" translatable="false">POI</string>
 
     <string name="interface_prefs">Интерфейс</string>
     <string name="interface_prefs_aa">Android Auto</string>
     <string name="playback_settings">Настройки на възпроизвеждането</string>
     <string name="playback_control">Управление на възпроизвеждането</string>
-    <string name="engine_prefs">Медиен механизъм</string>
 
     <string name="theme">Тема на приложението</string>
     <string name="theme_sub">Текуща тема: %1$s</string>
@@ -121,12 +99,6 @@
     <string name="video_control_seek_delay">Показване при превъртане</string>
     <string name="video_aa_show_status">Показване на лентата на състоянието в Android Auto</string>
 
-    <string name="enable_exoplayer">Активиране на ExoPlayer</string>
-    <string name="enable_vlcplayer">Активиране на VLC</string>
-    <string name="preferred_audio_engine">Предпочитан аудио механизъм</string>
-    <string name="preferred_video_engine">Предпочитан видео механизъм</string>
-    <string name="engine_installed">Инсталиран медиен механизъм: %1$s</string>
-    <string name="engine_uninstalled">Деинсталиран медиен механизъм: %1$s</string>
 
     <string name="preferred_media_scanner">Предпочитан скенер за медия</string>
     <string name="preferred_media_scanner_default">По подразбиране</string>
@@ -161,11 +133,6 @@
     <string name="video">Видео</string>
     <string name="video_settings">Настройки на видеото</string>
     <string name="video_scaling">Мащабиране на видеото</string>
-    <string name="hw_accel">Хардуерно ускорение</string>
-    <string name="hw_accel_auto">Автоматично</string>
-    <string name="hw_accel_full">Пълно</string>
-    <string name="hw_accel_decoding">Декодиране</string>
-    <string name="hw_accel_disabled">Изключено</string>
     <string name="video_scaling_best">Най-добро пасване</string>
     <string name="video_scaling_fill">Запълване на екрана</string>
     <string name="video_scaling_orig">Оригинален размер</string>
@@ -252,7 +219,6 @@
     <string name="favorites_remove">Премахване от любими</string>
     <string name="mark_watched">Маркиране като гледано</string>
     <string name="mark_unwatched">Маркиране като негледано</string>
-    <string name="preferred_media_engine">Предпочитан медиен механизъм</string>
     <string name="by_default">По подразбиране</string>
 
     <string name="playlist_add">Добавяне на плейлист</string>
@@ -291,9 +257,6 @@
 
     <string name="vfs_content">Съдържание</string>
     <string name="vfs_file_system">Файлова система</string>
-    <string name="vfs_gdrive">Google Диск</string>
-    <string name="vfs_sftp" translatable="false">SFTP</string>
-    <string name="vfs_smb" translatable="false">LAN (SMB)</string>
     <string name="m3u_playlist">M3U плейлист</string>
     <string name="m3u_playlist_name">Име</string>
     <string name="m3u_playlist_location">Местоположение</string>
@@ -324,9 +287,6 @@
     <string name="private_key">Частен ключ</string>
     <string name="private_key_pass">Парола за частния ключ</string>
 
-    <string name="donate">Кафе за разработчика</string>
-    <string name="donate_text">Ако ви харесва приложението, моля, помислете за закупуване на кафе.</string>
-    <string name="use_phone_for_donation">Моля, използвайте телефона си, за да купите кафе.</string>
 
     <string name="timer">Таймер</string>
     <string name="hours">Часове</string>
@@ -353,8 +313,6 @@
 
     <string name="other">Други</string>
     <string name="check_updates">Проверка за актуализации при стартиране</string>
-    <string name="update">Актуализация</string>
-    <string name="update_question">Налична е нова версия %1$s.\nИскате ли да актуализирате приложението?</string>
     <string name="export_prefs">Експортиране на предпочитанията във файл</string>
     <string name="export_prefs_sub">Експортиране на настройки, папки, плейлисти и др. във файл</string>
     <string name="export_prefs_ok">Предпочитанията са запазени във файл %1$s.</string>

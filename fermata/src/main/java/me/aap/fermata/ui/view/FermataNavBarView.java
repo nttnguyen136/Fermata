@@ -6,12 +6,9 @@ import android.view.MotionEvent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.view.GestureDetectorCompat;
 
-import me.aap.fermata.R;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
-import me.aap.utils.ui.UiUtils;
 import me.aap.utils.ui.view.GestureListener;
 import me.aap.utils.ui.view.NavBarView;
 
@@ -29,25 +26,6 @@ public class FermataNavBarView extends NavBarView implements GestureListener {
 	public FermataNavBarView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
 		super(context, attrs, defStyleAttr);
 		gestureDetector = new GestureDetectorCompat(context, this);
-	}
-
-	@Override
-	public void setSize(float scale) {
-		if (!getActivity().usesFixedNavigation()) {
-			super.setSize(scale);
-			return;
-		}
-
-		Context ctx = getContext();
-		var params = (ConstraintLayout.LayoutParams) getLayoutParams();
-		params.width = LayoutParams.WRAP_CONTENT;
-		params.constrainedWidth = true;
-		params.height = Math.max(UiUtils.toIntPx(ctx, 48), Math.round(UiUtils.toPx(ctx, 34) * scale));
-		params.leftMargin = params.rightMargin = UiUtils.toIntPx(ctx, 12);
-		params.topMargin = params.bottomMargin = UiUtils.toIntPx(ctx, 8);
-		setLayoutParams(params);
-		setBackgroundResource(R.drawable.nav_dock);
-		setElevation(UiUtils.toPx(ctx, 6));
 	}
 
 	protected boolean interceptTouchEvent(MotionEvent e) {
