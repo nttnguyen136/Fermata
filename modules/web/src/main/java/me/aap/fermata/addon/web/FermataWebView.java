@@ -4,13 +4,10 @@ import static android.content.res.Configuration.UI_MODE_NIGHT_MASK;
 import static android.content.res.Configuration.UI_MODE_NIGHT_YES;
 import static android.os.Build.VERSION;
 import static android.os.Build.VERSION_CODES;
-import static android.view.MotionEvent.ACTION_UP;
 import static androidx.webkit.WebViewFeature.ALGORITHMIC_DARKENING;
 import static androidx.webkit.WebViewFeature.FORCE_DARK;
 import static androidx.webkit.WebViewFeature.FORCE_DARK_STRATEGY;
 import static java.util.Objects.requireNonNull;
-import static me.aap.fermata.addon.web.FermataJsInterface.JS_EDIT;
-import static me.aap.fermata.addon.web.FermataJsInterface.JS_EVENT;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -38,6 +35,10 @@ import androidx.webkit.WebViewRenderProcess;
 import androidx.webkit.WebViewRenderProcessClient;
 import androidx.webkit.WebViewFeature;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.json.JSONTokener;
+
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -48,7 +49,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import me.aap.fermata.BuildConfig;
-import me.aap.fermata.ui.activity.FermataActivity;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.MainActivityListener;
 import me.aap.utils.app.App;
@@ -72,6 +72,8 @@ public class FermataWebView extends WebView
 	private FermataWebClient webClient;
 	private FermataChromeClient chrome;
 	private boolean keyNavigation;
+	private final Runnable checkInput = this::checkTextInput;
+	private int inputRequest;
 	private int reloadRequest;
 	private String soundUrl;
 	private org.json.JSONArray sound;
@@ -206,6 +208,7 @@ public class FermataWebView extends WebView
 
 	@Override
 	protected void onWindowVisibilityChanged(int visibility) {
+		if (isCar() && visibility != VISIBLE) cancelInputCheck();
 		if (!BuildConfig.AUTO) super.onWindowVisibilityChanged(visibility);
 		else if (visibility != View.GONE) super.onWindowVisibilityChanged(View.VISIBLE);
 	}
@@ -231,6 +234,7 @@ public class FermataWebView extends WebView
 	@Override
 	public void onActivityEvent(MainActivityDelegate a, long e) {
 		if (handleActivityDestroyEvent(a, e)) {
+			cancelInputCheck();
 			recovery.dispose();
 			getAddon().getPreferenceStore().removeBroadcastListener(this);
 		}
@@ -453,37 +457,62 @@ public class FermataWebView extends WebView
 	@Override
 	public boolean onTouchEvent(MotionEvent event) {
 		if (isCar()) {
-			if (event.getAction() == ACTION_UP) checkTextInput();
+			switch (event.getActionMasked()) {
+				case MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL -> cancelInputCheck();
+				case MotionEvent.ACTION_UP -> {
+					if (!isKeyboardActive()) postDelayed(checkInput, 500);
+				}
+			}
 		}
 		return super.onTouchEvent(event);
 	}
 
-	private void checkTextInput() {
-		if (!BuildConfig.AUTO || isKeyboardActive()) return;
+	@Override
+	protected void onDetachedFromWindow() {
+		cancelInputCheck();
+		super.onDetachedFromWindow();
+	}
 
-		Log.d("checkTextInput");
-		loadUrl("javascript:\n" + "function checkInput() {\n" + "  var e =  document.activeElement;" +
-				"\n" + "  if (e == null) return;\n" + "  if (e instanceof HTMLInputElement) {\n" + "    " +
-				JS_EVENT + '(' + JS_EDIT + ", e.value);\n" +
-				"  } else if(e.getAttribute('contenteditable') == 'true') {\n" + "    " + JS_EVENT + '(' +
-				JS_EDIT + ", e.innerText);\n" + "  }\n" + "}\n" + "setTimeout(checkInput, 500);");
+	void cancelInputCheck() {
+		inputRequest++;
+		removeCallbacks(checkInput);
+	}
+
+	private void checkTextInput() {
+		if (disposed || !isShown() || isKeyboardActive()) return;
+		int request = inputRequest;
+		evaluateJavascript("""
+				(() => {
+				  const e = document.activeElement;
+				  if (e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement) return e.value;
+				  return e?.isContentEditable ? e.innerText : null;
+				})()""", result -> {
+			// A new tap, navigation or detachment invalidates a delayed renderer response.
+			if (request != inputRequest || disposed || !isShown() || isKeyboardActive() ||
+					result == null || "null".equals(result)) return;
+			try {
+				if (new JSONTokener(result).nextValue() instanceof String text) showKeyboard(text);
+			} catch (JSONException ignored) {
+				// No editable field in the current document.
+			}
+		});
 	}
 
 	private void setTextInput(CharSequence text) {
-		if (!BuildConfig.AUTO) return;
-
-		Log.d(text);
-		loadUrl(
-				"javascript:\n" + "var e =  document.activeElement;\n" + "var text = '" + text + "';\n" +
-						"if (e.isContentEditable) e.innerText = text;\n" + "else e.value = text;\n" +
-						"e.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true }));\n" +
-						"e.dispatchEvent(new KeyboardEvent('keypress', { bubbles: true }));\n" +
-						"e.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: " +
-						"'insertText' }));\n" +
-						"e.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));\n" +
-						"e.dispatchEvent(new Event('change', { bubbles: true }));");
+		if (!BuildConfig.AUTO || disposed) return;
+		evaluateJavascript("""
+				(text => {
+				  const e = document.activeElement;
+				  if (e?.isContentEditable) e.innerText = text;
+				  else if (e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement) e.value = text;
+				  else return;
+				  e.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true }));
+				  e.dispatchEvent(new KeyboardEvent('keypress', { bubbles: true }));
+				  e.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
+				  e.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+				  e.dispatchEvent(new Event('change', { bubbles: true }));
+				})(""" + JSONObject.quote(text.toString()) + ")", null);
 	}
-
 
 	protected void submitForm() {
 		if (!BuildConfig.AUTO) return;
@@ -502,32 +531,27 @@ public class FermataWebView extends WebView
 				}""");
 	}
 
-	public void showKeyboard(String text) {
-		if (!BuildConfig.AUTO) return;
-
+	private void showKeyboard(String text) {
 		getActivity().onSuccess(a -> {
 			EditText et = a.getAppActivity().startInput(this);
 			if (et == null) return;
 
-			if (text != null) {
-				et.setText(text);
-				et.setSelection(et.getText().length());
-			}
+			et.setText(text);
+			et.setSelection(et.getText().length());
 
 			et.setOnEditorActionListener(this);
 		});
 	}
 
 	public void hideKeyboard() {
-		if (!BuildConfig.AUTO) return;
+		if (!isCar()) return;
+		cancelInputCheck();
 		getActivity().onSuccess(a -> a.getAppActivity().stopInput());
 	}
 
 	private boolean isKeyboardActive() {
-		if (!BuildConfig.AUTO) return false;
-
-		FermataActivity a = getActivity().map(MainActivityDelegate::getAppActivity).peek();
-		return (a != null) && a.isInputActive();
+		var delegate = getActivity().peek();
+		return delegate != null && delegate.getAppActivity().isInputActive();
 	}
 
 	@Override
@@ -556,13 +580,9 @@ public class FermataWebView extends WebView
 
 		if ((chrome != null) && chrome.isFullScreen()) {
 			chrome.onTouchEvent(this, ev);
-		} else if (BuildConfig.AUTO) {
-			FermataActivity a = getActivity().map(MainActivityDelegate::getAppActivity).peek();
-
-			if ((a != null) && a.isInputActive()) {
-				a.stopInput();
-				return true;
-			}
+		} else if (isCar() && isKeyboardActive()) {
+			hideKeyboard();
+			return true;
 		}
 
 		return super.onInterceptTouchEvent(ev);

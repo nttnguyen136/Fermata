@@ -37,7 +37,9 @@ public class FermataWebClient extends WebViewClientCompat {
 
 	@Override
 	public void onPageStarted(WebView view, String url, Bitmap favicon) {
-		var chrome = ((FermataWebView) view).getWebChromeClient();
+		var web = (FermataWebView) view;
+		web.cancelInputCheck();
+		var chrome = web.getWebChromeClient();
 		if (chrome != null) chrome.pageStarted();
 		if (loading != null) {
 			loading.accept(true);

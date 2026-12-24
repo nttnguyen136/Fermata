@@ -13,7 +13,6 @@ import me.aap.utils.log.Log;
 public class FermataJsInterface {
 	public static final String NAME = "Fermata";
 	public static final String JS_EVENT = "window.Fermata.event";
-	public static final int JS_EDIT = 0;
 	public static final int JS_ERR = 1;
 	protected static final int JS_LAST = 1;
 	private final FermataWebView webView;
@@ -36,14 +35,6 @@ public class FermataJsInterface {
 	}
 
 	protected void handleEvent(int event, String data) {
-		switch (event) {
-			case JS_EDIT:
-				Log.d("Edit text event: ", data);
-				getWebView().showKeyboard(data);
-				break;
-			case JS_ERR:
-				Log.e("JavaScript error: ", data);
-				break;
-		}
+		if (event == JS_ERR) Log.e("JavaScript error: ", data);
 	}
 }

@@ -169,7 +169,7 @@ public class BitmapCache {
 			bm = getCachedBitmap(iconUri);
 			if (bm != null) return bm;
 			File iconFile = new File(iconsCache, iconUri.substring(iconsCacheUri.length()));
-			if (iconFile.isFile()) bm = loadBitmap(ctx, iconUri, cache ? uri : null, 0);
+			if (iconFile.isFile()) bm = loadBitmap(ctx, iconUri, cache ? iconUri : null, 0);
 			if (bm != null) return bm;
 			bm = loadBitmap(ctx, uri, cache ? iconUri : null, size);
 			if (cache && (bm != null)) saveIcon(bm, iconFile);
@@ -191,9 +191,7 @@ public class BitmapCache {
 
 			switch (scheme) {
 				case "file":
-					try (ParcelFileDescriptor fd = ctx.getContentResolver().openFileDescriptor(u, "r")) {
-						if (fd != null) bm = BitmapFactory.decodeFileDescriptor(fd.getFileDescriptor());
-					}
+					bm = decodeImage(() -> ctx.getContentResolver().openInputStream(u), size);
 					break;
 				case ContentResolver.SCHEME_ANDROID_RESOURCE:
 					Resources res = ctx.getResources();
@@ -231,12 +229,36 @@ public class BitmapCache {
 		}
 	}
 
+	// Both sources are local files (including completed HTTP downloads). Reopen after
+	// reading the bounds so even compressed streams need no full-size byte buffer.
+	private static Bitmap decodeImage(CheckedSupplier<InputStream, IOException> open, int size)
+			throws IOException {
+		BitmapFactory.Options options = null;
+		if (size > 0) {
+			options = new BitmapFactory.Options();
+			options.inJustDecodeBounds = true;
+			try (InputStream in = open.get()) {
+				BitmapFactory.decodeStream(in, null, options);
+			}
+			options.inJustDecodeBounds = false;
+			options.inSampleSize = sampleSize(options.outWidth, options.outHeight, size);
+		}
+		try (InputStream in = open.get()) {
+			return BitmapFactory.decodeStream(in, null, options);
+		}
+	}
+
+	static int sampleSize(int width, int height, int size) {
+		// resizedBitmap fits the longer edge. Keep enough pixels for the final resize.
+		return size > 0 ? Integer.highestOneBit(Math.max(1, Math.max(width, height) / size)) : 1;
+	}
+
 	@SuppressWarnings("ResultOfMethodCallIgnored")
 	private FutureSupplier<Bitmap> loadHttpBitmap(String uri, String cacheUri, int size) {
 		return downloadImage(uri).then(s -> {
 			if (s == null) return completedNull();
-			try (InputStream is = s.getFileStream(true)) {
-				Bitmap bm = BitmapFactory.decodeStream(is);
+			try {
+				Bitmap bm = decodeImage(() -> s.getFileStream(true), size);
 
 				if (bm == null) {
 					File f = s.getLocalFile();

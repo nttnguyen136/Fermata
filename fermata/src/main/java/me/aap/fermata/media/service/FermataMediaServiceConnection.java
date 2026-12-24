@@ -79,7 +79,8 @@ public class FermataMediaServiceConnection implements ServiceConnection {
 		Promise<FermataMediaServiceConnection> p = promise;
 		promise = null;
 		binder = (FermataMediaService.ServiceBinder) service;
-		p.complete(this);
+		// Android can reconnect an existing binding after the initial promise was delivered.
+		if (p != null) p.complete(this);
 	}
 
 	@Override

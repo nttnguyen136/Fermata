@@ -3,13 +3,7 @@ package me.aap.fermata.auto;
 import static android.view.KeyEvent.KEYCODE_BACK;
 import static android.view.KeyEvent.KEYCODE_DPAD_CENTER;
 import static android.view.KeyEvent.KEYCODE_DPAD_DOWN;
-import static android.view.KeyEvent.KEYCODE_DPAD_DOWN_LEFT;
-import static android.view.KeyEvent.KEYCODE_DPAD_DOWN_RIGHT;
-import static android.view.KeyEvent.KEYCODE_DPAD_LEFT;
-import static android.view.KeyEvent.KEYCODE_DPAD_RIGHT;
 import static android.view.KeyEvent.KEYCODE_DPAD_UP;
-import static android.view.KeyEvent.KEYCODE_DPAD_UP_LEFT;
-import static android.view.KeyEvent.KEYCODE_DPAD_UP_RIGHT;
 import static me.aap.utils.async.Completed.completed;
 import static me.aap.utils.async.Completed.failed;
 import static me.aap.utils.ui.UiUtils.showAlert;
@@ -46,6 +40,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.apps.auto.sdk.CarActivity;
 import com.google.android.apps.auto.sdk.CarUiController;
 
+import java.util.concurrent.CancellationException;
+
 import me.aap.fermata.R;
 import me.aap.fermata.media.service.FermataMediaServiceConnection;
 import me.aap.fermata.ui.activity.FermataActivity;
@@ -53,7 +49,7 @@ import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.view.MediaItemListView;
 import me.aap.fermata.ui.view.VideoView;
 import me.aap.utils.async.FutureSupplier;
-import me.aap.utils.function.Cancellable;
+import me.aap.utils.function.Function;
 import me.aap.utils.function.Supplier;
 import me.aap.utils.log.Log;
 import me.aap.utils.ui.activity.ActivityDelegate;
@@ -69,8 +65,11 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 	@NonNull
 	private FutureSupplier<MainActivityDelegate> delegate =
 			(FutureSupplier<MainActivityDelegate>) NO_DELEGATE;
+	private Function<Context, ActivityDelegate> contextDelegate;
+	private boolean destroyed;
 	private CarEditText editText;
 	private TextWatcher textWatcher;
+	private int inputRequest;
 
 	@NonNull
 	@Override
@@ -94,7 +93,13 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 			onCreate(savedInstanceState, s);
 		} else {
 			delegate = FermataMediaServiceConnection.connect(this).main()
-					.onFailure(err -> showAlert(getContext(), String.valueOf(err))).map(c -> {
+					.onFailure(err -> {
+						if (!destroyed) showAlert(getContext(), String.valueOf(err));
+					}).map(c -> {
+						if (destroyed) {
+							c.disconnect();
+							throw new CancellationException();
+						}
 						service = c;
 						return onCreate(savedInstanceState, c);
 					});
@@ -110,7 +115,8 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 	private MainActivityDelegate onCreate(Bundle state, FermataMediaServiceConnection s) {
 		MainActivityDelegate d = new MainActivityDelegate(this, s.createBinder());
-		ActivityDelegate.setContextToDelegate(ctx -> d);
+		contextDelegate = ctx -> d;
+		ActivityDelegate.setContextToDelegate(contextDelegate);
 		delegate = completed(d);
 		d.onActivityCreate(state);
 		return d;
@@ -124,6 +130,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 	@Override
 	public void onStop() {
+		if (findViewById(R.id.cursor) instanceof Cursor cursor) cursor.stop();
 		super.onStop();
 		getActivityDelegate().onSuccess(d -> d.getMediaSessionCallback().onCarScreenLeft());
 	}
@@ -131,10 +138,17 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 	@Override
 	@SuppressWarnings("unchecked")
 	public void onDestroy() {
+		destroyed = true;
 		super.onDestroy();
-		getActivityDelegate().onSuccess(MainActivityDelegate::onActivityDestroy)
-				.thenRun(() -> ActivityDelegate.setContextToDelegate(null));
-		delegate = (FutureSupplier<MainActivityDelegate>) NO_DELEGATE;
+		try {
+			getActivityDelegate().onSuccess(MainActivityDelegate::onActivityDestroy);
+		} finally {
+			if (ActivityDelegate.getContextToDelegate() == contextDelegate) {
+				ActivityDelegate.setContextToDelegate(null);
+			}
+			contextDelegate = null;
+			delegate = (FutureSupplier<MainActivityDelegate>) NO_DELEGATE;
+		}
 	}
 
 	@Override
@@ -195,13 +209,16 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		if (textWatcher != null) editText.removeTextChangedListener(textWatcher);
 		editText.addTextChangedListener(w);
 		textWatcher = w;
+		int request = ++inputRequest;
 		getActivityDelegate().onSuccess(a -> {
+			if (destroyed || request != inputRequest) return;
 			if (a.getPrefs().getVoiceControlEnabledPref()) {
 				a.startSpeechRecognizer(null, true).onCompletion((q, err) -> {
+					// Starting a new recognition can cancel an older request on this same field.
+					if (destroyed || request != inputRequest) return;
 					stopInput();
 					if (err instanceof OperationCanceledException) {
 						textWatcher = w;
-						editText.removeTextChangedListener(w);
 						editText.addTextChangedListener(w);
 						if (w instanceof OnEditorActionListener)
 							editText.setOnEditorActionListener((OnEditorActionListener) w);
@@ -209,8 +226,6 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 					} else if ((q != null) && !q.isEmpty()) {
 						editText.setText(q.get(0));
 						w.afterTextChanged(editText.getText());
-					} else {
-						stopInput();
 					}
 				});
 			} else {
@@ -221,8 +236,10 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 	}
 
 	public void stopInput() {
+		inputRequest++;
 		if (editText != null) {
 			if (textWatcher != null) editText.removeTextChangedListener(textWatcher);
+			textWatcher = null;
 			editText.setOnEditorActionListener(null);
 		}
 
@@ -251,18 +268,16 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 	@Override
 	public boolean onKeyUp(int keyCode, KeyEvent keyEvent) {
-		Log.i(keyEvent);
 		MainActivityDelegate d = delegate.peek();
 		if (d == null) return super.onKeyUp(keyCode, keyEvent);
 
 		if (d.getPrefs().useDpadCursor(d)) {
+			if (CursorDirection.of(keyCode) != null) {
+				Cursor c = (Cursor) findViewById(R.id.cursor);
+				if (c != null) c.delayedHide();
+				return true;
+			}
 			switch (keyCode) {
-				case KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_LEFT,
-						KEYCODE_DPAD_UP_RIGHT, KEYCODE_DPAD_DOWN_LEFT, KEYCODE_DPAD_DOWN_RIGHT -> {
-					Cursor c = (Cursor) findViewById(R.id.cursor);
-					if (c != null) c.delayedHide();
-					return true;
-				}
 				case KEYCODE_BACK -> {
 					Cursor c = (Cursor) findViewById(R.id.cursor);
 					if ((c != null) && c.ignoreBack) {
@@ -277,80 +292,35 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 			}
 		}
 
-		return d.onKeyUp(keyCode, keyEvent, super::onKeyDown);
+		return d.onKeyUp(keyCode, keyEvent, super::onKeyUp);
 	}
 
 	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent keyEvent) {
-		Log.i(keyEvent);
 		MainActivityDelegate d = delegate.peek();
 		if (d == null) return super.onKeyDown(keyCode, keyEvent);
 		if (!d.getPrefs().useDpadCursor(d)) return d.onKeyDown(keyCode, keyEvent, super::onKeyDown);
 
-		float x = 0;
-		float y = 0;
-		View screen = null;
-		Cursor cursor = null;
+		CursorDirection direction = CursorDirection.of(keyCode);
+		if (direction == null && keyCode != KEYCODE_BACK && keyCode != KEYCODE_DPAD_CENTER)
+			return d.onKeyDown(keyCode, keyEvent, super::onKeyDown);
 
-		switch (keyCode) {
-			case KEYCODE_DPAD_UP -> {
-				OverlayMenu m = d.getActiveMenu();
-				if (m instanceof View v) {
-					View f = v.focusSearch(View.FOCUS_UP);
-					if (f != null) {
-						f.requestFocus();
-						return true;
-					}
-				}
-				y = -1;
+		if ((keyCode == KEYCODE_DPAD_UP || keyCode == KEYCODE_DPAD_DOWN) &&
+				d.getActiveMenu() instanceof View menu) {
+			View target = menu.focusSearch(keyCode == KEYCODE_DPAD_UP ? View.FOCUS_UP : View.FOCUS_DOWN);
+			if (target != null) {
+				target.requestFocus();
+				return true;
 			}
-			case KEYCODE_DPAD_DOWN -> {
-				OverlayMenu m = d.getActiveMenu();
-				if (m instanceof View v) {
-					View f = v.focusSearch(View.FOCUS_DOWN);
-					if (f != null) {
-						f.requestFocus();
-						return true;
-					}
-				}
-				y = 1;
-			}
-			case KEYCODE_DPAD_LEFT -> x = -1;
-			case KEYCODE_DPAD_RIGHT -> x = 1;
-			case KEYCODE_DPAD_UP_LEFT -> {
-				y = -1;
-				x = -1;
-			}
-			case KEYCODE_DPAD_UP_RIGHT -> {
-				y = -1;
-				x = 1;
-			}
-			case KEYCODE_DPAD_DOWN_LEFT -> {
-				y = 1;
-				x = -1;
-			}
-			case KEYCODE_DPAD_DOWN_RIGHT -> {
-				y = 1;
-				x = 1;
-			}
-			case KEYCODE_BACK -> {
-				screen = findViewById(R.id.main_activity);
-				cursor = screen.findViewById(R.id.cursor);
-				if ((cursor == null) || cursor.isFocused())
-					return d.onKeyDown(keyCode, keyEvent, super::onKeyDown);
-				cursor.ignoreBack = true;
-			}
-			case KEYCODE_DPAD_CENTER -> {
-				screen = findViewById(R.id.main_activity);
-				cursor = screen.findViewById(R.id.cursor);
-				if (cursor == null) return d.onKeyDown(keyCode, keyEvent, super::onKeyDown);
-			}
-			default -> {return d.onKeyDown(keyCode, keyEvent, super::onKeyDown);}
 		}
 
-		if (screen == null) {
-			screen = findViewById(R.id.main_activity);
-			cursor = screen.findViewById(R.id.cursor);
+		if (!(findViewById(R.id.main_activity) instanceof ViewGroup screen))
+			return d.onKeyDown(keyCode, keyEvent, super::onKeyDown);
+		Cursor cursor = screen.findViewById(R.id.cursor);
+		if (direction == null) {
+			if (cursor == null || (keyCode == KEYCODE_BACK && cursor.isFocused()))
+				return d.onKeyDown(keyCode, keyEvent, super::onKeyDown);
+			if (keyCode == KEYCODE_BACK) cursor.ignoreBack = true;
 		}
 
 		int w = screen.getWidth();
@@ -358,13 +328,14 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 		if (cursor == null) {
 			cursor = new Cursor(d, (int) (Math.min(w, h) * 0.05f));
-			((ViewGroup) screen).addView(cursor);
+			screen.addView(cursor);
 			cursor.show(w / 2f, h / 2f);
 		} else if (!cursor.isVisible()) {
 			cursor.show(cursor.getX(), cursor.getY());
+		} else if (direction != null) {
+			cursor.move(direction);
 		} else {
-			int cursorSize = (int) (Math.min(w, h) * 0.05f);
-			cursor.move(w, h, x, y, cursorSize / 3f, keyCode);
+			cursor.focusAt(screen, cursor.getX(), cursor.getY());
 		}
 
 		return true;
@@ -380,11 +351,15 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 	private static final class Cursor extends AppCompatImageView
 			implements View.OnClickListener, View.OnLongClickListener {
 		private final MainActivityDelegate activity;
-		private Cancellable move = Cancellable.CANCELED;
-		private Cancellable hide = Cancellable.CANCELED;
-		private Cancellable resetAccel = Cancellable.CANCELED;
-		boolean ignoreBack;
-		int accel = 1;
+		private final Runnable repeat = this::step;
+		private final Runnable hide = () -> {
+			stop();
+			MediaItemListView.focusActive(getContext(), null);
+		};
+		private CursorDirection direction;
+		private boolean ignoreBack;
+		private int accel;
+		private long lastMove;
 
 		Cursor(MainActivityDelegate d, int size) {
 			super(d.getContext());
@@ -464,6 +439,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 			v.dispatchTouchEvent(down);
 			down.recycle();
 			activity.postDelayed(() -> {
+				if (!isAttachedToWindow() || !v.isAttachedToWindow()) return;
 				MotionEvent up = MotionEvent.obtain(time, time + 100, MotionEvent.ACTION_UP, x, y, 0);
 				v.dispatchTouchEvent(up);
 				up.recycle();
@@ -499,57 +475,63 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		}
 
 		void delayedHide() {
-			move.cancel();
-			move = Cancellable.CANCELED;
-			hide.cancel();
-			hide = activity.postDelayed(() -> {
-				hide = Cancellable.CANCELED;
-				clearFocus();
-				setVisibility(GONE);
-				MediaItemListView.focusActive(activity.getContext(), null);
-			}, 5000);
+			removeCallbacks(repeat);
+			removeCallbacks(hide);
+			postDelayed(hide, 5000);
+		}
+
+		void stop() {
+			removeCallbacks(repeat);
+			removeCallbacks(hide);
+			ignoreBack = false;
+			lastMove = 0;
+			clearFocus();
+			setVisibility(GONE);
+		}
+
+		@Override
+		protected void onDetachedFromWindow() {
+			stop();
+			super.onDetachedFromWindow();
 		}
 
 		void show(float cursorX, float cursorY) {
+			removeCallbacks(hide);
 			setVisibility(VISIBLE);
-			animate().x(cursorX).y(cursorY).setDuration(0).start();
+			setX(cursorX);
+			setY(cursorY);
 		}
 
-		void move(int w, int h, float dx, float dy, float step, int keyCode) {
-			move.cancel();
-			move = activity.postDelayed(() -> move(w, h, dx, dy, step, keyCode), 50);
-
-			float cursorX = getX() + (step * dx * accel);
-			float cursorY = getY() + (step * dy * accel);
-			cursorX = Math.max(0, Math.min(w - step, cursorX));
-			cursorY = Math.max(0, Math.min(h - step, cursorY));
-
-			if (resetAccel.cancel()) accel += 1;
-			resetAccel = activity.postDelayed(() -> {
-				resetAccel = Cancellable.CANCELED;
-				accel = 1;
-			}, 200);
-
-			if ((keyCode == KEYCODE_DPAD_UP) && (getY() == 0)) {
-				scroll(true);
-			} else if ((keyCode == KEYCODE_DPAD_DOWN) && (getY() >= screen().getHeight() - getHeight())) {
-				scroll(false);
-			}
-
-			if (!focusFb(screen(), cursorX, cursorY)) requestFocus();
-			animate().x(cursorX).y(cursorY).setDuration(0).start();
+		void move(CursorDirection direction) {
+			removeCallbacks(hide);
+			removeCallbacks(repeat);
+			this.direction = direction;
+			step();
 		}
 
-		private boolean focusFb(ViewGroup screen, float cursorX, float cursorY) {
+		private void step() {
+			ViewGroup parent = screen();
+			if (parent == null || !isVisible() || !isAttachedToWindow()) return;
+			long now = SystemClock.uptimeMillis();
+			accel = lastMove != 0 && now - lastMove < 200 ? accel + 1 : 1;
+			lastMove = now;
+			int w = parent.getWidth(), h = parent.getHeight();
+			float step = (int) (Math.min(w, h) * 0.05f) / 3f;
+			float x = Math.max(0, Math.min(w - step, getX() + step * direction.dx * accel));
+			float y = Math.max(0, Math.min(h - step, getY() + step * direction.dy * accel));
+			if (direction == CursorDirection.UP && getY() == 0) scroll(true);
+			else if (direction == CursorDirection.DOWN && getY() >= h - getHeight()) scroll(false);
+			focusAt(parent, x, y);
+			setX(x);
+			setY(y);
+			postDelayed(repeat, 50);
+		}
+
+		private void focusAt(ViewGroup screen, float x, float y) {
 			View fb = screen.findViewById(R.id.floating_button);
-			float fbX = fb.getX();
-			float fbY = fb.getY();
-			if ((cursorX >= fbX) && (cursorX < fbX + fb.getWidth()) && (cursorY >= fbY) &&
-					(cursorY < fbY + fb.getHeight())) {
-				fb.requestFocus();
-				return true;
-			}
-			return false;
+			if (fb != null && fb.isShown() && x >= fb.getX() && x < fb.getX() + fb.getWidth() &&
+					y >= fb.getY() && y < fb.getY() + fb.getHeight() && fb.requestFocus()) return;
+			requestFocus();
 		}
 
 		private void scroll(boolean up) {
@@ -561,8 +543,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 		private boolean scroll(boolean up, View v) {
 			if (v instanceof RecyclerView rv) {
-				LinearLayoutManager lm = (LinearLayoutManager) rv.getLayoutManager();
-				if (lm == null) return false;
+				if (!(rv.getLayoutManager() instanceof LinearLayoutManager lm)) return false;
 				int pos = lm.findFirstVisibleItemPosition();
 				if (up) {
 					if (pos > 0) lm.scrollToPositionWithOffset(pos - 1, 0);

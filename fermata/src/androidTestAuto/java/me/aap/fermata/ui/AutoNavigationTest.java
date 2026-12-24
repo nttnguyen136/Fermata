@@ -1,10 +1,16 @@
 package me.aap.fermata.ui;
 
-import static org.junit.Assert.fail;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
+import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.SystemClock;
+import android.text.SpannableStringBuilder;
+import android.text.TextWatcher;
 import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -13,9 +19,14 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import me.aap.fermata.FermataApplication;
 import me.aap.fermata.R;
+import me.aap.fermata.media.engine.BitmapCache;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 
 @RunWith(AndroidJUnit4.class)
@@ -33,6 +44,55 @@ public class AutoNavigationTest {
 	@Test
 	public void autoFullscreenAndBack() {
 		WebTestSupport.checkFullscreen();
+	}
+
+	@Test
+	public void cachedCoverKeepsOriginalAndThumbnailSeparate() throws Exception {
+		var app = FermataApplication.get();
+		File file = File.createTempFile("cover", ".jpg", app.getCacheDir());
+		try {
+			try (var out = new FileOutputStream(file)) {
+				Bitmap cover = Bitmap.createBitmap(1600, 800, Bitmap.Config.ARGB_8888);
+				assertTrue(cover.compress(Bitmap.CompressFormat.JPEG, 90, out));
+			}
+			String uri = Uri.fromFile(file).toString();
+			// Cache once, then force the next lookup through the on-disk thumbnail.
+			var first = new BitmapCache().getBitmap(app, uri, true, true).get(5, TimeUnit.SECONDS);
+			assertTrue(first.getWidth() < 1600);
+			for (boolean smallFirst : new boolean[]{true, false}) {
+				var cache = new BitmapCache();
+				var a = cache.getBitmap(app, uri, true, smallFirst).get(5, TimeUnit.SECONDS);
+				var b = cache.getBitmap(app, uri, true, !smallFirst).get(5, TimeUnit.SECONDS);
+				assertEquals(1600, (smallFirst ? b : a).getWidth());
+				assertEquals(first.getWidth(), (smallFirst ? a : b).getWidth());
+				assertSame(smallFirst ? a : b, cache.getBitmap(app, uri, true, true).get(5, TimeUnit.SECONDS));
+			}
+		} finally {
+			file.delete();
+		}
+	}
+
+	@Test
+	public void carTextInputPreservesQuotesAndBackslashes() {
+		WebTestSupport.withActivity(scenario -> {
+			WebTestSupport.await(scenario, a -> WebTestSupport.visibleWebView(a) != null, "opens WebView");
+			scenario.onActivity(a -> WebTestSupport.shortcut(a, R.id.web_browser_fragment));
+			WebTestSupport.await(scenario, a -> MainActivityDelegate.get(a).getActiveFragmentId() ==
+					R.id.web_browser_fragment && WebTestSupport.visibleWebView(a) != null, "opens browser");
+			scenario.onActivity(a -> {
+				var web = WebTestSupport.visibleWebView(a);
+				web.stopLoading();
+				web.loadData("<input oninput='document.title=this.value'><script>" +
+						"document.querySelector('input').focus();document.title='ready'</script>", "text/html", "utf-8");
+			});
+			WebTestSupport.await(scenario, a -> "ready".equals(WebTestSupport.visibleWebView(a).getTitle()),
+					"focuses search field");
+			String query = "Đà Lạt's \\radio";
+			scenario.onActivity(a -> ((TextWatcher) WebTestSupport.visibleWebView(a))
+					.afterTextChanged(new SpannableStringBuilder(query)));
+			WebTestSupport.await(scenario, a -> query.equals(WebTestSupport.visibleWebView(a).getTitle()),
+					"passes the original search text to the input event");
+		});
 	}
 
 	@Test

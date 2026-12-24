@@ -198,8 +198,10 @@
       close();
       return null;
     }
-    const previous = navigation(v, false);
-    const next = navigation(v, true);
+    // While the site's settings cover the controls, skip both navigation button lookups.
+    const inSettings = action === 'state' && settingsVisible();
+    const previous = !inSettings && navigation(v, false);
+    const next = !inSettings && navigation(v, true);
     const ranges = v.seekable;
     const min = ranges.length ? ranges.start(0) : 0;
     const max = ranges.length ? ranges.end(ranges.length - 1) : v.duration;
@@ -251,7 +253,8 @@
           break;
       }
     } catch (_) { /* Live streams may reject seeking or speed changes. */ }
-    return [v.paused, v.currentTime, min, Number.isFinite(max) ? max : 0, v.playbackRate, !!previous, !!next, settingsVisible()];
+    return [v.paused, v.currentTime, min, Number.isFinite(max) ? max : 0, v.playbackRate,
+      !!previous, !!next, action === 'state' ? inSettings : settingsVisible()];
   }
 
   function playingSound() {

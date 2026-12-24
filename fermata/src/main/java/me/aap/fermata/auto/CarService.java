@@ -27,11 +27,14 @@ public class CarService extends CarActivityService {
 	public void onDestroy() {
 		Log.d("Destroying CarService: " + this);
 		FermataMediaServiceConnection s = MainCarActivity.service;
-		if (s == null) return;
 		MainCarActivity.service = null;
-		MediaSessionCallback cb = s.getMediaSessionCallback();
-		if ((cb != null) && cb.isPlaying()) cb.onPause();
-		s.disconnect();
-		super.onDestroy();
+		try {
+			if (s == null) return;
+			MediaSessionCallback cb = s.getMediaSessionCallback();
+			if ((cb != null) && cb.isPlaying()) cb.onPause();
+			s.disconnect();
+		} finally {
+			super.onDestroy();
+		}
 	}
 }

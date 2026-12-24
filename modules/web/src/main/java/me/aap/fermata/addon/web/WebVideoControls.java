@@ -39,7 +39,9 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 	private final Runnable clearFeedback = this::clearFeedback;
 	private final Runnable hold = this::hold;
 	private boolean stopped, paused = true, dragging, holding, cancelled, moved;
-	private double min, max;
+	private double min, max, time, rate;
+	private double shownRate = Double.NaN;
+	private long shownTime = -1, shownDuration = -2;
 	private float startX, startY;
 	private long lastTap;
 	private int lastSide, skipped;
@@ -157,11 +159,20 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 		}
 		previous.setVisibility(state.getBoolean(5) ? VISIBLE : INVISIBLE);
 		next.setVisibility(state.getBoolean(6) ? VISIBLE : INVISIBLE);
-		speed.setText(format.format(state.getDouble(4)) + "×");
+		rate = state.getDouble(4);
 		if (dragging) return;
 		min = state.getDouble(2);
 		max = state.getDouble(3);
-		double time = state.getDouble(1);
+		time = state.getDouble(1);
+		if (panel.getVisibility() == VISIBLE) renderTimeline();
+	}
+
+	// Keep the seek range current for gestures, even while the timeline is hidden.
+	private void renderTimeline() {
+		if (rate != shownRate) {
+			shownRate = rate;
+			speed.setText(format.format(rate) + "×");
+		}
 		boolean canSeek = max > min;
 		seek.setEnabled(canSeek);
 		rewind.setEnabled(canSeek);
@@ -169,8 +180,19 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 		rewind.setAlpha(canSeek ? 1 : 0.35f);
 		forward.setAlpha(canSeek ? 1 : 0.35f);
 		seek.setProgress(canSeek ? (int) ((time - min) * seek.getMax() / (max - min)) : 0);
-		position.setText(elapsed(time - min));
-		duration.setText(canSeek ? elapsed(max - min) : "—");
+		showPosition(time - min);
+		long seconds = canSeek ? (long) (max - min) : -1;
+		if (seconds != shownDuration) {
+			shownDuration = seconds;
+			duration.setText(canSeek ? elapsed(seconds) : "—");
+		}
+	}
+
+	private void showPosition(double offset) {
+		long seconds = Math.max(0, (long) offset);
+		if (seconds == shownTime) return;
+		shownTime = seconds;
+		position.setText(elapsed(seconds));
 	}
 
 	private static String elapsed(double time) {
@@ -181,7 +203,7 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 	public void onProgressChanged(SeekBar bar, int progress, boolean user) {
 		if (!user) return;
 		double offset = (max - min) * progress / bar.getMax();
-		position.setText(elapsed(offset));
+		showPosition(offset);
 		if (!dragging) command("seek", min + offset);
 	}
 
@@ -200,6 +222,7 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 
 	private void showPanel(boolean show) {
 		removeCallbacks(hide);
+		if (show && panel.getVisibility() != VISIBLE && !dragging) renderTimeline();
 		transport.setVisibility(show ? VISIBLE : GONE);
 		panel.setVisibility(show ? VISIBLE : GONE);
 		if (!show) showSpeed(false);
