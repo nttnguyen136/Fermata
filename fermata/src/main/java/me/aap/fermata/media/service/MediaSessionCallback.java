@@ -186,8 +186,9 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 	private final BroadcastReceiver onCarConnection;
 	@Nullable
 	private final AsyncQueryHandler carConnectionQuery;
-	// CarConnection's type: 0 not connected, 1 native (Android Automotive), 2 projection (Android Auto)
-	private int carConnection;
+	private final CarConnectionState carConnection = new CarConnectionState();
+	private final Runnable retryCarConnection = () -> queryCarConnection(true);
+	private int carQueryId;
 	private MediaEngine engine;
 	private boolean playOnPrepared;
 	private boolean playOnAudioFocus;
@@ -270,41 +271,37 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 			carConnectionQuery = new AsyncQueryHandler(ctx.getContentResolver()) {
 				@Override
 				protected void onQueryComplete(int token, Object cookie, Cursor c) {
-					int connection = getCarConnection(c);
-					if ((carConnection != 0) && (connection == 0)) onPause();
-					carConnection = connection;
+					if (token != carQueryId) {
+						if (c != null) c.close();
+						return;
+					}
+					if (carConnection.updateAndCheckDisconnect(c)) onPause();
+					else if (carConnection.needsConfirmation() && !Boolean.TRUE.equals(cookie)) {
+						handler.postDelayed(retryCarConnection, 500);
+					}
 				}
 			};
 			onCarConnection = new BroadcastReceiver() {
 				@Override
 				public void onReceive(Context context, Intent intent) {
-					queryCarConnection();
+					queryCarConnection(false);
 				}
 			};
 			ContextCompat.registerReceiver(ctx, onCarConnection,
 					new IntentFilter("androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"),
 					ContextCompat.RECEIVER_EXPORTED);
-			queryCarConnection();
+			queryCarConnection(false);
 		} else {
 			carConnectionQuery = null;
 			onCarConnection = null;
 		}
 	}
 
-	private void queryCarConnection() {
+	private void queryCarConnection(boolean retry) {
 		if (carConnectionQuery == null) return;
-		carConnectionQuery.startQuery(0, null, Uri.parse("content://androidx.car.app.connection"),
-				new String[]{"CarConnectionState"}, null, null, null);
-	}
-
-	private static int getCarConnection(@Nullable Cursor c) {
-		if (c == null) return 0;
-		try (c) {
-			return c.moveToNext() ? c.getInt(0) : 0;
-		} catch (Exception ex) {
-			Log.d(ex, "Failed to read the car connection");
-			return 0;
-		}
+		handler.removeCallbacks(retryCarConnection);
+		carConnectionQuery.startQuery(++carQueryId, retry, Uri.parse("content://androidx.car.app.connection"),
+				new String[]{CarConnectionState.COLUMN}, null, null, null);
 	}
 
 	public Context getContext() {
@@ -482,7 +479,8 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 		session.setActive(false);
 		lib.getContext().unregisterReceiver(onNoisy);
 		if (onCarConnection != null) lib.getContext().unregisterReceiver(onCarConnection);
-		if (carConnectionQuery != null) carConnectionQuery.cancelOperation(0);
+		handler.removeCallbacks(retryCarConnection);
+		if (carConnectionQuery != null) carConnectionQuery.cancelOperation(carQueryId++);
 		removeBroadcastListeners();
 		metadata = null;
 	}
@@ -657,7 +655,8 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 
 		eng.pause();
 		eng.getPosition().and(eng.getSpeed()).main().onSuccess(h -> {
-			if (eng != getEngine()) return;
+			// A YouTube WebView can already be playing the next item on this same engine.
+			if (eng != getEngine() || i != eng.getSource()) return;
 			long qid = currentState.getActiveQueueItemId();
 			setLastPlayed(i, h.value1);
 			PlaybackStateCompat state = createPlayingState(i, true, qid, h.value1, h.value2);
@@ -718,7 +717,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 					((st != STATE_NONE) && (st != STATE_STOPPED) && (st != STATE_ERROR))) return;
 			// Only while Android Auto is projecting: the screen is also left when it disconnects. The state
 			// is kept up to date off the main thread, from Android Auto's connection broadcasts.
-			if (carConnection != 2) return;
+			if (!carConnection.isProjected()) return;
 			PreviousMediaApp.handBack(lib.getContext(), lib.getPrefs());
 		};
 		App.get().getHandler().postDelayed(carScreenLeft, 2000);
@@ -1053,8 +1052,12 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 
 	@Override
 	public void onEngineStarted(MediaEngine engine) {
-		engine.getPosition().and(engine.getSpeed()).main()
-				.onSuccess(h -> setPlayingState(engine, true, h.value1, h.value2));
+		PlayableItem item = engine.getSource();
+		if (item == null || engine != getEngine()) return;
+		engine.getPosition().and(engine.getSpeed()).main().onSuccess(h -> {
+			if (engine == getEngine() && item == engine.getSource())
+				setPlayingState(engine, true, h.value1, h.value2);
+		});
 	}
 
 	private void setPlayingState(MediaEngine engine, boolean playing, long pos, float speed) {

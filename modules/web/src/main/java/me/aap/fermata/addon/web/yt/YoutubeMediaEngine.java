@@ -74,17 +74,24 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 	}
 
 	void playing(String url) {
+		var owner = cb.getEngine();
 		// A phone following the car must not take over the session, even when the car is paused.
-		if (web.isReopeningPaused() && (cb.getEngine() != this) &&
-				(cb.isPlaying() || cb.getEngine() instanceof YoutubeMediaEngine)) {
+		if (web.isReopeningPaused() && (owner != this) &&
+				(cb.isPlaying() || owner instanceof YoutubeMediaEngine)) {
 			web.videoPlaying();
+			return;
+		}
+		// YouTube can start the mirrored video again after buffering or changing sources.
+		// A different selection on the phone still transfers to the car normally.
+		if (owner instanceof YoutubeMediaEngine yt && web.mirrors(yt.web)) {
+			web.pause();
 			return;
 		}
 
 		if (BuildConfig.AUTO && web.getAddon().skipAd()) {
 			web.loadUrl("javascript:\n" +
 					"if (document.querySelectorAll('.ad-showing').length > 0) {\n" +
-					"  var video = document.querySelector('video');\n" +
+					"  var video = " + YoutubeWebView.VIDEO_JS + ";\n" +
 					"  if (video != null) video.currentTime = video.duration;\n" +
 					"}");
 		}
@@ -103,6 +110,7 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 	}
 
 	void ended() {
+		if (cb.getEngine() != this) return;
 		current = end;
 		qualityUrl = null;
 		cb.onEngineEnded(this);
@@ -300,7 +308,7 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 		return (i instanceof YoutubeItem);
 	}
 
-	private static class YoutubeItem extends ExtPlayable {
+	private class YoutubeItem extends ExtPlayable {
 		public YoutubeItem(String id, @NonNull BrowsableItem parent, @NonNull VirtualResource resource) {
 			super(id, parent, resource);
 		}
@@ -318,6 +326,18 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 		@Override
 		public int getVideoEnginePref() {
 			return MEDIA_ENG_YT;
+		}
+
+		@Override
+		public MediaEngine getMediaEngine(@Nullable MediaEngine current, MediaEngine.Listener listener) {
+			return YoutubeMediaEngine.this;
+		}
+
+		// Next and previous are player commands. Their placeholder URLs have no media to probe.
+		@NonNull
+		@Override
+		protected FutureSupplier<MediaMetadataCompat> loadMeta() {
+			return completed(new MediaMetadataCompat.Builder().build());
 		}
 
 		@Override

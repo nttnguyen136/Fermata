@@ -25,19 +25,33 @@
     }
   }
 
+  function selectVideo(video) {
+    session.video = video;
+    video.setAttribute('data-sumicar-video', '');
+    // A player ID selector with !important can beat the fullscreen stylesheet.
+    session.previousFit = video.style.objectFit;
+    session.fitPriority = video.style.getPropertyPriority('object-fit');
+    video.style.setProperty('object-fit', 'var(--sumicar-fit, contain)', 'important');
+  }
+
+  function releaseVideo() {
+    const {video, previousFit, fitPriority} = session;
+    releaseSheet();
+    restoreSpeed();
+    video.style.setProperty('object-fit', previousFit, fitPriority);
+    video.removeAttribute('data-sumicar-video');
+  }
+
   function close() {
     if (!session) return;
-    const {id, style, path, video} = session;
+    const {id, style, path} = session;
     window.visualViewport?.removeEventListener('resize', session.fit);
     window.visualViewport?.removeEventListener('scroll', session.fit);
     session.sheet?.querySelector('ytw-scrim button')?.click();
-    releaseSheet();
-    restoreSpeed();
-    video.style.setProperty('object-fit', session.previousFit, session.fitPriority);
+    releaseVideo();
     session = null;
     style.remove();
     for (const node of path) node.removeAttribute('data-sumicar-path');
-    video.removeAttribute('data-sumicar-video');
     events.postMessage(String(-id));
   }
 
@@ -53,7 +67,6 @@
       path.push(node);
       node.setAttribute('data-sumicar-path', '');
     }
-    video.setAttribute('data-sumicar-video', '');
     const style = document.createElement('style');
     style.textContent = `
       [data-sumicar-path] {
@@ -123,11 +136,8 @@
     fit();
     viewport?.addEventListener('resize', fit);
     viewport?.addEventListener('scroll', fit);
-    // A player ID selector with !important can beat the fullscreen stylesheet.
-    const previousFit = video.style.objectFit;
-    const fitPriority = video.style.getPropertyPriority('object-fit');
-    video.style.setProperty('object-fit', 'var(--sumicar-fit, contain)', 'important');
-    session = {id, video, path, style, fit, previousFit, fitPriority};
+    session = {id, path, style, fit};
+    selectVideo(video);
     const box = video.getBoundingClientRect();
     if (!style.sheet || Math.abs(box.left - (viewport?.offsetLeft || 0)) > 2 ||
         Math.abs(box.top - (viewport?.offsetTop || 0)) > 2 ||
@@ -192,6 +202,15 @@
 
   function command(id, action, value) {
     if (!session || session.id !== id) return null;
+    // YouTube may retain the paused element alongside its replacement after Next.
+    const active = window.__fermataActiveVideo;
+    if (action !== 'exit' && active !== session.video && active instanceof HTMLVideoElement &&
+        active.isConnected && active.parentElement === session.path[0] && !active.paused && !active.ended &&
+        (session.video.paused || session.video.ended || !session.video.isConnected)) {
+      releaseVideo();
+      session.seekAt = undefined;
+      selectVideo(active);
+    }
     const v = session.video;
     if (action === 'exit' || !v.isConnected || !session.style.isConnected ||
         v.parentElement !== session.path[0]) {

@@ -40,6 +40,8 @@ import me.aap.utils.pref.PreferenceStore;
  * @author Andrey Pavlenko
  */
 public class YoutubeWebView extends FermataWebView {
+	static final String VIDEO_JS = "(window.__fermataActiveVideo?.isConnected ? " +
+			"window.__fermataActiveVideo : document.querySelector('video'))";
 	private static final String CLEAR_HIGHEST_VIDEO_QUALITY_JS =
 			"function clearFermataQ() {\n" +
 					"  if (!window.__fermataQ) return;\n" +
@@ -86,6 +88,9 @@ public class YoutubeWebView extends FermataWebView {
 	// The video this page is reopening, set as it was once it starts playing
 	@Nullable
 	private Video reopening;
+	// The phone may still be on the last mirrored clip when the car has already advanced.
+	@Nullable
+	private String mirroredId;
 
 	// left: when it stopped playing, as SystemClock.elapsedRealtime(), or now if it's playing
 	record Video(String url, long position, boolean playing, long left) {
@@ -188,12 +193,21 @@ public class YoutubeWebView extends FermataWebView {
 		if (!page.isCar()) {
 			return source.isCar() ? new Video(v.url(), v.position(), false, v.left()) : null;
 		}
+		if (!source.isCar()) source.mirroredId = YoutubeUrls.videoId(v.url());
 		cb.onStop();
 		return !source.isCar() || page.getAddon().isRecentInCar(v.left()) ? v : null;
 	}
 
 	boolean ownsPlayback(MediaSessionCallback cb) {
 		return cb.getEngine() instanceof YoutubeMediaEngine eng && eng.getWebView() == this;
+	}
+
+	boolean mirrors(YoutubeWebView source) {
+		if (isCar() || !source.isCar()) return false;
+		String url = getUrl();
+		if (!YoutubeUrls.isVideoUrl(url)) return false;
+		String id = YoutubeUrls.videoId(url);
+		return !id.isEmpty() && (id.equals(mirroredId) || id.equals(YoutubeUrls.videoId(source.getUrl())));
 	}
 
 	boolean follows(Video video) {
@@ -241,13 +255,14 @@ public class YoutubeWebView extends FermataWebView {
 		Video v = reopening;
 		if (v == null) return;
 		reopening = null;
+		if (!isCar() && !v.playing()) mirroredId = YoutubeUrls.videoId(v.url());
 		// Pausing from the page, its pause event then updates the session as any other pause does.
 		// Through YouTube's player when it's there, not only its video: the player's own controls (e.g.
 		// its play button in full screen) would otherwise still take the video for playing.
 		// YouTube may also start a video that the page opens by itself muted, in its muted autoplay mode:
 		// unmute it through the player too, or it would play muted, without taking the audio focus, as
 		// soon as it's resumed, and the player's first tap would only unmute it.
-		loadUrl("javascript:var v = document.querySelector('video');\n" +
+		loadUrl("javascript:var v = " + VIDEO_JS + ";\n" +
 				"var p = document.querySelector('#movie_player') ||\n" +
 				"  document.querySelector('.html5-video-player');\n" +
 				(v.playing() ? "" : "try { if ((p != null) && p.pauseVideo) p.pauseVideo(); } catch (e) {}\n" +
@@ -258,6 +273,7 @@ public class YoutubeWebView extends FermataWebView {
 
 	@Override
 	protected void urlChanged(String url) {
+		if (mirroredId != null && !mirroredId.equals(YoutubeUrls.videoId(url))) mirroredId = null;
 		if (YoutubeUrls.isVideoUrl(url)) {
 			// Another video opened before the reopened one started
 			if ((reopening != null) &&
@@ -413,6 +429,13 @@ public class YoutubeWebView extends FermataWebView {
 				"    if (!v.fermataPlaying) return;\n" +
 				"    e = " + JS_VIDEO_PAUSED + ";\n" +
 				"  }\n" +
+				// The old player can pause or end after Next has started a different video.
+				"  const active = window.__fermataActiveVideo;\n" +
+				"  if (e === " + JS_VIDEO_PLAYING + ") {\n" +
+				"    if (!v.isConnected || v.paused || v.ended) return;\n" +
+				"    if (v.muted && active?.isConnected && !active.paused && !active.ended && !active.muted) return;\n" +
+				"    window.__fermataActiveVideo = v;\n" +
+				"  } else if (v !== active) return;\n" +
 				"  v.fermataPlaying = (e === " + JS_VIDEO_PLAYING + ");\n" +
 				"  " + JS_EVENT + "(e, (e === " + JS_VIDEO_ENDED + ") ? fermataVideoUrl() : v.currentSrc);\n" +
 				"}\n" +
@@ -428,18 +451,19 @@ public class YoutubeWebView extends FermataWebView {
 				// Stopping resets the position: not one to resume from. A muted video on a video page is still
 				// playback (only a muted one elsewhere is a feed preview), so its progress is saved too.
 				"  v.addEventListener('pause', function(e) {\n" +
+				"    if (v !== window.__fermataActiveVideo || !v.paused) return;\n" +
 				"    if (!isPreview(v) && !v.fermataStopped) " + JS_EVENT + "(" + JS_VIDEO_PROGRESS +
 				", Math.floor(v.currentTime) + '|' + fermataVideoUrl());\n" +
 				"    videoEvent(v, " + JS_VIDEO_PAUSED + ");\n" +
 				"  });\n" +
 				"  v.addEventListener('timeupdate', function(e) {\n" +
-				"    if (isPreview(v) || v.fermataStopped) return;\n" +
+				"    if (v !== window.__fermataActiveVideo || isPreview(v) || v.fermataStopped) return;\n" +
 				"    var t = Math.floor(v.currentTime);\n" +
 				"    if ((t % 5 != 0) || (t === v.fermataProgress)) return;\n" +
 				"    v.fermataProgress = t;\n" +
 				"    " + JS_EVENT + "(" + JS_VIDEO_PROGRESS + ", t + '|' + fermataVideoUrl());\n" +
 				"  });\n" +
-				"  v.addEventListener('ended', function(e) { videoEvent(v, " + JS_VIDEO_ENDED + "); });\n" +
+				"  v.addEventListener('ended', function(e) { if (v.ended) videoEvent(v, " + JS_VIDEO_ENDED + "); });\n" +
 				// A muted preview unmuted in place becomes the user's playback
 				"  v.addEventListener('volumechange', function(e) {\n" +
 				"    if (!v.paused && !v.fermataPlaying && !isPreview(v)) videoEvent(v, " + JS_VIDEO_PLAYING + ");\n" +
@@ -540,16 +564,16 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	void play() {
-		loadUrl("javascript:var v = document.querySelector('video'); if (v != null) v.play();");
+		loadUrl("javascript:var v = " + VIDEO_JS + "; if (v != null) v.play();");
 	}
 
 	void pause() {
-		loadUrl("javascript:var v = document.querySelector('video'); if (v != null) v.pause();");
+		loadUrl("javascript:var v = " + VIDEO_JS + "; if (v != null) v.pause();");
 	}
 
 	void stop() {
 		// Not a position to save for "Resume last video": the listeners skip the progress of this reset
-		loadUrl("javascript:var v = document.querySelector('video');\n" +
+		loadUrl("javascript:var v = " + VIDEO_JS + ";\n" +
 				"if (v != null) { v.fermataStopped = true; v.currentTime = 0; v.pause(); }");
 	}
 
@@ -707,7 +731,7 @@ public class YoutubeWebView extends FermataWebView {
 	private FutureSupplier<Long> getMilliseconds(String value) {
 		Promise<Long> p = new Promise<>();
 		evaluateJavascript(
-				"(function(){var v = document.querySelector('video'); return (v != null) ? v." + value +
+				"(function(){var v = " + VIDEO_JS + "; return (v != null) ? v." + value +
 						" : 0})();",
 				v -> {
 					try {
@@ -729,16 +753,16 @@ public class YoutubeWebView extends FermataWebView {
 				  const s = %s;
 				  const p = document.querySelector('#movie_player') || document.querySelector('.html5-video-player');
 				  if (p && (typeof p.seekTo === 'function')) { p.seekTo(s, true); return; }
-				  const v = document.querySelector('video');
+				  const v = %s;
 				  if (v != null) v.currentTime = s;
 				})();
-				""".formatted(Double.toString(pos)), null);
+				""".formatted(Double.toString(pos), VIDEO_JS), null);
 	}
 
 	FutureSupplier<Float> getSpeed() {
 		Promise<Float> p = new Promise<>();
 		evaluateJavascript(
-				"(function(){var v = document.querySelector('video'); return (v != null) ? v" +
+				"(function(){var v = " + VIDEO_JS + "; return (v != null) ? v" +
 						".playbackRate" +
 						" " +
 						": 0})();",
@@ -754,7 +778,7 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	void setSpeed(float speed) {
-		loadUrl("javascript:var v = document.querySelector('video'); if (v != null) v.playbackRate =" +
+		loadUrl("javascript:var v = " + VIDEO_JS + "; if (v != null) v.playbackRate =" +
 				" " +
 				speed + ";");
 	}
@@ -764,11 +788,11 @@ public class YoutubeWebView extends FermataWebView {
 		// The page title is updated only some time after a video is opened, the player knows it already
 		evaluateJavascript("""
 				(function() {
-				  var v = document.querySelector('video');
+				  var v = %s;
 				  var p = v && v.closest('#movie_player');
 				  var d = p && p.getVideoData && p.getVideoData();
 				  return (d && d.title) || document.title;
-				})()""", json -> {
+				})()""".formatted(VIDEO_JS), json -> {
 			// evaluateJavascript() returns its result as JSON, so a string comes quoted and escaped
 			try {
 				Object v = new JSONTokener(json).nextValue();

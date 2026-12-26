@@ -24,6 +24,8 @@ Dùng `./release.sh build` để build và kiểm tra tại chỗ với mã hi�
 
 Lệnh `./release.sh test "$aab"` cần [ảnh máy ảo API 35 x86_64 và KVM](docs/web-fullscreen.md#chạy-kiểm-thử-trên-linux). Công cụ tạo máy ảo riêng rồi xóa khi hoàn tất. Không chạy song song với phiên Gradle kiểm thử cùng dự án.
 
+Nếu ổ chứa dự án thiếu chỗ cho máy ảo, đặt `SUMICAR_TEST_TMPDIR` trỏ tới thư mục trên ổ còn đủ dung lượng khi chạy `test`. Báo cáo vẫn nằm trong dự án.
+
 1. [Fastlane](fastlane/sumicar_release.rb) chọn AAB có mã cao nhất thấp hơn bản mới kèm `.sha256` trong `fermata/build/outputs/play/`. Nếu máy chưa có bản cũ hoặc cần thử từ một bản cụ thể, đặt `SUMICAR_PREVIOUS_AAB` trỏ tới file `sumicar-<tên>-<mã>.aab` và đặt `.sha256` bên cạnh. Kiểm tra mã cũ trong báo cáo vì thư mục này có thể chứa cả bản đã chuẩn bị nhưng chưa phát hành.
 2. [Kiểm thử cập nhật](scripts/release_smoke.py) dùng bundletool tạo APK từ hai AAB với cùng khóa debug. Công cụ cài bản cũ, mở, cài đè bản mới, kiểm tra thời điểm cài ban đầu, mã phiên bản, ứng dụng ở foreground và crash log. Trên bản mới, công cụ mở [trang cục bộ](scripts/fixtures/playback.html) qua ADB reverse rồi thử toàn màn hình, chuyển video, tua hai hướng, phát, tạm dừng và thoát.
 3. [Trình kiểm tra phát hành](scripts/release_checks.py) chạy toàn bộ `mobileDebug` dọc và ngang, sau đó `autoDebug` ngang. Mỗi lượt có thư mục riêng trong `build/release-tests/<mã>/` gồm `results.json`, ảnh, crash log và [báo cáo instrumentation](docs/web-fullscreen.md#đọc-kết-quả).

@@ -656,6 +656,72 @@ public class PhoneNavigationTest {
 	}
 
 	@Test
+	public void carYoutubeNextKeepsPlaying() {
+		WebTestSupport.withActivity(scenario -> {
+			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null,
+					"opens YouTube WebView");
+			WebView[] web = new WebView[1];
+			scenario.onActivity(a -> {
+				web[0] = visibleWebView(a);
+				enableCarWebView(web[0]);
+				String url = "https://m.youtube.com/watch?v=abcdefghijk";
+				web[0].loadDataWithBaseURL(url, """
+						<meta name="viewport" content="width=device-width">
+						<div id="movie_player"><video></video><video></video><video></video></div>
+						<script>
+						const player = document.getElementById('movie_player');
+						const clips = Array.from(player.querySelectorAll('video'));
+						let index = 0;
+						clips.forEach((clip, i) => {
+						  let paused = i !== 0;
+						  Object.defineProperties(clip, {
+						    currentSrc: {value: 'blob:https://m.youtube.com/clip' + i},
+						    duration: {value: 100}, currentTime: {value: 5 + i * 10, writable: true},
+						    paused: {get: () => paused}
+						  });
+						  clip.play = () => {
+						    paused = false;
+						    clip.dispatchEvent(new Event('playing'));
+						    return Promise.resolve();
+						  };
+						  clip.pause = () => {
+						    paused = true;
+						    clip.dispatchEvent(new Event('pause'));
+						  };
+						});
+						player.nextVideo = () => {
+						  const previous = clips[index++];
+						  clips[index].play();
+						  previous.pause();
+						};
+						setInterval(() => {
+						  const current = clips[index];
+						  if (current.hasAttribute('data-sumicar-video'))
+						    document.title = (current.paused ? 'paused' : 'playing') + index;
+						}, 50);
+						</script>
+						""", "text/html", "UTF-8", url);
+			});
+			for (int i = 0; i < 3; i++) {
+				String expected = "playing" + i;
+				long position = (5 + i * 10) * 1000L;
+				await(scenario, a -> {
+					var cb = MainActivityDelegate.get(a).getMediaSessionCallback();
+					return expected.equals(web[0].getTitle()) && cb.isPlaying() &&
+							cb.getPlaybackState().getPosition() == position;
+				}, "shows the playing clip and its media session position after " + i + " skips");
+				if (i == 0) tap(awaitTouchable(scenario, R.id.web_next));
+				else if (i == 1) scenario.onActivity(a -> MainActivityDelegate.get(a)
+						.getMediaSessionCallback().onSkipToNext());
+			}
+			scenario.onActivity(a -> MainActivityDelegate.get(a).getMediaSessionCallback().onPause());
+			await(scenario, a -> "paused2".equals(web[0].getTitle()) &&
+					!MainActivityDelegate.get(a).getMediaSessionCallback().isPlaying(),
+					"manual pause still targets the new clip");
+		});
+	}
+
+	@Test
 	public void carPlayerSwipeDown() {
 		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null,
