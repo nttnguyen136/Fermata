@@ -39,6 +39,10 @@ if [[ $action == doctor || $action == prepare ]]; then
 fi
 if [[ $action == doctor || $action == build || $action == prepare ]]; then
     key="$HOME/.config/sumicar/upload.p12"
+    if [[ -n "${SUMICAR_UPLOAD_PASSWORD_FILE:-}" && ( -n "${SUMICAR_KEY_DIR:-}" || ! -s "$key" ) ]]; then
+        echo "SUMICAR_UPLOAD_PASSWORD_FILE requires ~/.config/sumicar/upload.p12 and no SUMICAR_KEY_DIR" >&2
+        exit 1
+    fi
     if [[ -z "${SUMICAR_KEY_DIR:-}" && -s "$key" ]]; then
         keyring_dir=$(mktemp -d "${TMPDIR:-/tmp}/sumicar-sign.XXXXXXXX")
         trap 'rm -f "$keyring_dir/password" "$keyring_dir/upload.p12"; rmdir "$keyring_dir"' EXIT

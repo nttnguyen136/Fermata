@@ -70,3 +70,20 @@ Thử khi xe đang đỗ hoặc dùng DHU. Mở YouTube trong SumiCar trên cả
 7. Khi video YouTube đang phát toàn màn hình, chạm nhanh ↻, sau đó dùng nút toàn màn hình của chính YouTube để mở lại cùng video. Đợi các nút tự ẩn rồi chạm một lần vào vùng hình ảnh. Kiểm tra nút tạm dừng và thanh tua hiện lại, thử tạm dừng rồi phát tiếp. Lặp lại ba lần, gồm cả lúc mở lại ngay sau khi thoát. Kiểm tra video tiếp tục từ vị trí cũ và không tự thoát toàn màn hình.
 8. Trên cả điện thoại và màn hình xe, thử YouTube, FPT Play và một video HTML có nút phát mặc định trong Trình duyệt. Khi video đang phát và bật tiếng, chọn **Toàn màn hình** từ menu nổi. Xác nhận chỉ có một bảng điều khiển, có nút tốc độ, phát hoặc tạm dừng, tua và thoát. Chạm ba lần liên tiếp ở nửa phải video có thể tua để tiến 20 giây, giữ để phát 2× rồi thả và kiểm tra tốc độ cũ. Trên luồng trực tiếp không cho tua, xác nhận hai nút tua bị vô hiệu hóa.
 9. Rời ứng dụng rồi quay lại khi video đang toàn màn hình. Kiểm tra âm thanh chỉ phát một lần, nút Quay lại thoát được và khung hình trong trang được khôi phục. Ghi riêng trường hợp trang dùng khung toàn màn hình của WebView, chẳng hạn trình phát trong iframe khác nguồn.
+
+## Chẩn đoán YouTube tự tạm dừng
+
+1. Trên điện thoại, mở **Cài đặt → Khác → Chẩn đoán phát video → Cho phép**. Mặc định tính năng này tắt.
+2. Khi xe đang đỗ, thử phát video rồi nhấn Next trên thanh điều khiển và trên đầu xe. Khi gặp lỗi, mở lại cùng mục trên điện thoại để xem các sự kiện theo thứ tự. Thời gian tính bằng mili giây từ sự kiện đầu tiên sau khi bật hoặc xóa.
+3. Chọn **Xóa** để bắt đầu ghi lại từ đầu. **Dừng** sẽ tắt và xóa nhật ký. Ứng dụng giữ tối đa 100 sự kiện trong RAM đến khi tiến trình kết thúc. Nhật ký này chỉ gồm thời gian tương đối và mã sự kiện cố định, không lưu URL, từ khóa tìm kiếm, tài khoản hay tên video. Ứng dụng không tự gửi nhật ký.
+
+| Mã sự kiện | Cách đọc |
+| --- | --- |
+| `CONTROL_NEXT`, `SESSION_NEXT` | Lệnh Next từ thanh điều khiển WebView hoặc phiên media. Previous có mã tương ứng. |
+| `YOUTUBE_CAR_PLAYING`, `YOUTUBE_PHONE_PLAYING` | Trang trên xe hoặc điện thoại báo đang phát. |
+| `PHONE_TO_CAR`, `CAR_TO_PHONE`, `PHONE_MIRROR_PAUSED` | Chuyển quyền phát giữa hai màn hình hoặc tạm dừng bản sao trên điện thoại. |
+| `FOCUS_PAUSE`, `NOISY_OUTPUT_PAUSE` | Ứng dụng gọi tạm dừng do mất quyền phát âm thanh hoặc thay đổi đầu ra âm thanh. |
+| `CAR_UNKNOWN`, `CAR_DISCONNECT_PAUSE`, `CAR_SERVICE_PAUSE` | Truy vấn chưa rõ kết quả, tạm dừng do ngắt kết nối đã xác nhận hoặc do dịch vụ xe đóng. |
+| `YOUTUBE_WEB_PAUSE`, `STALE_PAUSE_IGNORED` | WebView báo tạm dừng hoặc ứng dụng đã bỏ qua kết quả trả về muộn. Xem các sự kiện trước đó để tìm lệnh khởi đầu. |
+
+Bài kiểm tra `carYoutubeNextKeepsPlaying` dùng trang cục bộ với video tạo từ canvas. Bài kiểm tra đợi đồng hồ video mới tiến ít nhất 0,5 giây sau mỗi lần Next, đối chiếu mục đang phát trong phiên media rồi thử tạm dừng thủ công. Cần thử riêng dịch vụ YouTube thật qua DHU hoặc xe.

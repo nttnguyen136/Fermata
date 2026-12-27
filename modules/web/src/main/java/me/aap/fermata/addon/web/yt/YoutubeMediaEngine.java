@@ -27,6 +27,7 @@ import me.aap.fermata.media.lib.MediaLib;
 import me.aap.fermata.media.lib.MediaLib.BrowsableItem;
 import me.aap.fermata.media.lib.MediaLib.PlayableItem;
 import me.aap.fermata.media.service.MediaSessionCallback;
+import me.aap.fermata.media.service.PlaybackEvent;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.view.VideoView;
 import me.aap.utils.async.FutureSupplier;
@@ -78,12 +79,14 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 		// A phone following the car must not take over the session, even when the car is paused.
 		if (web.isReopeningPaused() && (owner != this) &&
 				(cb.isPlaying() || owner instanceof YoutubeMediaEngine)) {
+			PlaybackEvent.PHONE_MIRROR_PAUSED.record();
 			web.videoPlaying();
 			return;
 		}
 		// YouTube can start the mirrored video again after buffering or changing sources.
 		// A different selection on the phone still transfers to the car normally.
 		if (owner instanceof YoutubeMediaEngine yt && web.mirrors(yt.web)) {
+			PlaybackEvent.PHONE_MIRROR_PAUSED.record();
 			web.pause();
 			return;
 		}
@@ -104,6 +107,9 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 			qualityUrl = url;
 			web.setHighestVideoQuality();
 		}
+		if (PlaybackEvent.isEnabled()) {
+			web.recordPlayback(owner instanceof YoutubeMediaEngine yt ? yt.web : null);
+		}
 		cb.setEngine(this);
 		cb.onEngineStarted(this);
 		web.videoPlaying();
@@ -111,6 +117,7 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 
 	void ended() {
 		if (cb.getEngine() != this) return;
+		PlaybackEvent.YOUTUBE_ENDED.record();
 		current = end;
 		qualityUrl = null;
 		cb.onEngineEnded(this);
@@ -128,7 +135,7 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 		// Only this page's playback: the video may be paused while another engine is playing
 		if (cb.getEngine() != this) return;
 		ignorePause = true;
-		cb.onPause();
+		cb.pause(PlaybackEvent.YOUTUBE_WEB_PAUSE);
 		ignorePause = false;
 	}
 

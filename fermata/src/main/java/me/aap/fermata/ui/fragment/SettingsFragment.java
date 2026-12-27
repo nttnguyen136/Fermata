@@ -62,6 +62,7 @@ import me.aap.fermata.media.pref.MediaLibPrefs;
 import me.aap.fermata.media.service.MediaSessionListener;
 import me.aap.fermata.media.pref.MediaPrefs;
 import me.aap.fermata.media.pref.PlaybackControlPrefs;
+import me.aap.fermata.media.service.PlaybackEvent;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.MainActivityListener;
 import me.aap.fermata.ui.activity.MainActivityPrefs;
@@ -652,6 +653,11 @@ public class SettingsFragment extends MainActivityFragment
 		sub1 = category(set, R.string.other, R.drawable.settings);
 		if (!a.isCarActivityNotMirror()) {
 			sub1.addButton(o -> {
+				o.title = R.string.playback_diagnostics;
+				o.subtitle = R.string.playback_diagnostics_info;
+				o.onClick = () -> showPlaybackDiagnostics(a);
+			});
+			sub1.addButton(o -> {
 				o.title = R.string.export_prefs;
 				o.subtitle = R.string.export_prefs_sub;
 				o.onClick = () -> exportPrefs(a);
@@ -977,6 +983,18 @@ public class SettingsFragment extends MainActivityFragment
 			if (ctx instanceof Activity) ((Activity) ctx).finishAffinity();
 			else System.exit(0);
 		});
+	}
+
+	private void showPlaybackDiagnostics(MainActivityDelegate a) {
+		boolean enabled = PlaybackEvent.isEnabled();
+		String events = PlaybackEvent.snapshot();
+		var dialog = a.createDialogBuilder().setTitle(R.string.playback_diagnostics)
+				.setMessage(events.isEmpty() ? a.getContext().getString(R.string.playback_diagnostics_info) : events)
+				.setPositiveButton(enabled ? R.string.stop : R.string.enable,
+						(d, which) -> PlaybackEvent.setEnabled(!enabled))
+				.setNegativeButton(android.R.string.cancel, null);
+		if (!events.isEmpty()) dialog.setNeutralButton(R.string.delete, (d, which) -> PlaybackEvent.clear());
+		dialog.show();
 	}
 
 	private void openLog(MainActivityDelegate a) {

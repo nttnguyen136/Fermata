@@ -360,4 +360,6 @@
     <string name="err_failed_install_module">Modül yüklenemiyor: %1$s</string>
     <string name="err_failed_to_download">İndirilemiyor: %1$s</string>
     <string name="err_no_audio_record_perm">Ses kayıt izni verilmedi</string>
+    <string name="playback_diagnostics">Oynatma tanılaması</string>
+    <string name="playback_diagnostics_info">Bu oturumdaki en fazla 100 olayı bellekte tutar. Durdurulduğunda günlük temizlenir.</string>
 </resources>

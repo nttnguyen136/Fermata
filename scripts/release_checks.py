@@ -10,12 +10,12 @@ import subprocess
 import sys
 import tempfile
 
-from emulator import ROOT
+from emulator import ROOT, release_temp_root
 import release_smoke
 
 CATALOG = "gradle/libs.versions.toml"
 SUITES = {"mobile": "both", "auto": "landscape"}
-REQUIRED = ["upgrade and playback", *(f"{f} {o}" for f, o in SUITES.items())]
+REQUIRED = ["unit tests", "upgrade and playback", *(f"{f} {o}" for f, o in SUITES.items())]
 
 
 def source_digest(code):
@@ -94,9 +94,12 @@ def test_release(bundle, code, previous, previous_code):
     results = dict(before, previous=previous_code, passed=[])
     summary = report / "results.json"
     write_json(summary, results)
+    subprocess.run(["./gradlew", ":fermata:testMobileDebugUnitTest", ":fermata:testAutoDebugUnitTest"],
+                   cwd=ROOT, check=True)
+    results["passed"].append("unit tests")
+    write_json(summary, results)
     # The disposable emulator image can be larger than the space left on the build volume.
-    temp_root = os.environ.get("SUMICAR_TEST_TMPDIR") or ROOT / "build"
-    with tempfile.TemporaryDirectory(dir=temp_root) as work, disposable_phone(Path(work)) as serial:
+    with tempfile.TemporaryDirectory(dir=release_temp_root()) as work, disposable_phone(Path(work)) as serial:
         release_smoke.run(serial, (previous, previous_code), (bundle, code), Path(work), report)
         results["passed"].append("upgrade and playback")
         write_json(summary, results)

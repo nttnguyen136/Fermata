@@ -21,6 +21,7 @@ import java.text.NumberFormat;
 
 import me.aap.fermata.BuildConfig;
 import me.aap.fermata.R;
+import me.aap.fermata.media.service.PlaybackEvent;
 
 /** Android owns the gestures. Only completed media commands are sent to the current video. */
 final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarChangeListener {
@@ -244,6 +245,11 @@ final class WebVideoControls extends FrameLayout implements SeekBar.OnSeekBarCha
 			case "exit" -> web.getWebChromeClient().exitFullScreen();
 			case "settings" -> command(action, 0);
 			case "toggle", "previous", "next" -> {
+				switch (action) {
+					case "previous" -> PlaybackEvent.CONTROL_PREVIOUS.record();
+					case "next" -> PlaybackEvent.CONTROL_NEXT.record();
+					default -> (paused ? PlaybackEvent.CONTROL_PLAY : PlaybackEvent.CONTROL_PAUSE).record();
+				}
 				showPanel(true);
 				command(action, 0);
 			}

@@ -1,0 +1,465 @@
+<?xml version='1.0' encoding='utf-8'?>
+<issues format="6" by="lint 9.4.1" type="baseline">
+    <issue id="AppLinkUrlError" message="At least one `host` must be specified">
+        <location file="src/main/AndroidManifest.xml" />
+    </issue>
+    <issue id="RestrictedApi" message="Builder.setType can only be called from within the same library (androidx.tvprovider:tvprovider)">
+        <location file="src/main/java/me/aap/fermata/media/lib/AtvInterface.java" />
+    </issue>
+    <issue id="RestrictedApi" message="Builder.setType can only be called from within the same library (androidx.tvprovider:tvprovider)">
+        <location file="src/main/java/me/aap/fermata/media/lib/AtvInterface.java" />
+    </issue>
+    <issue id="RestrictedApi" message="Builder.setTitle can only be called from within the same library (androidx.tvprovider:tvprovider)">
+        <location file="src/main/java/me/aap/fermata/media/lib/AtvInterface.java" />
+    </issue>
+    <issue id="RestrictedApi" message="Builder.setDescription can only be called from within the same library (androidx.tvprovider:tvprovider)">
+        <location file="src/main/java/me/aap/fermata/media/lib/AtvInterface.java" />
+    </issue>
+    <issue id="RestrictedApi" message="Builder.setIntentUri can only be called from within the same library (androidx.tvprovider:tvprovider)">
+        <location file="src/main/java/me/aap/fermata/media/lib/AtvInterface.java" />
+    </issue>
+    <issue id="RestrictedApi" message="Builder.setLive can only be called from within the same library (androidx.tvprovider:tvprovider)">
+        <location file="src/main/java/me/aap/fermata/media/lib/AtvInterface.java" />
+    </issue>
+    <issue id="RestrictedApi" message="Builder.setPosterArtUri can only be called from within the same library (androidx.tvprovider:tvprovider)">
+        <location file="src/main/java/me/aap/fermata/media/lib/AtvInterface.java" />
+    </issue>
+    <issue id="RestrictedApi" message="Builder.setStartTimeUtcMillis can only be called from within the same library (androidx.tvprovider:tvprovider)">
+        <location file="src/main/java/me/aap/fermata/media/lib/AtvInterface.java" />
+    </issue>
+    <issue id="RestrictedApi" message="Builder.setEndTimeUtcMillis can only be called from within the same library (androidx.tvprovider:tvprovider)">
+        <location file="src/main/java/me/aap/fermata/media/lib/AtvInterface.java" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`">
+        <location file="src/main/res/layout/media_items_list_view.xml" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`">
+        <location file="src/main/res/layout/settings_screen.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`folder_subtitle`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/media/lib/BrowsableItemBase.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`folder_subtitle`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/media/lib/M3uItem.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`delete_file_failed`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/ui/view/MediaItemMenuHandler.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`about_html`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/ui/fragment/NavBarMediator.java" />
+        <location file="src/main/res/values-km/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`export_prefs_failed`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/ui/fragment/SettingsFragment.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`export_prefs_failed`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/ui/fragment/SettingsFragment.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`export_prefs_failed`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/ui/fragment/SettingsFragment.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`export_prefs_failed`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/ui/fragment/SettingsFragment.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`export_prefs_ok`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/ui/fragment/SettingsFragment.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`import_prefs_failed`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/ui/fragment/SettingsFragment.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`import_prefs_failed`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/ui/fragment/SettingsFragment.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="StringFormatInvalid" message="Format string '`import_prefs_failed`' is not a valid format string so it should not be passed to `String.format`">
+        <location file="src/main/java/me/aap/fermata/ui/fragment/SettingsFragment.java" />
+        <location file="src/main/res/values-ar/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;nav_back&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_menu&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_phone&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_car&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_preview&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_primary&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_other&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_help&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_position&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_size&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_opacity&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_timer&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_reset&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_gestures&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_left&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_right&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_free&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_small&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_medium&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_large&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_never&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;floating_seconds&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/floating_menu.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;empty_folders&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;force_dark&quot; is not translated in &quot;vi&quot; (Vietnamese)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;empty_favorites&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;force_dark_sub&quot; is not translated in &quot;vi&quot; (Vietnamese)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;empty_playlists&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;force_dark_auto&quot; is not translated in &quot;vi&quot; (Vietnamese)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;force_dark_enabled&quot; is not translated in &quot;vi&quot; (Vietnamese)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;force_dark_disabled&quot; is not translated in &quot;vi&quot; (Vietnamese)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;user_agent_desktop&quot; is not translated in &quot;vi&quot; (Vietnamese) or &quot;fr&quot; (French)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;video_scaling_fill_proportional&quot; is not translated in &quot;vi&quot; (Vietnamese)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;video_quality&quot; is not translated in &quot;vi&quot; (Vietnamese)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;open_on_start&quot; is not translated in &quot;vi&quot; (Vietnamese)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;resume_last_video&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;resume_last_video_sub&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;resume_last_video_within&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;minutes_10&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;minutes_30&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;hours_1&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;hours_2&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;hours_6&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;hours_12&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;no_limit&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;auto_highest_video_quality&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;youtube_player_controls&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;youtube_player_controls_sub&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;try_to_skip_ad&quot; is not translated in &quot;vi&quot; (Vietnamese)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_sub&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_enable&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_enable_sub&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_cat_sponsor&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_cat_selfpromo&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_cat_interaction&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_cat_intro&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_cat_outro&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_cat_preview&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_cat_hook&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_cat_music_offtopic&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_cat_filler&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sponsorblock_cat_filler_sub&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;youtube_pause_on_leave&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;youtube_pause_on_leave_sub&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;vi&quot; (Vietnamese), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;browser_address_hint&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;browser_back&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;browser_next&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_title&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_sub&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_down&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_up&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_left&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_right&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_off&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_settings&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_rewind&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_forward&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_faster&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_slower&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;yt_swipe_toggle&quot; is not translated in &quot;ar&quot; (Arabic), &quot;de&quot; (German), &quot;ru&quot; (Russian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;ro&quot; (Romanian)">
+        <location file="../modules/web/src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;action_prev_folder&quot; is not translated in &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;action_next_folder&quot; is not translated in &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;nothing_to_resume&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;resume_previous_app&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;resume_previous_app_sub&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;resume_previous_app_on_leave&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;resume_previous_app_on_leave_sub&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;notification_access&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;notification_access_sub&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;restart&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;err_failed_start_service&quot; is not translated in &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;ar&quot; (Arabic), &quot;vi&quot; (Vietnamese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;nav_fullscreen&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/strings.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_action_find&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_action_open&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_action_pause&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_action_stop&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_action_play&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_action_play_favorites&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_action_sub_on&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_action_sub_off&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_action_sub_change&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_action_audio_change&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_location_folders&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_location_favorites&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_location_playlists&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_location_tv&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_location_youtube&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_location_browser&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_time_unit_second&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_time_unit_minute&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_time_unit_hour&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_nums&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_cur_track&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_ff&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_rw&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_find_play_open&quot; is not translated in &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;vcmd_chat&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;bg&quot; (Bulgarian), &quot;it&quot; (Italian), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;pl&quot; (Polish), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/voice_cmd.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;web_fullscreen&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/web_recovery.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;web_rescue&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/web_recovery.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;web_rescue_hint&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/web_recovery.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;web_rescue_left&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/web_recovery.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;web_rescue_opacity&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/web_recovery.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;web_auto_recover&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/web_recovery.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;web_restore_position&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/web_recovery.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;web_restore_hint&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/web_recovery.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;web_retry&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/web_recovery.xml" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;web_unresponsive&quot; is not translated in &quot;de&quot; (German), &quot;km&quot; (Khmer), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;pt&quot; (Portuguese), &quot;bg&quot; (Bulgarian), &quot;hr&quot; (Croatian), &quot;it&quot; (Italian), &quot;fr&quot; (French), &quot;es&quot; (Spanish), &quot;ar&quot; (Arabic), &quot;ja&quot; (Japanese), &quot;pl&quot; (Polish), &quot;ro&quot; (Romanian), &quot;tr&quot; (Turkish)">
+        <location file="src/main/res/values/web_recovery.xml" />
+    </issue>
+</issues>

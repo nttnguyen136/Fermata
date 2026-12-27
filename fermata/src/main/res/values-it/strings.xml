@@ -360,4 +360,6 @@
     <string name="err_failed_install_module">Impossibile installare modulo: %1$s</string>
     <string name="err_failed_to_download">Impossibile scaricare %1$s</string>
     <string name="err_no_audio_record_perm">Autorizzazione registrazione audio non concessa</string>
+    <string name="playback_diagnostics">Diagnostica riproduzione</string>
+    <string name="playback_diagnostics_info">Conserva in memoria fino a 100 eventi della sessione. All’arresto il registro viene cancellato.</string>
 </resources>

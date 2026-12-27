@@ -20,6 +20,7 @@ import java.util.List;
 import me.aap.fermata.BuildConfig;
 import me.aap.fermata.R;
 import me.aap.fermata.media.service.MediaSessionCallback;
+import me.aap.fermata.media.service.PlaybackEvent;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.utils.app.App;
 import me.aap.utils.log.Log;
@@ -31,9 +32,9 @@ import me.aap.utils.ui.activity.ActivityDelegate;
 public enum Action {
 	STOP(R.string.action_stop, m(MediaSessionCallback::onStop)),
 	PLAY(R.string.action_play, m(MediaSessionCallback::onPlay)),
-	PAUSE(R.string.action_pause, m(MediaSessionCallback::onPause)),
+	PAUSE(R.string.action_pause, m(cb -> cb.pause(PlaybackEvent.KEY_PAUSE))),
 	PLAY_PAUSE(R.string.action_play_pause, m(cb -> {
-		if (cb.isPlaying()) cb.onPause();
+		if (cb.isPlaying()) cb.pause(PlaybackEvent.KEY_PAUSE);
 		else cb.onPlay();
 	})),
 	PREV(R.string.action_prev, m(MediaSessionCallback::onSkipToPrevious)),

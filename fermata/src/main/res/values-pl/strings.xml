@@ -360,4 +360,6 @@
     <string name="err_failed_install_module">Nie udało się zainstalować modułu: %1$s</string>
     <string name="err_failed_to_download">Nie udało się pobrać %1$s</string>
     <string name="err_no_audio_record_perm">Pozwolenie na nagrywanie dźwięku nie zostało udzielone</string>
+    <string name="playback_diagnostics">Diagnostyka odtwarzania</string>
+    <string name="playback_diagnostics_info">Przechowuje w pamięci do 100 zdarzeń z tej sesji. Zatrzymanie usuwa dziennik.</string>
 </resources>

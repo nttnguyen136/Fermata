@@ -338,7 +338,7 @@ public class FermataMediaService extends MediaBrowserServiceCompat {
 					case INTENT_RW -> callback.onRewind();
 					case INTENT_STOP -> callback.onStop();
 					case INTENT_PLAY -> callback.onPlay();
-					case INTENT_PAUSE -> callback.onPause();
+					case INTENT_PAUSE -> callback.pause(PlaybackEvent.NOTIFICATION_PAUSE);
 					case INTENT_FF -> callback.onFastForward();
 					case INTENT_NEXT -> callback.onSkipToNext();
 					case INTENT_FAVORITE_ADD -> callback.favoriteAddRemove(true);

@@ -29,6 +29,7 @@ import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -45,6 +46,7 @@ import me.aap.fermata.R;
 import me.aap.fermata.action.Action;
 import me.aap.fermata.action.Key;
 import me.aap.fermata.addon.AddonManager;
+import me.aap.fermata.media.service.PlaybackEvent;
 import me.aap.utils.pref.PreferenceStore;
 import me.aap.fermata.ui.activity.MainActivity;
 import me.aap.fermata.ui.activity.PlayUpdates;
@@ -658,58 +660,72 @@ public class PhoneNavigationTest {
 	@Test
 	public void carYoutubeNextKeepsPlaying() {
 		WebTestSupport.withActivity(scenario -> {
-			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null,
+			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null &&
+					visibleWebView(a).getUrl() != null,
 					"opens YouTube WebView");
 			WebView[] web = new WebView[1];
 			scenario.onActivity(a -> {
 				web[0] = visibleWebView(a);
+				// Let WebView commit a local document before replacing the initial network navigation.
+				web[0].loadUrl("about:blank");
+			});
+			await(scenario, a -> "about:blank".equals(web[0].getUrl()) && web[0].getProgress() == 100,
+					"finishes the initial navigation");
+			scenario.onActivity(a -> {
 				enableCarWebView(web[0]);
 				String url = "https://m.youtube.com/watch?v=abcdefghijk";
 				web[0].loadDataWithBaseURL(url, """
 						<meta name="viewport" content="width=device-width">
 						<div id="movie_player"><video></video><video></video><video></video></div>
 						<script>
-						const player = document.getElementById('movie_player');
-						const clips = Array.from(player.querySelectorAll('video'));
-						let index = 0;
-						clips.forEach((clip, i) => {
-						  let paused = i !== 0;
-						  Object.defineProperties(clip, {
-						    currentSrc: {value: 'blob:https://m.youtube.com/clip' + i},
-						    duration: {value: 100}, currentTime: {value: 5 + i * 10, writable: true},
-						    paused: {get: () => paused}
-						  });
-						  clip.play = () => {
-						    paused = false;
-						    clip.dispatchEvent(new Event('playing'));
-						    return Promise.resolve();
+						(() => {
+						  const player = document.getElementById('movie_player');
+						  const clips = Array.from(player.querySelectorAll('video'));
+						  const canvas = document.createElement('canvas');
+						  const ctx = canvas.getContext('2d');
+						  let index = 0, startTime, frame = 0;
+						  function play(clip) {
+						    clip.srcObject = canvas.captureStream(10);
+						    return clip.play();
+						  }
+						  player.playVideo = () => play(clips[0]);
+						  player.nextVideo = () => {
+						    const previous = clips[index++];
+						    startTime = undefined;
+						    play(clips[index]).then(() => previous.pause());
 						  };
-						  clip.pause = () => {
-						    paused = true;
-						    clip.dispatchEvent(new Event('pause'));
-						  };
-						});
-						player.nextVideo = () => {
-						  const previous = clips[index++];
-						  clips[index].play();
-						  previous.pause();
-						};
-						setInterval(() => {
-						  const current = clips[index];
-						  if (current.hasAttribute('data-sumicar-video'))
-						    document.title = (current.paused ? 'paused' : 'playing') + index;
-						}, 50);
+						  setInterval(() => {
+						    ctx.fillStyle = ++frame % 2 ? '#456' : '#567';
+						    ctx.fillRect(0, 0, 80, 80);
+						    const current = clips[index];
+						    if (!current.srcObject) {
+						      if (clips.every(v => v.hasAttribute('FermataAttached'))) document.title = 'ready';
+						      return;
+						    }
+						    if (!current.hasAttribute('data-sumicar-video')) return;
+						    if (current.paused) document.title = 'paused' + index;
+						    else {
+						      startTime ??= current.currentTime;
+						      if (current.currentTime - startTime >= 0.5) document.title = 'playing' + index;
+						    }
+						  }, 100);
+						})();
 						</script>
 						""", "text/html", "UTF-8", url);
 			});
+			await(scenario, a -> "ready".equals(web[0].getTitle()), "attaches all YouTube listeners");
+			scenario.onActivity(a -> web[0].evaluateJavascript(
+					"document.getElementById('movie_player').playVideo()", null));
+			Object[] previous = new Object[1];
 			for (int i = 0; i < 3; i++) {
 				String expected = "playing" + i;
-				long position = (5 + i * 10) * 1000L;
 				await(scenario, a -> {
 					var cb = MainActivityDelegate.get(a).getMediaSessionCallback();
 					return expected.equals(web[0].getTitle()) && cb.isPlaying() &&
-							cb.getPlaybackState().getPosition() == position;
-				}, "shows the playing clip and its media session position after " + i + " skips");
+							cb.getCurrentItem() != null && cb.getCurrentItem() != previous[0];
+				}, "video clock advances on a new playing session item after " + i + " skips");
+				scenario.onActivity(a -> previous[0] = MainActivityDelegate.get(a)
+						.getMediaSessionCallback().getCurrentItem());
 				if (i == 0) tap(awaitTouchable(scenario, R.id.web_next));
 				else if (i == 1) scenario.onActivity(a -> MainActivityDelegate.get(a)
 						.getMediaSessionCallback().onSkipToNext());
@@ -1002,6 +1018,49 @@ public class PhoneNavigationTest {
 			await(scenario, a -> visibleWebView(a) != null && a.findViewById(R.id.floating_button).isShown() &&
 					!MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.nav_bar).isShown(), "restores only the floating button on YouTube");
 		});
+	}
+
+	@Test
+	public void playbackDiagnosticsCanBeEnabledClearedAndStopped() {
+		try {
+			WebTestSupport.withActivity(scenario -> {
+				await(scenario, a -> a.findViewById(R.id.floating_button).isShown(), "shows menu button");
+				scenario.onActivity(a -> shortcut(a, R.id.settings_fragment));
+				await(scenario, a -> settingsPage(a, R.string.settings), "opens Settings");
+				scenario.onActivity(a -> {
+					RecyclerView list = a.findViewById(me.aap.utils.R.id.prefs_list_view);
+					list.scrollToPosition(list.getAdapter().getItemCount() - 1);
+				});
+				await(scenario, a -> preference(a, a.getString(R.string.other)) != null, "shows Other");
+				scenario.onActivity(a -> preference(a, a.getString(R.string.other)).performClick());
+				await(scenario, a -> settingsPage(a, R.string.other) &&
+						preference(a, a.getString(R.string.playback_diagnostics)) != null, "shows diagnostics");
+				assertTrue(!PlaybackEvent.isEnabled());
+				openDiagnostics(scenario);
+				scenario.onActivity(a -> a.findViewById(android.R.id.button1).performClick());
+				await(scenario, a -> PlaybackEvent.isEnabled(), "starts recording");
+				PlaybackEvent.SESSION_NEXT.record();
+				openDiagnostics(scenario);
+				scenario.onActivity(a -> {
+					TextView message = a.findViewById(android.R.id.message);
+					assertTrue(message.getText().toString().contains("SESSION_NEXT"));
+					a.findViewById(android.R.id.button3).performClick();
+				});
+				assertTrue(PlaybackEvent.isEnabled() && PlaybackEvent.snapshot().isEmpty());
+				PlaybackEvent.SESSION_PREVIOUS.record();
+				openDiagnostics(scenario);
+				scenario.onActivity(a -> a.findViewById(android.R.id.button1).performClick());
+				assertTrue(!PlaybackEvent.isEnabled() && PlaybackEvent.snapshot().isEmpty());
+			});
+		} finally {
+			PlaybackEvent.setEnabled(false);
+		}
+	}
+
+	private static void openDiagnostics(ActivityScenario<MainActivity> scenario) {
+		await(scenario, a -> a.findViewById(android.R.id.button1) == null, "previous dialog dismissed");
+		scenario.onActivity(a -> preference(a, a.getString(R.string.playback_diagnostics)).performClick());
+		await(scenario, a -> a.findViewById(android.R.id.button1) != null, "opens diagnostics dialog");
 	}
 
 	@Test

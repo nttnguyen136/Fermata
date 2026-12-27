@@ -1,4 +1,7 @@
 android {
+    lint { baseline = file("lint-baseline.xml") }
+    testOptions.unitTests.includeAndroidResources = true
+
     defaultConfig {
         namespace = 'me.aap.fermata'
         applicationId project.getProperties().getOrDefault('APP_ID', 'com.nttng.dev.sumicar')
@@ -89,6 +92,11 @@ android {
 }
 
 dependencies {
+    // Exercise the web feature inside the base application that hosts projected playback.
+    testMobileImplementation(project(":web")) { transitive = false }
+    testMobileImplementation libs.androidxWebkit
+    testMobileImplementation libs.robolectric
+
     implementation project(':utils')
     implementation libs.androidxMedia
     implementation libs.androidxAppcompat

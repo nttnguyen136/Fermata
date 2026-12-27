@@ -370,4 +370,6 @@ Por favor, reinicie la aplicación.</string>
     <string name="err_failed_to_download">No se pudo descargar %1$s</string>
     <string name="err_no_audio_record_perm">No se concede permiso de grabación de audio</string>
     <string name="err_failed_start_service">No se pudo iniciar el servicio: %s</string>
+    <string name="playback_diagnostics">Diagnóstico de reproducción</string>
+    <string name="playback_diagnostics_info">Guarda hasta 100 eventos de esta sesión en memoria. Al detenerlo se borra el registro.</string>
 </resources>

@@ -35,15 +35,42 @@ check "NDK $ndk" test -r "$ANDROID_HOME/ndk/$ndk/source.properties"
 check "CMake 4.1.2" "$ANDROID_HOME/cmake/4.1.2/bin/cmake" --version
 check "Workspace free space (4 GiB)" check_space . 4
 check "Temporary space (1 GiB)" check_space "${TMPDIR:-/tmp}" 1
+check "Android avdmanager" test -x "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+check "KVM access for the current user (/dev/kvm)" bash -c '[[ -r /dev/kvm && -w /dev/kvm ]]'
+check "Emulator hardware acceleration" "$ANDROID_HOME/emulator/emulator" -accel-check
+for item in image space; do
+    if ! python3 scripts/emulator.py "check-release-$item"; then
+        echo "FAIL  Release AVD $item" >&2
+        failed=1
+    fi
+done
 check "bundletool (BUNDLETOOL_JAR)" java -jar "$BUNDLETOOL_JAR" version
 check "Fastlane dependencies (bundle install)" bundle check
-check "Git push --dry-run origin HEAD:master" git push --dry-run origin HEAD:master
+check "Git push --dry-run origin HEAD:master" timeout 60 git push --dry-run origin HEAD:master
 if [[ -n "${keyring_dir:-}" ]]; then
-    check "Linux Secret Service (dev.sumicar.Upload)" test -s "$keyring_dir/password"
+    if [[ -n "${SUMICAR_UPLOAD_PASSWORD_FILE:-}" ]]; then
+        check "Private upload password (SUMICAR_UPLOAD_PASSWORD_FILE)" test -s "$keyring_dir/password"
+    else
+        check "Unlocked Secret Service entry (dev.sumicar.Upload)" test -s "$keyring_dir/password"
+    fi
 fi
 check "Upload alias ${SUMICAR_UPLOAD_KEY_ALIAS:-upload} and Play certificate SHA-256" \
     bundle exec ruby -r ./fastlane/sumicar_release -e 'SumicarRelease.check_signing_key'
 check "Play service account (SUPPLY_JSON_KEY)" test -s "$SUPPLY_JSON_KEY"
-check "Google Play app access (temporary edit, read tracks, discard)" \
-    timeout 60 bundle exec ruby -r ./fastlane/sumicar_release -e 'SumicarRelease.with_play_state { |tracks, _, _| raise if tracks.empty? }'
+next=$(($(catalog_version appVersionCode) + 1))
+if highest=$(timeout 60 bundle exec ruby -r ./fastlane/sumicar_release -e '
+    SumicarRelease.with_play_state do |tracks, bundles, apks|
+      raise if tracks.empty?
+      puts SumicarRelease.highest_version(tracks, bundles, apks)
+    end' 2>/dev/null) && [[ $highest =~ ^[0-9]+$ ]]; then
+    echo "OK    Google Play app access (temporary edit, read tracks and artifacts, discard)"
+    if (( highest >= next )); then next=$((highest + 1)); fi
+else
+    echo "FAIL  Google Play app access (temporary edit, read tracks and artifacts, discard)" >&2
+    failed=1
+fi
+check "Previous signed AAB and .sha256 for upgrade to $next (SUMICAR_PREVIOUS_AAB)" \
+    bundle exec ruby -r ./fastlane/sumicar_release -e '
+        code, file = SumicarRelease.previous_bundle("fermata/build/outputs", Integer(ARGV.first))
+        SumicarRelease.check_bundle(file, code)' "$next"
 exit "$failed"

@@ -360,4 +360,6 @@
     <string name="err_failed_install_module">Instalarea modulului a eșuat: %1$s</string>
     <string name="err_failed_to_download">Eroare la descărcare %1$s</string>
     <string name="err_no_audio_record_perm">Permisiunea de înregistrare audio nu este acordată</string>
+    <string name="playback_diagnostics">Diagnosticare redare</string>
+    <string name="playback_diagnostics_info">Păstrează în memorie până la 100 de evenimente din această sesiune. Oprirea șterge jurnalul.</string>
 </resources>

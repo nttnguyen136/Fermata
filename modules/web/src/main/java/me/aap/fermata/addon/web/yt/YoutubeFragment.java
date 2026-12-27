@@ -24,6 +24,7 @@ import me.aap.fermata.media.engine.MediaEngine;
 import me.aap.fermata.media.lib.MediaLib;
 import me.aap.fermata.media.service.FermataServiceUiBinder;
 import me.aap.fermata.media.service.MediaSessionCallback;
+import me.aap.fermata.media.service.PlaybackEvent;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.utils.function.LongSupplier;
 import me.aap.utils.log.Log;
@@ -146,7 +147,7 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 			MainActivityDelegate.getActivityDelegate(getContext()).onSuccess(a -> {
 				FermataServiceUiBinder b = a.getMediaServiceBinder();
 				if (ownsPlayback(b.getMediaSessionCallback()) && b.isPlaying()) {
-					b.getMediaSessionCallback().onPause();
+					b.getMediaSessionCallback().pause(PlaybackEvent.YOUTUBE_LEAVE_PAUSE);
 					playOnResume = true;
 				} else {
 					playOnResume = false;

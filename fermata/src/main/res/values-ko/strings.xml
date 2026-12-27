@@ -368,4 +368,6 @@
     <string name="err_failed_to_download">다운로드에 실패했습니다 %1$s</string>
     <string name="err_no_audio_record_perm">음성녹음 권한이 부여되지 않았습니다</string>
     <string name="err_failed_start_service">서비스 시작 실패: %s</string>
+    <string name="playback_diagnostics">재생 진단</string>
+    <string name="playback_diagnostics_info">이번 세션의 이벤트를 최대 100개까지 메모리에 보관합니다. 중지하면 기록이 삭제됩니다.</string>
 </resources>

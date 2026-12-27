@@ -65,6 +65,7 @@ androidxTestEspresso = "3.7.0"
 
 
 [libraries]
+robolectric = { module = "org.robolectric:robolectric", version = "4.16.1" }
 # AndroidX
 androidxAnnotation                = { group = "androidx.annotation",               name = "annotation",                    version.ref = "androidxAnnotation" }
 androidxAppcompat                 = { group = "androidx.appcompat",                 name = "appcompat",                     version.ref = "androidxAppcompat" }

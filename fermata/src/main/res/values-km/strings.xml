@@ -359,4 +359,6 @@
     <string name="err_failed_install_module">បាន​បរាជ័យ​ក្នុង​ការ​ដំឡើង​ម៉ូឌុល៖ %1$s</string>
     <string name="err_failed_to_download">បាន​បរាជ័យ​ក្នុង​ការ​ទាញ​យក %1$s</string>
     <string name="err_no_audio_record_perm">ការ​អនុញ្ញាត​ថត​សំឡេង​មិន​ត្រូវ​បាន​ផ្តល់​ទេ</string>
+    <string name="playback_diagnostics">ការវិនិច្ឆ័យការចាក់</string>
+    <string name="playback_diagnostics_info">រក្សាទុកព្រឹត្តិការណ៍រហូតដល់ ១០០ ក្នុងអង្គចងចាំសម្រាប់វគ្គនេះ។ ការបញ្ឈប់នឹងលុបកំណត់ហេតុ។</string>
 </resources>

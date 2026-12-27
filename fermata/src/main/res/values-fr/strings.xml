@@ -368,4 +368,6 @@
     <string name="err_failed_to_download">Échec du téléchargement de %1$s</string>
     <string name="err_no_audio_record_perm">Autorisation d\'enregistrement audio non accordée</string>
     <string name="err_failed_start_service"><![CDATA[Échec du démarrage du service : %s]]></string>
+    <string name="playback_diagnostics">Diagnostic de lecture</string>
+    <string name="playback_diagnostics_info">Conserve en mémoire jusqu’à 100 événements de cette session. L’arrêt efface le journal.</string>
 </resources>

@@ -362,4 +362,6 @@
     <string name="err_failed_to_download">Không thể tải xuống %1$s</string>
     <string name="err_no_audio_record_perm">Không được cấp quyền ghi âm</string>
     <string name="nav_fullscreen">Toàn màn hình</string>
+    <string name="playback_diagnostics">Chẩn đoán phát video</string>
+    <string name="playback_diagnostics_info">Giữ tối đa 100 sự kiện trong bộ nhớ của phiên này. Dừng ghi sẽ xóa nhật ký.</string>
 </resources>

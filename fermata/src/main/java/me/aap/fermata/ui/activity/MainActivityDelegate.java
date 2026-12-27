@@ -113,6 +113,7 @@ import me.aap.fermata.media.pref.PlaybackControlPrefs;
 import me.aap.fermata.media.service.FermataServiceUiBinder;
 import me.aap.fermata.media.service.MediaSessionCallback;
 import me.aap.fermata.media.service.MediaSessionCallbackAssistant;
+import me.aap.fermata.media.service.PlaybackEvent;
 import me.aap.fermata.ui.fragment.AudioEffectsFragment;
 import me.aap.fermata.ui.fragment.FavoritesFragment;
 import me.aap.fermata.ui.fragment.FloatingButtonMediator;
@@ -1284,7 +1285,7 @@ public class MainActivityDelegate extends ActivityDelegate
 			if (cb.isPlaying()) {
 				var eng = cb.getEngine();
 				if ((eng != null) && eng.canPause()) {
-					cb.onPause();
+					cb.pause(PlaybackEvent.SPEECH_INPUT_PAUSE);
 					playbackState = cb.getPlaybackState();
 				} else {
 					playbackState = null;

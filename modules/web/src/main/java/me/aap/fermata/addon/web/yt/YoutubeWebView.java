@@ -23,6 +23,7 @@ import org.json.JSONException;
 import org.json.JSONTokener;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 import me.aap.fermata.BuildConfig;
@@ -30,6 +31,7 @@ import me.aap.fermata.addon.web.FermataChromeClient;
 import me.aap.fermata.addon.web.FermataJsInterface;
 import me.aap.fermata.addon.web.FermataWebView;
 import me.aap.fermata.media.service.MediaSessionCallback;
+import me.aap.fermata.media.service.PlaybackEvent;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.utils.async.FutureSupplier;
 import me.aap.utils.async.Promise;
@@ -193,9 +195,19 @@ public class YoutubeWebView extends FermataWebView {
 		if (!page.isCar()) {
 			return source.isCar() ? new Video(v.url(), v.position(), false, v.left()) : null;
 		}
-		if (!source.isCar()) source.mirroredId = YoutubeUrls.videoId(v.url());
+		if (!source.isCar()) {
+			PlaybackEvent.PHONE_TO_CAR.record();
+			source.mirroredId = YoutubeUrls.videoId(v.url());
+		}
 		cb.onStop();
 		return !source.isCar() || page.getAddon().isRecentInCar(v.left()) ? v : null;
+	}
+
+	void recordPlayback(@Nullable YoutubeWebView previous) {
+		if (previous != null && isCar() != previous.isCar()) {
+			(isCar() ? PlaybackEvent.PHONE_TO_CAR : PlaybackEvent.CAR_TO_PHONE).record();
+		}
+		(isCar() ? PlaybackEvent.YOUTUBE_CAR_PLAYING : PlaybackEvent.YOUTUBE_PHONE_PLAYING).record();
 	}
 
 	boolean ownsPlayback(MediaSessionCallback cb) {
@@ -275,6 +287,7 @@ public class YoutubeWebView extends FermataWebView {
 	protected void urlChanged(String url) {
 		if (mirroredId != null && !mirroredId.equals(YoutubeUrls.videoId(url))) mirroredId = null;
 		if (YoutubeUrls.isVideoUrl(url)) {
+			PlaybackEvent.YOUTUBE_VIDEO_NAVIGATION.record();
 			// Another video opened before the reopened one started
 			if ((reopening != null) &&
 					!YoutubeUrls.videoId(url).equals(YoutubeUrls.videoId(reopening.url()))) reopening = null;
@@ -316,7 +329,7 @@ public class YoutubeWebView extends FermataWebView {
 		String scale = getAddon().getScale().objectFit();
 		// YouTube can keep inline pixel dimensions after the player enters fullscreen on projection.
 		// Scope the override to fullscreen so leaving it restores the site's layout and controls.
-		String fullscreen = isCar() ? YoutubeSwipes.configuration(getAddon().getPreferenceStore()) + """
+		String fullscreen = isCar() ? YoutubeSwipes.configuration(getAddon().getPreferenceStore()) + String.format(Locale.ROOT, """
 				if (!document.getElementById('fermata-car-fullscreen')) {
 				  const style = document.createElement('style');
 				  style.id = 'fermata-car-fullscreen';
@@ -415,7 +428,7 @@ public class YoutubeWebView extends FermataWebView {
 				  window.addEventListener('touchcancel', reset, options);
 				  document.addEventListener('fullscreenchange', reset);
 				}
-				""".formatted(getResources().getDisplayMetrics().density) : "";
+				""", getResources().getDisplayMetrics().density) : "";
 		// A javascript: URL can strip newlines, extending a line comment over the rest of the script.
 		evaluateJavascript(fullscreen +
 				"document.documentElement.style.setProperty('--sumicar-fit', '" + scale + "');\n" +
@@ -586,7 +599,7 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	private void prevNext(boolean next) {
-		evaluateJavascript("""
+		evaluateJavascript(String.format(Locale.ROOT, """
 				(function() {
 				  const p = document.querySelector('#movie_player') || document.querySelector('.html5-video-player');
 				  const fn = '%s';
@@ -594,17 +607,17 @@ public class YoutubeWebView extends FermataWebView {
 				  p[fn]();
 				  return true;
 				})();
-				""".formatted(next ? "nextVideo" : "previousVideo"), r -> {
+				""", next ? "nextVideo" : "previousVideo"), r -> {
 			if ("true".equals(r)) return;
 			// Player API not available, fall back to the page's prev/next buttons
 			FermataChromeClient chrome = getWebChromeClient();
 			if (chrome == null) return;
-			chrome.exitFullScreen().thenRun(() -> evaluateJavascript("""
+			chrome.exitFullScreen().thenRun(() -> evaluateJavascript(String.format(Locale.ROOT, """
 					setTimeout(() => {
 					  const buttons = document.querySelectorAll('button.player-middle-controls-prev-next-button');
 					  if (buttons.length > %1$d) buttons[%1$d].click();
 					}, 600);
-					""".formatted(next ? 1 : 0), null));
+					""", next ? 1 : 0), null));
 		});
 	}
 
@@ -748,7 +761,7 @@ public class YoutubeWebView extends FermataWebView {
 		double pos = position / 1000d;
 		// Seek through YouTube's player API when available: setting currentTime on the media
 		// element directly may be ignored or reverted by the player.
-		evaluateJavascript("""
+		evaluateJavascript(String.format(Locale.ROOT, """
 				(function() {
 				  const s = %s;
 				  const p = document.querySelector('#movie_player') || document.querySelector('.html5-video-player');
@@ -756,7 +769,7 @@ public class YoutubeWebView extends FermataWebView {
 				  const v = %s;
 				  if (v != null) v.currentTime = s;
 				})();
-				""".formatted(Double.toString(pos), VIDEO_JS), null);
+				""", Double.toString(pos), VIDEO_JS), null);
 	}
 
 	FutureSupplier<Float> getSpeed() {
@@ -786,13 +799,13 @@ public class YoutubeWebView extends FermataWebView {
 	FutureSupplier<String> getVideoTitle() {
 		Promise<String> p = new Promise<>();
 		// The page title is updated only some time after a video is opened, the player knows it already
-		evaluateJavascript("""
+		evaluateJavascript(String.format(Locale.ROOT, """
 				(function() {
 				  var v = %s;
 				  var p = v && v.closest('#movie_player');
 				  var d = p && p.getVideoData && p.getVideoData();
 				  return (d && d.title) || document.title;
-				})()""".formatted(VIDEO_JS), json -> {
+				})()""", VIDEO_JS), json -> {
 			// evaluateJavascript() returns its result as JSON, so a string comes quoted and escaped
 			try {
 				Object v = new JSONTokener(json).nextValue();

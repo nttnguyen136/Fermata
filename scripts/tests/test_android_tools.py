@@ -32,7 +32,8 @@ class ReportTests(unittest.TestCase):
     def test_suite_requires_navigation_and_video_tests(self):
         names = phone.required_tests()
         self.assertTrue({"mainTabsAndBackNavigation", "fullscreenSurvivesFiftyCycles",
-                         "phoneWebVideoControls", "carPlayerSwipeDown"} <= names)
+                         "phoneWebVideoControls", "carPlayerSwipeDown", "carYoutubeNextKeepsPlaying",
+                         "playbackDiagnosticsCanBeEnabledClearedAndStopped"} <= names)
         phone.validate(self.report([(name, "") for name in names]), "emulator-5554", names)
 
     def test_selection(self):

@@ -23,6 +23,12 @@ final class CarConnectionState {
 	// A failed query rules out handing playback to another app, but doesn't prove the car left.
 	boolean updateAndCheckDisconnect(@Nullable Cursor cursor) {
 		state = read(cursor);
+		switch (state) {
+			case PROJECTED -> PlaybackEvent.CAR_PROJECTED.record();
+			case NATIVE -> PlaybackEvent.CAR_NATIVE.record();
+			case DISCONNECTED -> PlaybackEvent.CAR_DISCONNECTED.record();
+			default -> PlaybackEvent.CAR_UNKNOWN.record();
+		}
 		if (state == UNKNOWN) return false;
 		boolean wasConnected = connected;
 		connected = state != DISCONNECTED;

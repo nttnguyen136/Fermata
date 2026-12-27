@@ -25,8 +25,9 @@ class ReleaseChecks(unittest.TestCase):
         subprocess.run(["git", "init", "-q"], cwd=root, check=True)
         subprocess.run(["git", "add", "."], cwd=root, check=True)
         self.replace(checks, "ROOT", root)
+        self.replace(checks, "release_temp_root", return_value=root / "build")
         checks.write_json(Path(str(self.aab) + ".build.json"), checks.identity(self.aab, 2))
-        self.replace(checks, "disposable_phone", return_value=nullcontext("emulator-5554"))
+        self.phone = self.replace(checks, "disposable_phone", return_value=nullcontext("emulator-5554"))
         self.smoke = self.replace(checks.release_smoke, "run")
 
     def replace(self, *args, **kwargs):
@@ -34,7 +35,7 @@ class ReleaseChecks(unittest.TestCase):
         self.addCleanup(patcher.stop)
         return patcher.start()
 
-    def run_checks(self, error=None):
+    def run_checks(self, fail=None):
         # Leave the real git ls-files call intact.
         run = subprocess.run
 
@@ -43,8 +44,13 @@ class ReleaseChecks(unittest.TestCase):
                 return run(args, **kwargs)
             self.assertTrue(kwargs["check"])
             self.assertNotIn("--tests", args)
-            if error:
-                raise error
+            if args[0] == "./gradlew":
+                self.assertEqual(args[1:], [":fermata:testMobileDebugUnitTest", ":fermata:testAutoDebugUnitTest"])
+                self.phone.assert_not_called()
+                if fail == "unit":
+                    raise subprocess.CalledProcessError(1, "gradlew")
+            elif fail == "device":
+                raise subprocess.CalledProcessError(1, "instrumentation")
 
         with patch.object(subprocess, "run", side_effect=command):
             checks.test_release(self.aab, 2, "old.aab", 1)
@@ -66,8 +72,19 @@ class ReleaseChecks(unittest.TestCase):
 
     def test_failed_rerun_invalidates_previous_success(self):
         self.run_checks()
+        self.phone.reset_mock()
+        self.smoke.reset_mock()
         with self.assertRaises(subprocess.CalledProcessError):
-            self.run_checks(subprocess.CalledProcessError(1, "instrumentation"))
+            self.run_checks(fail="unit")
+        self.phone.assert_not_called()
+        self.smoke.assert_not_called()
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            checks.require_tests(self.aab, 2)
+
+    def test_failed_device_test_cannot_publish(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_checks(fail="device")
+        self.smoke.assert_called_once()
         with self.assertRaisesRegex(ValueError, "Missing"):
             checks.require_tests(self.aab, 2)
 

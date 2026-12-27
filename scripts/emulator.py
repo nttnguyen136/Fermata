@@ -9,6 +9,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +17,8 @@ SDK = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") 
 ADB = SDK / "platform-tools/adb"
 HOME = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "sumicar/avds"
 NAME = "sumicar_navigation"
+IMAGE = "system-images;android-35;google_apis;x86_64"
+AVD_GIB = 8
 STATE = HOME / "serial"
 AVDMANAGER = SDK / "cmdline-tools/latest/bin/avdmanager"
 ENV = dict(os.environ, ANDROID_AVD_HOME=str(HOME), ANDROID_HOME=str(SDK))
@@ -63,6 +66,21 @@ def owned(serial):
     return adb(serial, "emu", "avd", "name", check=False).splitlines()[:1] == [NAME]
 
 
+def release_temp_root():
+    return Path(os.environ.get("SUMICAR_TEST_TMPDIR") or ROOT / "build").resolve()
+
+
+def check_release_avd():
+    root = release_temp_root()
+    # The default build directory is created by the build, including on a fresh clone.
+    if not os.environ.get("SUMICAR_TEST_TMPDIR"):
+        root.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=root) as temp:
+        if shutil.disk_usage(temp).free < AVD_GIB * 1024**3:
+            raise RuntimeError(f"Need {AVD_GIB} GiB free under {root}. Set SUMICAR_TEST_TMPDIR.")
+    print(f"OK    Disposable AVD space ({AVD_GIB} GiB under {root})")
+
+
 def start(image):
     HOME.mkdir(parents=True, exist_ok=True)
     if STATE.exists():
@@ -74,7 +92,7 @@ def start(image):
             print(serial)
             return
         STATE.unlink()
-    for path, gib in [(HOME, 6), (ROOT, 2), (Path(os.getenv("TMPDIR", "/tmp")), 1)]:
+    for path, gib in [(HOME, AVD_GIB), (ROOT, 2), (Path(os.getenv("TMPDIR", "/tmp")), 1)]:
         if shutil.disk_usage(path).free < gib * 1024**3:
             raise RuntimeError(f"Need at least {gib} GiB free on {path}")
     if not (HOME / f"{NAME}.ini").exists():
@@ -191,7 +209,9 @@ def test(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("start").add_argument("--image", default="system-images;android-35;google_apis;x86_64")
+    commands.add_parser("start").add_argument("--image", default=IMAGE)
+    commands.add_parser("check-release-space")
+    commands.add_parser("check-release-image")
     commands.add_parser("stop")
     run = commands.add_parser("test")
     run.add_argument("--serial")
@@ -202,6 +222,12 @@ if __name__ == "__main__":
     try:
         if args.command == "start":
             start(args.image)
+        elif args.command == "check-release-space":
+            check_release_avd()
+        elif args.command == "check-release-image":
+            if not SDK.joinpath(*IMAGE.split(";"), "system.img").is_file():
+                raise RuntimeError(f"Install {IMAGE} with sdkmanager")
+            print(f"OK    {IMAGE}")
         elif args.command == "stop":
             stop()
         else:

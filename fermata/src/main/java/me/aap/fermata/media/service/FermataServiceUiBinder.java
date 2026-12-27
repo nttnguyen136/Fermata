@@ -129,7 +129,7 @@ public class FermataServiceUiBinder extends BasicEventBroadcaster<FermataService
 			mediaController.getTransportControls().stop();
 		} else {
 			playPauseTime = time;
-			if (isPlaying()) getMediaSessionCallback().onPause();
+			if (isPlaying()) getMediaSessionCallback().pause(PlaybackEvent.BUTTON_PAUSE);
 			else getMediaSessionCallback().onPlay();
 		}
 	}

@@ -24,6 +24,7 @@ import java.util.regex.Pattern;
 
 import me.aap.fermata.R;
 import me.aap.fermata.addon.AddonManager;
+import me.aap.fermata.media.service.PlaybackEvent;
 import me.aap.fermata.ui.fragment.FavoritesFragment;
 import me.aap.fermata.ui.fragment.MainActivityFragment;
 import me.aap.fermata.ui.fragment.MediaLibFragment;
@@ -111,7 +112,7 @@ class VoiceCommandHandler {
 			return true;
 		}
 		if (aPause.matcher(cmd).matches()) {
-			activity.getMediaSessionCallback().onPause();
+			activity.getMediaSessionCallback().pause(PlaybackEvent.VOICE_COMMAND_PAUSE);
 			return true;
 		}
 		if (aStop.matcher(cmd).matches()) {

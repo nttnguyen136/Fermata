@@ -24,7 +24,9 @@ Dùng `./release.sh build` để build và kiểm tra tại chỗ với mã hi�
 
 Lệnh `./release.sh test "$aab"` cần [ảnh máy ảo API 35 x86_64 và KVM](docs/web-fullscreen.md#chạy-kiểm-thử-trên-linux). Công cụ tạo máy ảo riêng rồi xóa khi hoàn tất. Không chạy song song với phiên Gradle kiểm thử cùng dự án.
 
-Nếu ổ chứa dự án thiếu chỗ cho máy ảo, đặt `SUMICAR_TEST_TMPDIR` trỏ tới thư mục trên ổ còn đủ dung lượng khi chạy `test`. Báo cáo vẫn nằm trong dự án.
+Đầu tiên, công cụ chạy unit test của `mobileDebug` và `autoDebug`, gồm các ca [YouTube trên màn hình xe](fermata/src/testMobile/java/me/aap/fermata/addon/web/yt/YoutubePlaybackTest.java) trong ứng dụng mobile. Nếu có lỗi, công cụ dừng trước khi tạo máy ảo và không cấp kết quả đạt cho AAB.
+
+Nếu ổ chứa dự án thiếu chỗ, đặt `SUMICAR_TEST_TMPDIR` trỏ tới thư mục trên ổ còn đủ dung lượng cho cả `doctor` và `test`. Báo cáo vẫn nằm trong dự án. Ví dụ, chạy `export SUMICAR_TEST_TMPDIR=/tmp` nếu ổ đó còn ít nhất 8 GiB và có đủ RAM khi dùng tmpfs.
 
 1. [Fastlane](fastlane/sumicar_release.rb) chọn AAB có mã cao nhất thấp hơn bản mới kèm `.sha256` trong `fermata/build/outputs/play/`. Nếu máy chưa có bản cũ hoặc cần thử từ một bản cụ thể, đặt `SUMICAR_PREVIOUS_AAB` trỏ tới file `sumicar-<tên>-<mã>.aab` và đặt `.sha256` bên cạnh. Kiểm tra mã cũ trong báo cáo vì thư mục này có thể chứa cả bản đã chuẩn bị nhưng chưa phát hành.
 2. [Kiểm thử cập nhật](scripts/release_smoke.py) dùng bundletool tạo APK từ hai AAB với cùng khóa debug. Công cụ cài bản cũ, mở, cài đè bản mới, kiểm tra thời điểm cài ban đầu, mã phiên bản, ứng dụng ở foreground và crash log. Trên bản mới, công cụ mở [trang cục bộ](scripts/fixtures/playback.html) qua ADB reverse rồi thử toàn màn hình, chuyển video, tua hai hướng, phát, tạm dừng và thoát.
@@ -47,7 +49,8 @@ Chạy `./release.sh doctor` từ thư mục gốc. Lệnh kiểm tra JDK, Andro
 
 - Git chạy `push --dry-run` tới `origin/master`. Với GitHub qua HTTPS, nếu Git chưa có credential helper, công cụ dùng phiên đăng nhập `gh` sẵn có trong phạm vi tiến trình. Khi push thủ công ở bước 5, có thể dùng `git -c 'credential.https://github.com.helper=!gh auth git-credential' push origin HEAD:master`.
 - Google Play tạo một phiên chỉnh sửa tạm, đọc các kênh cùng danh sách AAB, APK rồi hủy phiên. Tránh chạy song song với phiên phát hành dùng cùng tài khoản dịch vụ. Quyền cập nhật từng kênh được Play kiểm tra khi phát hành.
-- Hai mức kiểm tra dung lượng là 4 GiB cho thư mục dự án và 1 GiB cho thư mục tạm. Kiểm tra thêm hạn ngạch người dùng nếu máy báo hết dung lượng khi vẫn còn chỗ trống.
+- Công cụ kiểm tra quyền đọc và ghi `/dev/kvm`, tăng tốc máy ảo, ảnh API 35 và dung lượng trống. Cần 4 GiB cho dự án, 1 GiB cho thư mục tạm và 8 GiB trên ổ tạo AVD. Mặc định AVD nằm dưới `build/`. Kiểm tra thêm hạn ngạch người dùng nếu máy báo hết dung lượng khi vẫn còn chỗ trống.
+- Công cụ chọn AAB cũ theo mã dự kiến của lần `prepare` kế tiếp rồi kiểm tra checksum, chữ ký, package, mã phiên bản và module. Nếu Play không truy cập được, công cụ báo lỗi và vẫn kiểm tra AAB theo mốc catalog.
 
 ## Thiết lập máy Linux
 
@@ -56,6 +59,16 @@ Chạy `./release.sh doctor` từ thư mục gốc. Lệnh kiểm tra JDK, Andro
 - Khi không đặt thư mục riêng, công cụ ưu tiên `~/.config/sumicar/upload.p12` nếu có, với alias mặc định `sumicar-upload`. Cần `/usr/bin/python3`, `python3-dbus` và Linux Secret Service đã mở khóa. [Công cụ đọc mật khẩu](scripts/signing-password.py) tìm mục `dev.sumicar.Upload` theo đường dẫn khóa, ghi file tạm riêng tư và script xóa khi thoát. Nếu không có khóa tại đường dẫn này, công cụ dùng `~/.android/fermata-upload`.
 - Nếu Play Console thay khóa upload, cập nhật fingerprint trong `fastlane/sumicar_release.rb` sau khi đối chiếu **App integrity → App signing → Upload key certificate**.
 - Bật [Google Play Android Developer API](https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com) và cấp cho service account quyền đọc ứng dụng, phát hành đúng kênh. Đặt JSON tại `~/.android/play-service-account.json` hoặc trỏ `SUPPLY_JSON_KEY` tới file. Cấu hình Git credential cho `origin` để bước dry run và push dùng cùng tài khoản.
+
+### Chạy khi không có phiên đăng nhập đồ họa
+
+- Cho tài khoản chạy kiểm thử quyền dùng KVM qua nhóm `kvm` hoặc cấp nhóm bổ sung cho riêng tiến trình chạy AVD. Kiểm tra quyền trong chính phiên chạy kiểm thử. Tránh mở quyền ghi `/dev/kvm` cho mọi người dùng.
+- Với khóa `~/.config/sumicar/upload.p12`, đặt `SUMICAR_UPLOAD_PASSWORD_FILE` trỏ đến file do trình quản lý bí mật cấp riêng cho tiến trình ký. Dùng file thường thuộc tài khoản chạy lệnh, quyền `0400` hoặc `0600`, ngoài repo. Không đặt đồng thời `SUMICAR_KEY_DIR`. Công cụ bỏ qua Secret Service, tạo bản sao riêng tư và xóa bản sao khi thoát. Trình quản lý bí mật chịu trách nhiệm thu hồi file nguồn.
+- Ví dụ khi dịch vụ systemd đã nạp credential `sumicar-upload`, chạy `export SUMICAR_UPLOAD_PASSWORD_FILE="$CREDENTIALS_DIRECTORY/sumicar-upload"` trong phiên dịch vụ. Chạy `./release.sh doctor` trước `prepare`. Không truyền giá trị mật khẩu qua dòng lệnh hoặc ghi vào nhật ký. Chỉ cấp thông tin ký cho các bước cần ký và kiểm tra khóa.
+
+## Kiểm tra trên GitHub
+
+CI trên mỗi push và pull request chạy unit test và Android Lint cho cả hai biến thể Debug. [Mốc Lint](fermata/lint-baseline.xml) ghi nhận các lỗi đã có trước khi bật kiểm tra. Lỗi mới làm CI thất bại. Khi sửa lỗi cũ, xóa mục tương ứng khỏi mốc.
 
 ## Xử lý lỗi
 

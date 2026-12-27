@@ -41,6 +41,11 @@ jobs:
       - name: Test Android tooling
         run: python3 -m unittest discover -s scripts/tests
 
+      - name: Run unit tests and lint for both distributions
+        run: |
+          ./gradlew --continue :fermata:testMobileDebugUnitTest :fermata:testAutoDebugUnitTest \
+            :fermata:lintMobileDebug :fermata:lintAutoDebug
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
@@ -68,6 +73,8 @@ jobs:
           name: sumicar-mobile-test-results
           path: |
             build/phone-tests/
+            fermata/build/test-results/test*DebugUnitTest/*.xml
+            fermata/build/reports/lint-results-*
             fermata/build/outputs/androidTest-results/
           retention-days: 7
           if-no-files-found: ignore

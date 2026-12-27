@@ -348,4 +348,6 @@
     <string name="err_failed_to_download">Неуспешно изтегляне на %1$s</string>
     <string name="err_no_audio_record_perm">Не е дадено разрешение за запис на аудио</string>
     <string name="err_failed_start_service">Неуспешно стартиране на услугата: %s</string>
+    <string name="playback_diagnostics">Диагностика на възпроизвеждането</string>
+    <string name="playback_diagnostics_info">Пази до 100 събития в паметта за тази сесия. Спирането изчиства дневника.</string>
 </resources>

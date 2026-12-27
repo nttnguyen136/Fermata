@@ -258,7 +258,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 			public void onReceive(Context context, Intent intent) {
 				if (ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
 					Log.i("Received ACTION_AUDIO_BECOMING_NOISY event");
-					onPause();
+					pause(PlaybackEvent.NOISY_OUTPUT_PAUSE);
 				}
 			}
 		};
@@ -275,7 +275,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 						if (c != null) c.close();
 						return;
 					}
-					if (carConnection.updateAndCheckDisconnect(c)) onPause();
+					if (carConnection.updateAndCheckDisconnect(c)) pause(PlaybackEvent.CAR_DISCONNECT_PAUSE);
 					else if (carConnection.needsConfirmation() && !Boolean.TRUE.equals(cookie)) {
 						handler.postDelayed(retryCarConnection, 500);
 					}
@@ -519,6 +519,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 
 	@Override
 	public void onPlay() {
+		PlaybackEvent.SESSION_PLAY.record();
 		// Only a request from another app (e.g. Android Auto's autoplay or a media button) may be handed
 		// off. Fermata's own controls call this directly, outside of a session request.
 		boolean handOff = otherAppKeyAction || isRequestFromOtherApp();
@@ -644,6 +645,11 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 
 	@Override
 	public void onPause() {
+		pause(PlaybackEvent.SESSION_PAUSE);
+	}
+
+	public void pause(PlaybackEvent reason) {
+		reason.record();
 		PlayableItem i;
 		MediaEngine eng = getEngine();
 		if ((eng == null) || ((i = eng.getSource()) == null)) return;
@@ -656,7 +662,10 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 		eng.pause();
 		eng.getPosition().and(eng.getSpeed()).main().onSuccess(h -> {
 			// A YouTube WebView can already be playing the next item on this same engine.
-			if (eng != getEngine() || i != eng.getSource()) return;
+			if (eng != getEngine() || i != eng.getSource()) {
+				PlaybackEvent.STALE_PAUSE_IGNORED.record();
+				return;
+			}
 			long qid = currentState.getActiveQueueItemId();
 			setLastPlayed(i, h.value1);
 			PlaybackStateCompat state = createPlayingState(i, true, qid, h.value1, h.value2);
@@ -756,6 +765,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 
 	@Override
 	public void onSkipToPrevious() {
+		PlaybackEvent.SESSION_PREVIOUS.record();
 		playerTask.cancel();
 		playerTask = skipTo(false, false);
 	}
@@ -767,6 +777,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 
 	@Override
 	public void onSkipToNext() {
+		PlaybackEvent.SESSION_NEXT.record();
 		playerTask.cancel();
 		playerTask = skipTo(true, false);
 	}
@@ -1284,6 +1295,12 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 	@Override
 	public void onAudioFocusChange(int focusChange) {
 		Log.i("Audio focus event received: ", focusChange);
+		switch (focusChange) {
+			case AUDIOFOCUS_GAIN -> PlaybackEvent.FOCUS_GAIN.record();
+			case AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> PlaybackEvent.FOCUS_DUCK.record();
+			case AUDIOFOCUS_LOSS_TRANSIENT -> PlaybackEvent.FOCUS_TRANSIENT.record();
+			case AudioManager.AUDIOFOCUS_LOSS -> PlaybackEvent.FOCUS_LOSS.record();
+		}
 
 		switch (focusChange) {
 			case AUDIOFOCUS_GAIN:
@@ -1309,7 +1326,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 			default:
 				if (isPlaying()) {
 					playOnAudioFocus = true;
-					onPause();
+					pause(PlaybackEvent.FOCUS_PAUSE);
 				}
 
 				break;

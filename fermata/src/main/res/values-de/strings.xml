@@ -368,4 +368,6 @@
     <string name="err_failed_to_download">Download fehlgeschlagen %1$s</string>
     <string name="err_no_audio_record_perm">Eine Genehmigung für Audioaufnahmen wurde nicht erteilt.</string>
     <string name="err_failed_start_service">Dienst konnte nicht gestartet werden: %s</string>
+    <string name="playback_diagnostics">Wiedergabediagnose</string>
+    <string name="playback_diagnostics_info">Speichert bis zu 100 Ereignisse dieser Sitzung im Arbeitsspeicher. Beim Stoppen wird das Protokoll gelöscht.</string>
 </resources>
