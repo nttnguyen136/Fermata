@@ -112,7 +112,7 @@ public class FermataChromeClient extends WebChromeClient {
 	@Override
 	public void onShowCustomView(View view, CustomViewCallback callback) {
 		if (player != null && player.view == view) return;
-		if (!canShow() || player != null) {
+		if (web.isShortVideo() || !canShow() || player != null) {
 			callback.onCustomViewHidden();
 			return;
 		}
@@ -150,7 +150,7 @@ public class FermataChromeClient extends WebChromeClient {
 			return;
 		}
 		if (id == 0 || (controls != null && controls.id == id)) return;
-		if (!canShow() || player != null || controls != null) {
+		if (web.isShortVideo() || !canShow() || player != null || controls != null) {
 			WebVideoControls.close(web, id);
 			return;
 		}
@@ -266,6 +266,7 @@ public class FermataChromeClient extends WebChromeClient {
 	}
 
 	public void enterFullScreen() {
+		if (web.isShortVideo()) return;
 		if (!canShow() || isFullScreen()) return;
 		pending = Mode.INLINE;
 		if (web.videoScript != null) requestVideo(false);
@@ -284,7 +285,7 @@ public class FermataChromeClient extends WebChromeClient {
 				// The document may have changed while the request was queued.
 			}
 			if (id <= 0) {
-				if (!playingOnly && request == videoRequest && canShow() && !isFullScreen()) {
+				if (!web.isShortVideo() && !playingOnly && request == videoRequest && canShow() && !isFullScreen()) {
 					requestWebFullScreen();
 				}
 				return;
@@ -305,11 +306,11 @@ public class FermataChromeClient extends WebChromeClient {
 			enterPageFullScreen();
 			// The browser's built-in video button may bypass the JavaScript Fullscreen API.
 			// Offer the same native controls from the menu, but leave muted previews inline.
-			if (pageFullScreen && web.videoScript != null) requestVideo(true);
+			if (!web.isShortVideo() && pageFullScreen && web.videoScript != null) requestVideo(true);
 		}
 	}
 
-	private void enterPageFullScreen() {
+	void enterPageFullScreen() {
 		if (!canShow() || isFullScreen()) return;
 		pending = Mode.INLINE;
 		videoRequest++;
@@ -344,6 +345,7 @@ public class FermataChromeClient extends WebChromeClient {
 
 	void pauseFullScreen() {
 		paused = true;
+		if (web.shorts != null) web.shorts.pause(true);
 		web.removeCallbacks(restore);
 		if (pending != Mode.INLINE) return;
 		Mode mode = pageFullScreen ? Mode.PAGE :
@@ -354,6 +356,7 @@ public class FermataChromeClient extends WebChromeClient {
 
 	void resumeFullScreen() {
 		paused = false;
+		if (web.shorts != null) web.shorts.pause(false);
 		if (pending == Mode.INLINE) return;
 		web.onResume();
 		web.post(restore);

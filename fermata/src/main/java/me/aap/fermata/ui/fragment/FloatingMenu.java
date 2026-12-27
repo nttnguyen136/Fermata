@@ -27,9 +27,11 @@ public final class FloatingMenu {
 	public enum Action {
 		YOUTUBE(R.id.youtube_fragment, R.drawable.youtube, R.string.addon_name_youtube),
 		FPT(R.id.fpt_play_fragment, R.drawable.tv, R.string.addon_name_fpt_play),
+		TIKTOK(R.id.tiktok_fragment, R.drawable.tiktok, R.string.addon_name_tiktok),
 		BROWSER(R.id.web_browser_fragment, R.drawable.web, R.string.addon_name_web_browser),
 		BACK(R.id.nav_back, me.aap.utils.R.drawable.back, R.string.nav_back),
 		FULLSCREEN(R.id.nav_fullscreen, R.drawable.fullscreen, R.string.nav_fullscreen),
+		SHORT_VIDEO(R.id.nav_short_video, R.drawable.short_video, R.string.short_video),
 		FOLDERS(R.id.folders_fragment, me.aap.utils.R.drawable.folder, R.string.folders),
 		FAVORITES(R.id.favorites_fragment, R.drawable.favorite_filled, R.string.favorites),
 		PLAYLISTS(R.id.playlists_fragment, R.drawable.playlist, R.string.playlists),
@@ -48,7 +50,7 @@ public final class FloatingMenu {
 		}
 
 		boolean primary() {
-			return this == YOUTUBE || this == FPT || this == BROWSER;
+			return this == YOUTUBE || this == FPT || this == TIKTOK || this == BROWSER;
 		}
 	}
 
@@ -62,7 +64,7 @@ public final class FloatingMenu {
 
 	static boolean enabled(SharedPreferences p, Action action, boolean car) {
 		return p.getBoolean(action.name(), action.primary() || action == Action.BACK || action == Action.FULLSCREEN ||
-				action == Action.EXIT ||
+				action == Action.SHORT_VIDEO || action == Action.EXIT ||
 				(!car && (action == Action.BOOKMARKS || action == Action.REFRESH)));
 	}
 
@@ -72,7 +74,11 @@ public final class FloatingMenu {
 			for (Action action : Action.values())
 				if (action.name().equals(key) && !result.contains(action)) result.add(action);
 		}
-		for (Action action : Action.values()) if (!result.contains(action)) result.add(action);
+		for (Action action : Action.values()) {
+			if (result.contains(action)) continue;
+			if (action == Action.SHORT_VIDEO) result.add(result.indexOf(Action.FULLSCREEN) + 1, action);
+			else result.add(action);
+		}
 		// Older saved orders can place Full screen between primary shortcuts.
 		result.sort((a, b) -> Boolean.compare(b.primary(), a.primary()));
 		return result;
@@ -162,6 +168,9 @@ public final class FloatingMenu {
 						fragment.toggleFullScreen();
 						return true;
 					});
+				}
+				case SHORT_VIDEO -> {
+					if (web) ShortVideoPrefs.addMenuItem(a, b);
 				}
 				case BOOKMARKS, REFRESH -> {
 					if (web) fragment.addWebAction(b, action.id);

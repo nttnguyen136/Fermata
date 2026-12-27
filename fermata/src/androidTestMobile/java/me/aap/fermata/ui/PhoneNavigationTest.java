@@ -51,6 +51,7 @@ import me.aap.utils.pref.PreferenceStore;
 import me.aap.fermata.ui.activity.MainActivity;
 import me.aap.fermata.ui.activity.PlayUpdates;
 import me.aap.fermata.ui.fragment.FloatingMenu;
+import me.aap.fermata.ui.fragment.ShortVideoPrefs;
 import me.aap.fermata.ui.view.BodyLayout;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 
@@ -363,6 +364,11 @@ public class PhoneNavigationTest {
 	}
 
 	@Test
+	public void shortsStayInlineAndRestorePage() {
+		WebTestSupport.checkShorts();
+	}
+
+	@Test
 	public void fullscreenSurvivesFiftyCycles() {
 		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
@@ -461,7 +467,7 @@ public class PhoneNavigationTest {
 		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 			WebView[] web = new WebView[1];
-			for (int tab : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.web_browser_fragment}) {
+			for (int tab : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.tiktok_fragment, R.id.web_browser_fragment}) {
 				scenario.onActivity(a -> {
 					if (!selected(a, tab)) shortcut(a, tab);
 				});
@@ -974,7 +980,7 @@ public class PhoneNavigationTest {
 	public void pageFullscreenWithoutVideo() {
 		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment), "opens on YouTube");
-			for (int tab : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment}) {
+			for (int tab : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.tiktok_fragment}) {
 				scenario.onActivity(a -> {
 					if (!selected(a, tab)) shortcut(a, tab);
 				});
@@ -991,6 +997,62 @@ public class PhoneNavigationTest {
 				await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() && !a.findViewById(R.id.nav_bar).isShown() && selected(a, tab) &&
 						loaded.test(a), "Back restores the same page and tab");
 			}
+		});
+	}
+
+	private static void loadShortVideoSite(ActivityScenario<MainActivity> scenario, String url) {
+		await(scenario, a -> visibleWebView(a) != null && visibleWebView(a).getUrl() != null,
+				"starts initial navigation");
+		// Commit a blank document first so the initial home request cannot race the test page.
+		scenario.onActivity(a -> visibleWebView(a).loadUrl("about:blank"));
+		await(scenario, a -> onPage(a, "about:blank"), "clears initial navigation");
+		scenario.onActivity(a -> loadPage(visibleWebView(a), url, "Short video menu"));
+	}
+
+	@Test
+	public void shortVideoMenuTogglesOnlyCurrentHost() {
+		var prefs = getInstrumentation().getTargetContext().getSharedPreferences("short_phone", 0);
+		String key = "site.short-menu.test";
+		int saved = prefs.getInt(key, -1);
+		prefs.edit().remove(key).apply();
+		try {
+			WebTestSupport.withActivity(scenario -> {
+				String url = "https://short-menu.test/feed";
+				loadShortVideoSite(scenario, url);
+				await(scenario, a -> onPage(a, url), "loads local site");
+				scenario.onActivity(a -> shortcut(a, R.id.nav_short_video));
+				await(scenario, a -> MainActivityDelegate.get(a).isVideoMode(), "expands the page");
+				scenario.onActivity(a -> {
+					var d = MainActivityDelegate.get(a);
+					assertEquals("on", ShortVideoPrefs.config(d, "short-menu.test").optString("mode"));
+					assertEquals("auto", ShortVideoPrefs.config(d, "another.test").optString("mode"));
+					a.getOnBackPressedDispatcher().onBackPressed();
+				});
+				await(scenario, a -> a.findViewById(R.id.floating_button).isShown(), "restores menu button");
+				scenario.onActivity(a -> {
+					shortcut(a, R.id.nav_short_video);
+					assertEquals("off", ShortVideoPrefs.config(MainActivityDelegate.get(a),
+							"short-menu.test").optString("mode"));
+				});
+			});
+		} finally {
+			if (saved < 0) prefs.edit().remove(key).apply();
+			else prefs.edit().putInt(key, saved).apply();
+		}
+	}
+
+	@Test
+	public void shortVideoMenuOpensSiteSettings() {
+		WebTestSupport.withActivity(scenario -> {
+			loadShortVideoSite(scenario, FIRST_PAGE);
+			await(scenario, a -> onPage(a, FIRST_PAGE), "loads local site");
+			scenario.onActivity(a -> a.findViewById(R.id.floating_button).performClick());
+			await(scenario, a -> a.findViewById(R.id.nav_short_video) != null, "shows short video action");
+			scenario.onActivity(a -> assertTrue(a.findViewById(R.id.nav_short_video).performLongClick()));
+			await(scenario, a -> settingsPage(a, R.string.short_video) &&
+					preference(a, "sumicar.test") != null, "opens settings for the current website");
+			scenario.onActivity(a -> a.findViewById(R.id.settings_back).performClick());
+			await(scenario, a -> settingsPage(a, R.string.settings), "returns to settings");
 		});
 	}
 
@@ -1174,8 +1236,9 @@ public class PhoneNavigationTest {
 	public void appShortcutsOpenHome() {
 		WebTestSupport.withActivity(scenario -> {
 			await(scenario, a -> selected(a, R.id.youtube_fragment) && visibleWebView(a) != null, "opens YouTube");
-			for (int id : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment}) {
-				String home = id == R.id.youtube_fragment ? "https://m.youtube.com/" : "https://fptplay.vn/";
+			for (int id : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.tiktok_fragment}) {
+				String home = id == R.id.youtube_fragment ? "https://m.youtube.com/" :
+						id == R.id.tiktok_fragment ? "https://www.tiktok.com/" : "https://fptplay.vn/";
 				scenario.onActivity(a -> shortcut(a, id));
 				await(scenario, a -> selected(a, id) && home.equals(visibleWebView(a).getUrl()), "opens " + home);
 				for (boolean switchAway : new boolean[]{false, true}) {

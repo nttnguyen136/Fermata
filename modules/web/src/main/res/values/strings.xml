@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="short_move_failed">Unable to change videos automatically. Swipe manually.</string>
     <string name="force_dark">Force dark mode, if supported</string>
     <string name="force_dark_sub">%1$s. Choose "\"Auto"\" to follow the device theme.</string>
     <string name="force_dark_auto">Auto</string>

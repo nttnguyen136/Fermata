@@ -91,7 +91,7 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 			return;
 		}
 
-		if (BuildConfig.AUTO && web.getAddon().skipAd()) {
+		if (BuildConfig.AUTO && !web.isShortVideo() && web.getAddon().skipAd()) {
 			web.loadUrl("javascript:\n" +
 					"if (document.querySelectorAll('.ad-showing').length > 0) {\n" +
 					"  var video = " + YoutubeWebView.VIDEO_JS + ";\n" +
@@ -118,6 +118,11 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 	void ended() {
 		if (cb.getEngine() != this) return;
 		PlaybackEvent.YOUTUBE_ENDED.record();
+		// Feed navigation belongs to the page, including when automatic swiping is off.
+		if (web.isShortVideo()) {
+			paused();
+			return;
+		}
 		current = end;
 		qualityUrl = null;
 		cb.onEngineEnded(this);

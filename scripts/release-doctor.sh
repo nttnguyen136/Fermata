@@ -50,6 +50,8 @@ check "Git push --dry-run origin HEAD:master" timeout 60 git push --dry-run orig
 if [[ -n "${keyring_dir:-}" ]]; then
     if [[ -n "${SUMICAR_UPLOAD_PASSWORD_FILE:-}" ]]; then
         check "Private upload password (SUMICAR_UPLOAD_PASSWORD_FILE)" test -s "$keyring_dir/password"
+    elif [[ -f "$credential" ]]; then
+        check "User-scoped systemd credential (sumicar-upload)" test -s "$keyring_dir/password"
     else
         check "Unlocked Secret Service entry (dev.sumicar.Upload)" test -s "$keyring_dir/password"
     fi

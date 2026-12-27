@@ -210,7 +210,7 @@ public class YoutubeWebView extends FermataWebView {
 		(isCar() ? PlaybackEvent.YOUTUBE_CAR_PLAYING : PlaybackEvent.YOUTUBE_PHONE_PLAYING).record();
 	}
 
-	boolean ownsPlayback(MediaSessionCallback cb) {
+	public boolean ownsPlayback(MediaSessionCallback cb) {
 		return cb.getEngine() instanceof YoutubeMediaEngine eng && eng.getWebView() == this;
 	}
 
@@ -541,7 +541,7 @@ public class YoutubeWebView extends FermataWebView {
 		// Ignore hidden previews inserted before the current player after a fullscreen exit.
 		loadUrl("javascript:(function() {\n" +
 				"  clearTimeout(window.__fermataFullscreenTimer);\n" +
-				"  if (document.fullscreenElement) return;\n" +
+				"  if (window.SumicarShort?.active || document.fullscreenElement) return;\n" +
 				"  function visible(v) {\n" +
 				"    var r = v.getBoundingClientRect();\n" +
 				"    return r.width > 0 && r.height > 0 && getComputedStyle(v).visibility === 'visible';\n" +

@@ -1,0 +1,17 @@
+<resources>
+    <string name="short_video">Video ngắn</string>
+    <string name="short_mode">Chế độ nhận diện</string>
+    <string name="short_auto">Tự động</string>
+    <string name="short_on">Luôn bật</string>
+    <string name="short_off">Luôn tắt</string>
+    <string name="short_default">Theo mặc định</string>
+    <string name="short_swipe">Tự động vuốt</string>
+    <string name="short_delay">Độ trễ chuyển video (ms)</string>
+    <string name="short_plays">Số lần phát mỗi video</string>
+    <string name="short_skip_live">Bỏ qua livestream</string>
+    <string name="short_live_delay">Thời gian chờ livestream (ms)</string>
+    <string name="short_fullscreen">Toàn màn hình trang web</string>
+    <string name="short_buttons">Nút chuyển video nổi</string>
+    <string name="short_media">Điều khiển bằng phím media</string>
+    <string name="short_sites">Các trang web khác</string>
+</resources>

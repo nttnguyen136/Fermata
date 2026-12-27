@@ -62,6 +62,8 @@ Chạy `./release.sh doctor` từ thư mục gốc. Lệnh kiểm tra JDK, Andro
 
 ### Chạy khi không có phiên đăng nhập đồ họa
 
+Với khóa mặc định, thứ tự ưu tiên là `SUMICAR_UPLOAD_PASSWORD_FILE`, tệp mã hóa `~/.config/sumicar/upload.cred` rồi GNOME Keyring. Tệp mã hóa dùng `systemd-creds encrypt --user --with-key=host --name=sumicar-upload` với mật khẩu ký làm đầu vào và quyền tệp `0600`. Lệnh phát hành giải mã vào thư mục tạm riêng và xóa khi thoát. Tài khoản đã tạo tệp có thể tự giải mã trên máy đó mà không cần đăng nhập đồ họa. Khi đổi mật khẩu ký, cần tạo lại tệp hoặc gỡ tệp để quay về Keyring. Nếu giải mã thất bại, quy trình dừng.
+
 - Cho tài khoản chạy kiểm thử quyền dùng KVM qua nhóm `kvm` hoặc cấp nhóm bổ sung cho riêng tiến trình chạy AVD. Kiểm tra quyền trong chính phiên chạy kiểm thử. Tránh mở quyền ghi `/dev/kvm` cho mọi người dùng.
 - Với khóa `~/.config/sumicar/upload.p12`, đặt `SUMICAR_UPLOAD_PASSWORD_FILE` trỏ đến file do trình quản lý bí mật cấp riêng cho tiến trình ký. Dùng file thường thuộc tài khoản chạy lệnh, quyền `0400` hoặc `0600`, ngoài repo. Không đặt đồng thời `SUMICAR_KEY_DIR`. Công cụ bỏ qua Secret Service, tạo bản sao riêng tư và xóa bản sao khi thoát. Trình quản lý bí mật chịu trách nhiệm thu hồi file nguồn.
 - Ví dụ khi dịch vụ systemd đã nạp credential `sumicar-upload`, chạy `export SUMICAR_UPLOAD_PASSWORD_FILE="$CREDENTIALS_DIRECTORY/sumicar-upload"` trong phiên dịch vụ. Chạy `./release.sh doctor` trước `prepare`. Không truyền giá trị mật khẩu qua dòng lệnh hoặc ghi vào nhật ký. Chỉ cấp thông tin ký cho các bước cần ký và kiểm tra khóa.

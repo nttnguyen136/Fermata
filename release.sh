@@ -47,7 +47,13 @@ if [[ $action == doctor || $action == build || $action == prepare ]]; then
         keyring_dir=$(mktemp -d "${TMPDIR:-/tmp}/sumicar-sign.XXXXXXXX")
         trap 'rm -f "$keyring_dir/password" "$keyring_dir/upload.p12"; rmdir "$keyring_dir"' EXIT
         ln -s "$key" "$keyring_dir/upload.p12"
-        /usr/bin/python3 scripts/signing-password.py "$key" "$keyring_dir/password" || [[ $action == doctor ]]
+        credential="$HOME/.config/sumicar/upload.cred"
+        if [[ -z "${SUMICAR_UPLOAD_PASSWORD_FILE:-}" && -f "$credential" ]]; then
+            (umask 077; systemd-creds decrypt --user --name=sumicar-upload --refuse-null \
+                "$credential" - > "$keyring_dir/password") || exit 1
+        else
+            /usr/bin/python3 scripts/signing-password.py "$key" "$keyring_dir/password" || [[ $action == doctor ]]
+        fi
         export SUMICAR_KEY_DIR="$keyring_dir" SUMICAR_UPLOAD_KEY_ALIAS="${SUMICAR_UPLOAD_KEY_ALIAS:-sumicar-upload}"
     fi
     export SUMICAR_KEY_DIR="${SUMICAR_KEY_DIR:-$HOME/.android/fermata-upload}"

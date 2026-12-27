@@ -84,6 +84,39 @@ final class WebTestSupport {
 		});
 	}
 
+	static void checkShorts() {
+		withActivity(scenario -> {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			String url = "https://m.youtube.com/shorts/local";
+			scenario.onActivity(a -> visibleWebView(a).loadDataWithBaseURL(url, """
+					<meta name="viewport" content="width=device-width">
+					<video id="clip" muted playsinline></video>
+					<button data-action="next-video" onclick="document.title='advanced'">Next</button>
+					<button style="position:fixed;inset:0" onclick="clip.requestFullscreen().then(() => {
+					  if (!document.fullscreenElement && !clip.hasAttribute('data-sumicar-video'))
+					    document.title = 'inline';
+					})">Expand</button>
+					""", "text/html", "UTF-8", url));
+			await(scenario, a -> visibleWebView(a) != null && url.equals(visibleWebView(a).getUrl()) &&
+					visibleWebView(a).getProgress() == 100 && MainActivityDelegate.get(a).isVideoMode(),
+					"expands the Shorts page");
+			tapCenter(scenario);
+			await(scenario, a -> visibleWebView(a) != null && "inline".equals(visibleWebView(a).getTitle())
+					&& a.findViewById(R.id.web_controls) == null, "keeps video inline");
+			scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""
+					const clip = document.querySelector('video');
+					Object.defineProperty(clip, 'ended', {get: () => true});
+					clip.dispatchEvent(new Event('ended'));
+					""", null));
+			await(scenario, a -> title(a, "advanced"), "moves to the next clip");
+			scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""
+					history.pushState({}, '', '/watch?v=local');
+					window.dispatchEvent(new Event('yt-navigate-finish'));
+					""", null));
+			await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode(), "leaves Shorts");
+		});
+	}
+
 	static void checkFullscreen() {
 		WebTestSupport.withActivity(scenario -> {
 			player(scenario);

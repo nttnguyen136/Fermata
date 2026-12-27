@@ -79,6 +79,8 @@ public class NavBarMediator extends PrefNavBarMediator
 				items.add(create(ctx, R.id.youtube_fragment, R.drawable.youtube, R.string.addon_name_youtube, true));
 			if (amgr.hasAddon(R.id.fpt_play_fragment))
 				items.add(create(ctx, R.id.fpt_play_fragment, R.drawable.tv, R.string.addon_name_fpt_play, true));
+			if (amgr.hasAddon(R.id.tiktok_fragment))
+				items.add(create(ctx, R.id.tiktok_fragment, R.drawable.tiktok, R.string.addon_name_tiktok, true));
 			return items;
 		}
 

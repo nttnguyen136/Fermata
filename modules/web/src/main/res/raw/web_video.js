@@ -2,6 +2,9 @@
 (() => {
   if (window !== top || window.__sumicarVideo || !window.SumicarVideoEvents) return;
   const events = window.SumicarVideoEvents;
+  document.addEventListener('sumicar-short', e => {
+    if (typeof e.detail === 'string') events.postMessage('short:' + e.detail);
+  });
   let session;
   let serial = Date.now();
 
@@ -56,7 +59,7 @@
   }
 
   function open(root, playingOnly) {
-    if (document.fullscreenElement || !document.body) return false;
+    if (window.SumicarShort?.active || document.fullscreenElement || !document.body) return false;
     const video = root instanceof HTMLVideoElement ? root : findVideo(root, playingOnly);
     if (!video || !video.isConnected || video.getRootNode() !== document) return false;
     if (session) return session.video === video ? session.id : false;
@@ -351,6 +354,11 @@
       const button = event.target.closest?.('button.fullscreen-icon, button.ytp-fullscreen-button');
       const player = button?.closest('#player-container-id, #movie_player');
       if (!player) return;
+      if (window.SumicarShort?.active) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
       const id = open(player);
       if (!id) return;
       event.preventDefault();
@@ -363,6 +371,7 @@
     const original = Element.prototype[key];
     if (!original) continue;
     Element.prototype[key] = function (...args) {
+      if (window.SumicarShort?.active) return key === 'requestFullscreen' ? Promise.resolve() : undefined;
       const id = (!navigator.userActivation || navigator.userActivation.isActive) && open(this);
       if (id) {
         events.postMessage(String(id));

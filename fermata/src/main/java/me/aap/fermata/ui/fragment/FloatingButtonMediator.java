@@ -110,7 +110,8 @@ public class FloatingButtonMediator implements BackMenu {
 		if (a.isVideoMode()) return true;
 		if (isAddFolderEnabled(a.getActiveFragment())) return false;
 		int id = a.getActiveFragmentId();
-		if (a.usesFixedNavigation() && (id == R.id.youtube_fragment || id == R.id.fpt_play_fragment))
+		if (a.usesFixedNavigation() && (id == R.id.youtube_fragment ||
+				id == R.id.fpt_play_fragment || id == R.id.tiktok_fragment))
 			return false;
 		return !a.isRootPage();
 	}

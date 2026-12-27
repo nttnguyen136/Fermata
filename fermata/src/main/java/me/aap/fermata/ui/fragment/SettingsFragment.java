@@ -96,6 +96,24 @@ public class SettingsFragment extends MainActivityFragment
 		implements MainActivityListener, PreferenceStore.Listener {
 	private PreferenceViewAdapter adapter;
 	private MenuEditor editor;
+	private PreferenceSet shortVideo;
+	private boolean openShortVideo;
+
+	@Override
+	public void setInput(Object input) {
+		if (input != ShortVideoPrefs.class) {
+			super.setInput(input);
+			return;
+		}
+		if (adapter == null) openShortVideo = true;
+		else showShortVideo();
+	}
+
+	private void showShortVideo() {
+		openShortVideo = false;
+		if (editor != null) onBackPressed();
+		if (shortVideo != null) adapter.setPreferenceSet(shortVideo);
+	}
 
 	private void editMenu(boolean car) {
 		RecyclerView list = requireView().findViewById(me.aap.utils.R.id.prefs_list_view);
@@ -161,6 +179,7 @@ public class SettingsFragment extends MainActivityFragment
 			listView.setHasFixedSize(true);
 			listView.setLayoutManager(new LinearLayoutManager(getContext()));
 			listView.setAdapter(adapter);
+			if (openShortVideo) showShortVideo();
 
 			if (state != null) {
 				PreferenceSet p = adapter.getPreferenceSet().find(state.getInt("id", ID_NULL));
@@ -183,6 +202,7 @@ public class SettingsFragment extends MainActivityFragment
 				.removeBroadcastListeners(l -> l instanceof AddonPrefsBuilder);
 		if (adapter != null) adapter.onDestroy();
 		adapter = null;
+		shortVideo = null;
 		editor = null;
 	}
 
@@ -352,6 +372,8 @@ public class SettingsFragment extends MainActivityFragment
 		});
 
 		if (a.usesFixedNavigation()) {
+			shortVideo = category(set, R.string.short_video, R.drawable.short_video);
+			ShortVideoPrefs.populate(a, shortVideo);
 			var recovery = category(set, R.string.web_fullscreen, R.drawable.fullscreen);
 			recovery.addBooleanPref(o -> {
 				o.store = a.getPrefs();
@@ -698,6 +720,7 @@ public class SettingsFragment extends MainActivityFragment
 
 			@Override
 			public void setPreferenceSet(PreferenceSet set) {
+				if (set == shortVideo) set.configure(s -> ShortVideoPrefs.populate(a, s));
 				super.setPreferenceSet(set);
 				heading.setText(getTitle());
 				a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED);

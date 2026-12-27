@@ -32,8 +32,11 @@ import me.aap.utils.ui.activity.ActivityDelegate;
 public enum Action {
 	STOP(R.string.action_stop, m(MediaSessionCallback::onStop)),
 	PLAY(R.string.action_play, m(MediaSessionCallback::onPlay)),
-	PAUSE(R.string.action_pause, m(cb -> cb.pause(PlaybackEvent.KEY_PAUSE))),
+	PAUSE(R.string.action_pause, m(cb -> {
+		if (!cb.routeWebCommand("pause")) cb.pause(PlaybackEvent.KEY_PAUSE);
+	})),
 	PLAY_PAUSE(R.string.action_play_pause, m(cb -> {
+		if (cb.routeWebCommand("toggle")) return;
 		if (cb.isPlaying()) cb.pause(PlaybackEvent.KEY_PAUSE);
 		else cb.onPlay();
 	})),

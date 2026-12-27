@@ -56,7 +56,8 @@ public class AddonInfo implements Comparable<AddonInfo> {
 	public boolean isBuiltInForNavigation(Context context) {
 		return ((addonName == R.string.addon_name_youtube) ||
 				(addonName == R.string.addon_name_web_browser) ||
-				(addonName == R.string.addon_name_fpt_play)) && usesFixedNavigation(context);
+				(addonName == R.string.addon_name_fpt_play) ||
+				(addonName == R.string.addon_name_tiktok)) && usesFixedNavigation(context);
 	}
 
 	public boolean isInstalled() {

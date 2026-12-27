@@ -1,0 +1,17 @@
+<resources>
+    <string name="short_video">Short videos</string>
+    <string name="short_mode">Detection mode</string>
+    <string name="short_auto">Automatic</string>
+    <string name="short_on">Always on</string>
+    <string name="short_off">Always off</string>
+    <string name="short_default">Use default</string>
+    <string name="short_swipe">Swipe automatically</string>
+    <string name="short_delay">Delay before next video (ms)</string>
+    <string name="short_plays">Plays per video</string>
+    <string name="short_skip_live">Skip live streams</string>
+    <string name="short_live_delay">Delay before skipping live streams (ms)</string>
+    <string name="short_fullscreen">Full-screen web page</string>
+    <string name="short_buttons">Floating next and previous buttons</string>
+    <string name="short_media">Media button controls</string>
+    <string name="short_sites">Other websites</string>
+</resources>

@@ -39,10 +39,12 @@ Trên điện thoại và giao diện xe, dành toàn bộ chiều cao cho nội
 
 | Cấu hình | Mục bật mặc định |
 |---|---|
-| Ô tô | YouTube, FPT Play, Trình duyệt, Quay lại, Toàn màn hình, Thoát và Cài đặt |
+| Ô tô | YouTube, FPT Play, TikTok, Trình duyệt, Quay lại, Toàn màn hình, Video ngắn, Thoát và Cài đặt |
 | Điện thoại | Các mục trên cùng Dấu trang và Làm mới |
 
-Chạm phím tắt YouTube, FPT Play hoặc ứng dụng web mới để mở trang chủ của ứng dụng, kể cả khi đang ở chính tab đó. Trình duyệt giữ trang đang xem.
+Trong tab web, chạm **Video ngắn** để bật hoặc tắt cho tên miền hiện tại. Nhấn giữ để mở **Cài đặt → Video ngắn** và chọn lại **Tự động**. Điện thoại và ô tô lưu lựa chọn riêng. Khi chế độ này hoạt động, biểu tượng được tô màu. Các nút chuyển video hiện mặc định trên ô tô, có thể kéo sang vị trí khác và tự ẩn sau 3 giây. Chạm trang để hiện lại.
+
+Chạm phím tắt YouTube, FPT Play hoặc TikTok để mở trang chủ của ứng dụng, kể cả khi đang ở chính tab đó. Trình duyệt giữ trang đang xem.
 
 Quay lại và Toàn màn hình nằm trong nhóm **Tác vụ khác**, bên dưới các phím tắt chính. Bản xem trước thể hiện cấu hình đã chọn. Menu thực tế lọc theo ngữ cảnh. Toàn màn hình trang, Dấu trang và Làm mới cần màn web. Nút **Quay lại** chỉ hiện khi tab web có thể quay về trang trước. Nếu chuyển hướng trên FPT Play làm mất lịch sử, nút này đưa về trang chủ FPT Play. Bài hát hiện tại cần nội dung hiện tại hoặc gần đây. Hiệu ứng âm thanh cần trình phát hỗ trợ hiệu ứng. Trên giao diện chiếu, thao tác Thoát sẽ khởi động lại ứng dụng.
 

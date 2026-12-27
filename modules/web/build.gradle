@@ -27,6 +27,14 @@ ext {
                     order      : 4,
                     hasSettings: false,
                     enabled    : false
+            ],
+            [
+                    name       : 'tiktok',
+                    icon       : 'tiktok',
+                    class      : 'me.aap.fermata.addon.web.TikTokAddon',
+                    order      : 5,
+                    hasSettings: false,
+                    enabled    : false
             ]
     ]
 }

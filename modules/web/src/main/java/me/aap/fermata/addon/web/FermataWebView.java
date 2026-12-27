@@ -79,6 +79,7 @@ public class FermataWebView extends WebView
 	private org.json.JSONArray sound;
 	WebRecovery recovery;
 	String videoScript;
+	ShortVideoSession shorts;
 	boolean disposed;
 	String recoveryUrl;
 
@@ -147,11 +148,17 @@ public class FermataWebView extends WebView
 
 	private void installVideoControls() {
 		if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
-		try (var reader = new InputStreamReader(getResources().openRawResource(R.raw.web_video),
-				StandardCharsets.UTF_8)) {
+		try {
 			StringBuilder script = new StringBuilder();
-			char[] buffer = new char[4096];
-			for (int n; (n = reader.read(buffer)) != -1;) script.append(buffer, 0, n);
+			for (int resource : new int[]{R.raw.web_video, R.raw.short_video}) {
+				try (var reader = new InputStreamReader(getResources().openRawResource(resource),
+						StandardCharsets.UTF_8)) {
+					char[] buffer = new char[4096];
+					for (int n; (n = reader.read(buffer)) != -1;) script.append(buffer, 0, n);
+					script.append('\n');
+				}
+			}
+			shorts = new ShortVideoSession(this);
 			videoScript = script.toString();
 		} catch (IOException e) {
 			Log.e(e, "Could not load fullscreen controls");
@@ -163,7 +170,9 @@ public class FermataWebView extends WebView
 				(view, message, origin, mainFrame, reply) -> {
 					if (!mainFrame || disposed || message.getType() != WebMessageCompat.TYPE_STRING) return;
 					try {
-						chrome.videoChanged(Long.parseLong(message.getData()));
+						String data = message.getData();
+						if (data != null && data.startsWith("short:")) shorts.event(data.substring(6));
+						else chrome.videoChanged(Long.parseLong(data));
 					} catch (NumberFormatException ignored) {
 						// Web pages may post arbitrary messages.
 					}
@@ -180,6 +189,10 @@ public class FermataWebView extends WebView
 			case "up" -> "settings";
 			default -> "exit";
 		};
+	}
+
+	public final boolean isShortVideo() {
+		return shorts != null && shorts.active;
 	}
 
 	protected final boolean isDisposed() {
@@ -204,6 +217,14 @@ public class FermataWebView extends WebView
 	protected void releasePage() {
 		addon.getPreferenceStore().removeBroadcastListener(this);
 		getActivity().onSuccess(a -> a.removeBroadcastListener(this));
+	}
+
+	@Override
+	public void onVisibilityAggregated(boolean visible) {
+		super.onVisibilityAggregated(visible);
+		if (shorts == null || disposed) return;
+		if (visible) post(shorts.refresh);
+		else shorts.hide();
 	}
 
 	@Override
@@ -456,6 +477,7 @@ public class FermataWebView extends WebView
 	@SuppressLint("ClickableViewAccessibility")
 	@Override
 	public boolean onTouchEvent(MotionEvent event) {
+		if (shorts != null && event.getActionMasked() == MotionEvent.ACTION_DOWN) shorts.touched();
 		if (isCar()) {
 			switch (event.getActionMasked()) {
 				case MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL -> cancelInputCheck();
@@ -465,6 +487,10 @@ public class FermataWebView extends WebView
 			}
 		}
 		return super.onTouchEvent(event);
+	}
+
+	void swipeTouch(MotionEvent event) {
+		super.onTouchEvent(event);
 	}
 
 	@Override

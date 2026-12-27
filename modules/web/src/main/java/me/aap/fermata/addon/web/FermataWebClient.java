@@ -39,6 +39,7 @@ public class FermataWebClient extends WebViewClientCompat {
 	public void onPageStarted(WebView view, String url, Bitmap favicon) {
 		var web = (FermataWebView) view;
 		web.cancelInputCheck();
+		if (web.shorts != null) web.shorts.reset();
 		var chrome = web.getWebChromeClient();
 		if (chrome != null) chrome.pageStarted();
 		if (loading != null) {
@@ -69,6 +70,7 @@ public class FermataWebClient extends WebViewClientCompat {
 		if (v.videoScript != null && !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
 			v.evaluateJavascript(v.videoScript, null);
 		}
+		if (v.shorts != null) v.shorts.refresh.run();
 		v.pageLoaded(url);
 		v.restoreSound(url);
 		f.onSuccess(a -> a.fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED));
@@ -81,11 +83,15 @@ public class FermataWebClient extends WebViewClientCompat {
 		if (web.disposed) return;
 		if (URLUtil.isNetworkUrl(url)) web.recoveryUrl = url;
 		web.urlChanged(url);
+		if (web.shorts != null) web.shorts.refresh.run();
 	}
 
 	@Override
 	public boolean shouldOverrideUrlLoading(@NonNull WebView view,
 																					@NonNull WebResourceRequest request) {
+		// Keep TikTok's app-launch links out of the system intent resolver.
+		if (request.isForMainFrame() && ((FermataWebView) view).getAddon() instanceof TikTokAddon &&
+				!URLUtil.isNetworkUrl(request.getUrl().toString())) return true;
 		if (isYoutubeUri(request.getUrl())) {
 			try {
 				MainActivityDelegate a =

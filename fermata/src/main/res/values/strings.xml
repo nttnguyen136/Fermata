@@ -21,6 +21,7 @@
     <string name="addons">Addons</string>
     <string name="addon_name_web_browser">Web browser</string>
     <string name="addon_name_fpt_play" translatable="false">FPT Play</string>
+    <string name="addon_name_tiktok" translatable="false">TikTok</string>
     <string name="addon_name_youtube" translatable="false">YouTube</string>
 
     <string name="interface_prefs">Interface</string>

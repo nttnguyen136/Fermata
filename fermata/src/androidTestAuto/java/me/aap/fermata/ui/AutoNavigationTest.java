@@ -42,6 +42,11 @@ public class AutoNavigationTest {
 	}
 
 	@Test
+	public void autoShortsStayInlineAndRestorePage() {
+		WebTestSupport.checkShorts();
+	}
+
+	@Test
 	public void autoFullscreenAndBack() {
 		WebTestSupport.checkFullscreen();
 	}
@@ -111,7 +116,7 @@ public class AutoNavigationTest {
 						assertTrue(!a.findViewById(R.id.nav_bar).isShown());
 						a.findViewById(R.id.floating_button).performClick();
 						View menu = a.findViewById(R.id.nav_menu_view);
-						for (int id : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.nav_fullscreen,
+						for (int id : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.tiktok_fragment, R.id.nav_fullscreen,
 								R.id.web_browser_fragment, R.id.settings_fragment, R.id.nav_exit})
 							assertTrue(menu.findViewById(id).isShown());
 						assertNull(menu.findViewById(R.id.folders_fragment));

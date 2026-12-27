@@ -124,7 +124,10 @@ public class WebBrowserFragment extends MainActivityFragment
 			return;
 		}
 		FermataWebView web = getWebView();
-		if (web != null && web.getWebChromeClient() != null) web.getWebChromeClient().exitFullScreen();
+		if (web != null && web.getWebChromeClient() != null) {
+			if (web.shorts != null) web.shorts.hide();
+			web.getWebChromeClient().exitFullScreen();
+		}
 	}
 
 	@Override
@@ -257,7 +260,8 @@ public class WebBrowserFragment extends MainActivityFragment
 		if (activity.usesPhoneNavigation()) {
 			int id = getFragmentId();
 			if (((id == me.aap.fermata.R.id.web_browser_fragment) ||
-					(id == me.aap.fermata.R.id.fpt_play_fragment)) &&
+					(id == me.aap.fermata.R.id.fpt_play_fragment) ||
+					(id == me.aap.fermata.R.id.tiktok_fragment)) &&
 					AddonManager.get().hasAddon(me.aap.fermata.R.id.youtube_fragment)) {
 				return activity.showFragment(me.aap.fermata.R.id.youtube_fragment) != null;
 			}

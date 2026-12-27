@@ -461,6 +461,21 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 		return false;
 	}
 
+	public interface WebControls {
+		boolean command(String command);
+	}
+
+	private java.lang.ref.WeakReference<WebControls> webControls = new java.lang.ref.WeakReference<>(null);
+
+	public void setWebControls(WebControls controls) {
+		webControls = new java.lang.ref.WeakReference<>(controls);
+	}
+
+	public boolean routeWebCommand(String command) {
+		WebControls controls = webControls.get();
+		return controls != null && controls.command(command);
+	}
+
 	@Override
 	public boolean onMediaButtonEvent(Intent mediaButtonEvent) {
 		KeyEvent e = mediaButtonEvent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
@@ -519,6 +534,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 
 	@Override
 	public void onPlay() {
+		if (routeWebCommand("play")) return;
 		PlaybackEvent.SESSION_PLAY.record();
 		// Only a request from another app (e.g. Android Auto's autoplay or a media button) may be handed
 		// off. Fermata's own controls call this directly, outside of a session request.
@@ -645,6 +661,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 
 	@Override
 	public void onPause() {
+		if (routeWebCommand("pause")) return;
 		pause(PlaybackEvent.SESSION_PAUSE);
 	}
 
@@ -765,6 +782,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 
 	@Override
 	public void onSkipToPrevious() {
+		if (routeWebCommand("previous")) return;
 		PlaybackEvent.SESSION_PREVIOUS.record();
 		playerTask.cancel();
 		playerTask = skipTo(false, false);
@@ -777,6 +795,7 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 
 	@Override
 	public void onSkipToNext() {
+		if (routeWebCommand("next")) return;
 		PlaybackEvent.SESSION_NEXT.record();
 		playerTask.cancel();
 		playerTask = skipTo(true, false);

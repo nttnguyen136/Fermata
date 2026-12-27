@@ -8,7 +8,15 @@ Trên điện thoại và Android Auto, [FermataChromeClient](../modules/web/src
 | Video CSS | `requestVideo()` hoặc yêu cầu toàn màn hình của trang được JavaScript xử lý | [WebVideoControls](../modules/web/src/main/java/me/aap/fermata/addon/web/WebVideoControls.java) phủ trên WebView | Android gỡ bảng ngay và gửi lệnh khôi phục CSS đúng phiên |
 | Khung riêng của WebView | `onShowCustomView()` | Khung do WebView cung cấp, WebView ban đầu được ẩn | Chờ `onHideCustomView()` hoặc hết thời gian chờ 1,5 giây |
 
-Trên điện thoại và Android Auto, [FloatingMenu](../fermata/src/main/java/me/aap/fermata/ui/fragment/FloatingMenu.java) nhận thao tác **Toàn màn hình**. Thanh điều hướng ẩn vẫn giữ trạng thái chọn YouTube và FPT Play. Mục **Cài đặt → Toàn màn hình web** điều khiển nút cứu hộ và việc phục hồi WebView. Tắt nút cứu hộ vẫn cho phép mở toàn màn hình từ menu nổi và thoát bằng Quay lại.
+Trên điện thoại và Android Auto, [FloatingMenu](../fermata/src/main/java/me/aap/fermata/ui/fragment/FloatingMenu.java) nhận thao tác **Toàn màn hình**. Thanh điều hướng ẩn vẫn giữ trạng thái chọn YouTube, FPT Play và TikTok. Mục **Cài đặt → Toàn màn hình web** điều khiển nút cứu hộ và việc phục hồi WebView. Tắt nút cứu hộ vẫn cho phép mở toàn màn hình từ menu nổi và thoát bằng Quay lại.
+
+## Video ngắn
+
+[ShortVideoSession](../modules/web/src/main/java/me/aap/fermata/addon/web/ShortVideoSession.java) chỉ mở toàn màn hình trang. Nút Quay lại thoát toàn màn hình mà vẫn giữ chế độ Video ngắn. Khi rời danh sách ở chế độ Tự động, ứng dụng chỉ thu nhỏ trang nếu chính chế độ Video ngắn đã mở rộng trang.
+
+[short_video.js](../modules/web/src/main/res/raw/short_video.js) theo dõi video chiếm phần lớn vùng nhìn thấy. Sau lượt phát cuối, đợi 500 ms theo mặc định rồi kiểm tra lại video trước khi thử nút của website, cuộn đến video liền kề hoặc vuốt trong WebView. Trang đã đổi video, đang mở bình luận, tạm dừng hoặc không hiển thị sẽ hủy lần chuyển đang chờ. Nhận diện dựa vào đường dẫn và giao diện trang nên cần kiểm tra lại khi website thay đổi.
+
+Chạy `node --test scripts/tests/short_video.test.mjs` để kiểm tra các tình huống bằng DOM mô phỏng. Hai bài kiểm thử Android `shortsStayInlineAndRestorePage` và `autoShortsStayInlineAndRestorePage` dùng HTML cục bộ. Khi kiểm tra trực tiếp, thử YouTube Shorts, TikTok, video ngắn FPT Play, Facebook Reels và Instagram Reels, đối chiếu với một trang video thường trên cùng tên miền.
 
 ## Tìm mã liên quan
 
