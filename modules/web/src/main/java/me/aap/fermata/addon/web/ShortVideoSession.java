@@ -55,9 +55,18 @@ final class ShortVideoSession implements MediaSessionCallback.WebControls {
 
 	void reset() {
 		revision++;
-		active = mediaOwner = resumePage = false;
+		mediaOwner = resumePage = false;
 		removeButtons();
 		restorePage();
+		setActive(false);
+	}
+
+	private void setActive(boolean enabled) {
+		if (active == enabled) return;
+		active = enabled;
+		// A manually expanded page can enter or leave Shorts without changing fullscreen state.
+		var chrome = web.getWebChromeClient();
+		if (chrome.isPageFullScreen() && visible()) chrome.updateMenuButton(activity, true);
 	}
 
 	private void configure() {
@@ -92,7 +101,7 @@ final class ShortVideoSession implements MediaSessionCallback.WebControls {
 	private void apply(boolean enabled, boolean playing) {
 		boolean entering = enabled && (!active || resumePage);
 		resumePage = false;
-		active = enabled;
+		setActive(enabled);
 		ShortVideoPrefs.update(activity, host, active, refresh);
 		if (!enabled) {
 			reset();

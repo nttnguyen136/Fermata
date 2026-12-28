@@ -100,6 +100,7 @@ final class WebTestSupport {
 			await(scenario, a -> visibleWebView(a) != null && url.equals(visibleWebView(a).getUrl()) &&
 					visibleWebView(a).getProgress() == 100 && MainActivityDelegate.get(a).isVideoMode(),
 					"expands the Shorts page");
+			awaitTouchable(scenario, R.id.floating_button);
 			tapCenter(scenario);
 			await(scenario, a -> visibleWebView(a) != null && "inline".equals(visibleWebView(a).getTitle())
 					&& a.findViewById(R.id.web_controls) == null, "keeps video inline");
@@ -113,12 +114,24 @@ final class WebTestSupport {
 					clip.dispatchEvent(new Event('waiting'));
 					""", null));
 			await(scenario, a -> title(a, "advanced"), "moves to the next clip");
-			scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""
-					history.pushState({}, '', '/watch?v=local');
-					window.dispatchEvent(new Event('yt-navigate-finish'));
-					""", null));
+			navigateYouTube(scenario, "/watch?v=local");
 			await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode(), "leaves Shorts");
+			scenario.onActivity(a -> shortcut(a, R.id.nav_fullscreen));
+			await(scenario, a -> MainActivityDelegate.get(a).isVideoMode() &&
+					!a.findViewById(R.id.floating_button).isShown(), "hides menu on ordinary fullscreen page");
+			navigateYouTube(scenario, "/shorts/local");
+			awaitTouchable(scenario, R.id.floating_button);
+			navigateYouTube(scenario, "/watch?v=local");
+			await(scenario, a -> MainActivityDelegate.get(a).isVideoMode() &&
+					!a.findViewById(R.id.floating_button).isShown(), "preserves manual fullscreen after Shorts");
 		});
+	}
+
+	private static void navigateYouTube(ActivityScenario<MainActivity> scenario, String path) {
+		scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""
+				history.pushState({}, '', '%s');
+				window.dispatchEvent(new Event('yt-navigate-finish'));
+				""".formatted(path), null));
 	}
 
 	static void checkFullscreen() {

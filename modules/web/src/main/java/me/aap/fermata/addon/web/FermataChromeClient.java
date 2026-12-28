@@ -258,7 +258,12 @@ public class FermataChromeClient extends WebChromeClient {
 
 	protected void setFullScreen(MainActivityDelegate a, boolean fullScreen) {
 		a.setVideoMode(fullScreen, null);
-		a.getFloatingButton().setVisibility(fullScreen ? GONE : VISIBLE);
+		updateMenuButton(a, fullScreen);
+	}
+
+	void updateMenuButton(MainActivityDelegate a, boolean fullScreen) {
+		boolean showMenu = fixedNavigation && pageFullScreen && web.isShortVideo();
+		a.getFloatingButton().setVisibility(fullScreen && !showMenu ? GONE : VISIBLE);
 	}
 
 	public boolean canEnterFullScreen() {

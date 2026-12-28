@@ -1026,11 +1026,11 @@ public class PhoneNavigationTest {
 					var d = MainActivityDelegate.get(a);
 					assertEquals("on", ShortVideoPrefs.config(d, "short-menu.test").optString("mode"));
 					assertEquals("auto", ShortVideoPrefs.config(d, "another.test").optString("mode"));
-					a.getOnBackPressedDispatcher().onBackPressed();
 				});
-				await(scenario, a -> a.findViewById(R.id.floating_button).isShown(), "restores menu button");
+				tap(awaitTouchable(scenario, R.id.floating_button));
+				tap(awaitTouchable(scenario, R.id.nav_short_video));
+				await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode(), "turns off Shorts from menu");
 				scenario.onActivity(a -> {
-					shortcut(a, R.id.nav_short_video);
 					assertEquals("off", ShortVideoPrefs.config(MainActivityDelegate.get(a),
 							"short-menu.test").optString("mode"));
 				});
