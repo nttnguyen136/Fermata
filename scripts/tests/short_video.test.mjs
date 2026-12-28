@@ -102,11 +102,11 @@ test('advance once after 500 ms, report failure once and recover on next clip', 
   assert.equal(events.at(-1), 'next');
 });
 
-test('cancel on navigation, background, gestures, panels, waiting or error', () => {
+test('cancel on navigation, background, gestures, panels, pause or error', () => {
   for (const interrupt of [
     f => f.location.pathname = '/shorts/2', f => f.video.currentSrc = 'new.mp4',
     f => f.api.configure({visible:false}), f => f.fire('pointerdown'),
-    f => f.page.panel = true, f => f.fire('waiting'), f => f.fire('error'),
+    f => f.page.panel = true, f => { f.video.ended = false; f.video.pause(); }, f => f.fire('error'),
     f => f.api.configure({autoSwipe: false}), f => f.video.ad = true
   ]) {
     const f = feed();
@@ -238,4 +238,111 @@ test('native swipe requires a pending transition on the same clip and runs once'
   api.move(1);
   location.pathname = '/shorts/2';
   assert.equal(api.nativeSwipe(1), false);
+});
+
+test('YouTube replay buffering cannot cancel a completed Short', () => {
+  for (const ended of [true, false]) {
+    const {video, fire, end, tick, events} = feed();
+    video.currentTime = 9.9;
+    fire('timeupdate');
+    if (ended) end();
+    video.ended = video.paused = false;
+    video.currentTime = 0;
+    video.seeking = true;
+    fire('seeking');
+    fire('waiting');
+    if (!ended) {
+      video.seeking = false;
+      fire('seeked');
+      fire('waiting');
+    }
+    video.readyState = 1;
+    tick(499);
+    assert.equal(events.includes('next'), false);
+    tick(1);
+    assert.equal(events.at(-1), 'next');
+    video.readyState = 4;
+    video.seeking = false;
+    fire('seeked');
+    fire('playing');
+    tick(600);
+    assert.equal(events.filter(e => e === 'next').length, 1);
+  }
+});
+
+test('YouTube ended and the subsequent rewind count as a single play', () => {
+  const {video, fire, end, tick, events} = feed(undefined, undefined, {plays: 2});
+  end();
+  video.ended = video.paused = false;
+  video.currentTime = 0;
+  fire('seeked');
+  tick(200);
+  fire('playing');
+  tick(500);
+  assert.equal(events.includes('next'), false);
+  end();
+  tick(500);
+  assert.equal(events.at(-1), 'next');
+});
+
+test('YouTube loop with sparse time updates advances after the first replay', () => {
+  const {video, fire, tick, events} = feed();
+  video.currentTime = 8.9;
+  fire('timeupdate');
+  tick(1150);
+  video.currentTime = 0.05;
+  fire('seeked');
+  tick(500);
+  assert.equal(events.at(-1), 'next');
+});
+
+test('waiting still cancels a pending TikTok transition', () => {
+  const {end, fire, tick, events} = feed('www.tiktok.com', '/');
+  end();
+  fire('waiting');
+  tick(500);
+  assert.equal(events.includes('next'), false);
+});
+
+test('YouTube updates the Shorts URL after playback begins without a navigation event', () => {
+  const {video, location, fire, tick, events} = feed();
+  location.pathname = '/shorts/2';
+  video.currentTime = 9.9;
+  fire('timeupdate');
+  video.currentTime = 0;
+  video.seeking = true;
+  fire('seeking');
+  fire('waiting');
+  video.seeking = false;
+  fire('seeked');
+  tick(500);
+  assert.equal(events.at(-1), 'next');
+});
+
+test('YouTube player becomes visible after playing without a scroll event', () => {
+  const {video, fire, tick, events} = feed();
+  video.top = 500;
+  fire('playing');
+  video.top = 0;
+  video.currentTime = 9.9;
+  fire('timeupdate');
+  video.currentTime = 0;
+  fire('seeked');
+  tick(500);
+  assert.equal(events.at(-1), 'next');
+});
+
+test('YouTube replaces its media blob on replay of the same Short', () => {
+  const {video, fire, tick, events} = feed();
+  video.currentSrc = 'blob:https://m.youtube.com/first';
+  fire('playing');
+  video.currentTime = 9.95;
+  fire('timeupdate');
+  video.currentSrc = 'blob:https://m.youtube.com/replay';
+  video.currentTime = 0;
+  fire('waiting');
+  fire('loadedmetadata');
+  fire('playing');
+  tick(500);
+  assert.equal(events.at(-1), 'next');
 });

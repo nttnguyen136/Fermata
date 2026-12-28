@@ -105,8 +105,12 @@ final class WebTestSupport {
 					&& a.findViewById(R.id.web_controls) == null, "keeps video inline");
 			scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""
 					const clip = document.querySelector('video');
-					Object.defineProperty(clip, 'ended', {get: () => true});
+					Object.defineProperty(clip, 'ended', {value: true, configurable: true});
 					clip.dispatchEvent(new Event('ended'));
+					Object.defineProperty(clip, 'ended', {value: false});
+					Object.defineProperty(clip, 'paused', {value: false});
+					clip.dispatchEvent(new Event('seeking'));
+					clip.dispatchEvent(new Event('waiting'));
 					""", null));
 			await(scenario, a -> title(a, "advanced"), "moves to the next clip");
 			scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""

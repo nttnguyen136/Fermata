@@ -100,6 +100,16 @@
     if (!current) return;
     clearTimeout(current.timer);
     current.timer = null;
+    current.completedShort = false;
+  }
+
+  function clipId(video) {
+    const src = video?.currentSrc || video?.src || '';
+    // A replay may get a fresh MediaSource URL for the same YouTube Short.
+    if (youtube && /^\/shorts\/[^/]+/.test(location.pathname) && src.startsWith('blob:')) {
+      return location.pathname;
+    }
+    return location.pathname + '\n' + src;
   }
 
   // A single video element can be reused for a different clip by a SPA.
@@ -110,7 +120,7 @@
       active = enabled;
       emit(active ? 'on' : 'off');
     }
-    const id = location.pathname + '\n' + (video?.currentSrc || video?.src || '');
+    const id = clipId(video);
     if (!active || !video || current?.video !== video || current.id !== id) {
       cancel();
       current = active && video ? {video, id, count: 0, manualUntil: 0, last: video.currentTime, ad: ad(video)} : null;
@@ -180,11 +190,10 @@
     clip.timer = setTimeout(() => {
       const v = clip.video;
       if (clip === refresh() && visible() && !clip.failed && !blocked() && !ad(v) &&
-          !v.error && !v.seeking && (v.ended || (!v.paused && v.readyState >= 2))) {
+          !v.error && (v.ended || (!v.paused && (clip.completedShort || (!v.seeking && v.readyState >= 2))))) {
         advance(clip, 1);
       } else {
-        clearTimeout(clip.timer);
-        clip.timer = null;
+        if (clip === current) cancel();
       }
     }, delay);
   }
@@ -193,10 +202,14 @@
     const v = event.target;
     if (!(v instanceof HTMLVideoElement) || !visible() || config.mode === 'off') return;
     const type = event.type;
-    // Never scan the document on every timeupdate outside a feed.
-    if (type !== 'timeupdate') refresh();
+    // YouTube can start playback offscreen and finish updating the URL later.
+    // Bind the new clip before its first rewind, while the end position is still available.
+    if (type !== 'timeupdate' || (youtube && isFeed(v) && !v.paused &&
+        (current?.video !== v || current.id !== clipId(v)))) refresh();
     const clip = current;
     if (!clip || clip.video !== v || !config.autoSwipe) return;
+    // YouTube can start buffering a replay before the configured swipe delay expires.
+    if (type === 'waiting' && clip.completedShort) return;
     if (type === 'error' || type === 'waiting' || (type === 'pause' && !v.ended)) {
       cancel();
       return;
@@ -205,17 +218,24 @@
     // Keep the pre-seek position until playback is ready to resume.
     if (type === 'seeking' || v.seeking) return;
     const now = v.currentTime, last = clip.last;
+    const time = performance.now();
+    const elapsed = (time - (clip.sampleTime ?? time)) / 1000;
+    clip.sampleTime = time;
     clip.last = now;
     const wasAd = clip.ad;
     clip.ad = ad(v);
     if (clip.ad || wasAd || live(v) || clip.failed || clip.timer || v.error) return;
     // Looping HTML media seeks to zero without dispatching "ended".
     const margin = Math.min(0.75, v.duration / 3);
-    const wrapped = last >= v.duration - margin && now < margin && performance.now() >= clip.manualUntil;
+    // WebView may skip the final timeupdate, especially at higher playback speeds.
+    const short = youtube && isFeed(v);
+    const tolerance = short ? Math.min(v.duration / 3, 2, Math.max(margin, elapsed * (v.playbackRate || 1))) : margin;
+    const wrapped = last >= v.duration - tolerance && now < margin && time >= clip.manualUntil;
     if (type === 'seeked' || type === 'playing') clip.manualUntil = 0;
     if (type !== 'ended' && !wrapped) return;
     if (!blocked() && ++clip.count >= config.plays) {
       clip.count = 0;
+      clip.completedShort = short;
       schedule(clip, config.delayMs);
     } else if (v.ended) {
       // Non-looping feeds need a replay for subsequent passes. Give the player
