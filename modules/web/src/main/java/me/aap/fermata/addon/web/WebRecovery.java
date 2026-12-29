@@ -154,6 +154,7 @@ final class WebRecovery {
 		boolean canRestore = parent != null && activity != null;
 		String url = web.recoveryUrl;
 		if (url == null) url = web.recoveryHome();
+		if (!web.getAddon().allowsUrl(url)) url = web.getAddon().getHomeUrl();
 		var session = canRestore ? web.restoreSession(url, prefs.getBooleanPref(WEB_RESTORE_POSITION)) : null;
 		web.disposed = true;
 		dispose();

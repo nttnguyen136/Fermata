@@ -24,6 +24,7 @@ import me.aap.utils.function.BooleanSupplier;
 import me.aap.utils.function.IntSupplier;
 import me.aap.utils.function.Supplier;
 import me.aap.utils.misc.ChangeableCondition;
+import me.aap.utils.pref.PrefCondition;
 import me.aap.utils.pref.PreferenceSet;
 import me.aap.utils.pref.PreferenceStore;
 import me.aap.utils.pref.SharedPreferenceStore;
@@ -53,6 +54,9 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 	private static final Pref<BooleanSupplier> DESKTOP_VERSION = Pref.b("DESKTOP_VERSION", false);
 	private static final Pref<BooleanSupplier> WEB_OPEN_ON_START = Pref.b("WEB_OPEN_ON_START", false);
 	private static final Pref<Supplier<String[]>> BOOKMARKS = Pref.sa("BOOKMARKS");
+	static final Pref<BooleanSupplier> BLOCK_EXTERNAL = Pref.b("BLOCK_EXTERNAL", true);
+	static final Pref<Supplier<String[]>> EXCEPTIONS = Pref.sa("DOMAIN_EXCEPTIONS");
+	private final String[] domains;
 	private final SharedPreferences prefs;
 	private final Pref<Supplier<String>> lastUrl;
 	private boolean ignorePrefChange;
@@ -61,7 +65,8 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 		this("web", "http://google.com");
 	}
 
-	protected WebBrowserAddon(String preferencesName, String homeUrl) {
+	protected WebBrowserAddon(String preferencesName, String homeUrl, String... domains) {
+		this.domains = domains;
 		prefs = App.get().getSharedPreferences(preferencesName, Context.MODE_PRIVATE);
 		lastUrl = Pref.s("LAST_URL", homeUrl);
 	}
@@ -100,6 +105,21 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 			o.values = new int[]{R.string.force_dark_disabled, R.string.force_dark_enabled, R.string.force_dark_auto};
 		});
 
+		if (domains.length != 0) {
+			set.addBooleanPref(o -> {
+				o.store = this;
+				o.pref = BLOCK_EXTERNAL;
+				o.title = R.string.block_external;
+				o.subtitle = R.string.block_external_sub;
+				o.visibility = visibility;
+			});
+			set.addButton(o -> {
+				o.title = R.string.domain_exceptions;
+				o.subtitle = R.string.domain_hint;
+				o.visibility = visibility.and(PrefCondition.create(this, BLOCK_EXTERNAL));
+				o.onClick = () -> DomainExceptions.show(ctx, this);
+			});
+		}
 		if (getClass() == WebBrowserAddon.class) {
 			if (!getInfo().isBuiltInForNavigation(ctx)) {
 				set.addBooleanPref(o -> {
@@ -264,11 +284,24 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 		return lastUrl.getDefaultValue().get();
 	}
 
+	boolean blocking() {
+		return domains.length != 0 && getBooleanPref(BLOCK_EXTERNAL);
+	}
+
+	WebNavigation navigation() {
+		return new WebNavigation(domains, getStringArrayPref(EXCEPTIONS));
+	}
+
+	public boolean allowsUrl(String url) {
+		return !blocking() || navigation().allows(url);
+	}
+
 	String getLastUrl() {
-		return getPreferenceStore().getStringPref(lastUrl);
+		String url = getStringPref(lastUrl);
+		return allowsUrl(url) ? url : getHomeUrl();
 	}
 
 	void setLastUrl(String url) {
-		getPreferenceStore().applyStringPref(lastUrl, url);
+		if (allowsUrl(url)) applyStringPref(lastUrl, url);
 	}
 }

@@ -77,8 +77,14 @@ public class WebBrowserFragment extends MainActivityFragment
 		FermataChromeClient chromeClient = new FermataChromeClient(webView, fullScreenView);
 		webView.init(addon, webClient, chromeClient);
 		Bundle history = savedInstanceState == null ? null : savedInstanceState.getBundle("webHistory");
-		if (!openRequestedHome(webView) && (history == null || webView.restoreState(history) == null))
-			webView.loadUrl(addon.getLastUrl());
+		if (!openRequestedHome(webView)) {
+			// WebView can restore a page without calling shouldOverrideUrlLoading.
+			if (history != null && !addon.allowsUrl(savedInstanceState.getString("webHistoryUrl"))) {
+				webView.loadUrl(addon.getHomeUrl());
+			} else if (history == null || webView.restoreState(history) == null) {
+				webView.loadUrl(addon.getLastUrl());
+			}
+		}
 		MainActivityDelegate.getActivityDelegate(ctx).onSuccess(this::registerListeners);
 	}
 
@@ -89,7 +95,14 @@ public class WebBrowserFragment extends MainActivityFragment
 		if (!(this instanceof YoutubeFragment) && (web != null) &&
 				getActivityDelegate().usesPhoneNavigation()) {
 			Bundle history = new Bundle();
-			if (web.saveState(history) != null) state.putBundle("webHistory", history);
+			var pages = web.saveState(history);
+			if (pages != null && pages.getCurrentItem() != null) {
+				String url = pages.getCurrentItem().getUrl();
+				if (web.getAddon().allowsUrl(url)) {
+					state.putString("webHistoryUrl", url);
+					state.putBundle("webHistory", history);
+				}
+			}
 		}
 	}
 
@@ -204,7 +217,7 @@ public class WebBrowserFragment extends MainActivityFragment
 		FermataWebView v = getWebView();
 
 		if (v != null) {
-			if (!(this instanceof YoutubeFragment) && isYoutubeUri(Uri.parse(url)) &&
+			if (!v.getAddon().blocking() && !(this instanceof YoutubeFragment) && isYoutubeUri(Uri.parse(url)) &&
 					AddonManager.get().hasAddon(me.aap.fermata.R.id.youtube_fragment)) {
 				String u = url;
 				MainActivityDelegate.getActivityDelegate(requireContext()).onSuccess(a -> {

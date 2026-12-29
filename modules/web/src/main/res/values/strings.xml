@@ -61,4 +61,12 @@
     <string name="yt_swipe_faster">Increase speed by 0.25×</string>
     <string name="yt_swipe_slower">Decrease speed by 0.25×</string>
     <string name="yt_swipe_toggle">Play or pause</string>
+    <string name="block_external">Block external links</string>
+    <string name="block_external_sub">Keep navigation within this app and its allowed domains.</string>
+    <string name="domain_exceptions">Domain exceptions</string>
+    <string name="domain_hint">Allow a domain and its subdomains.</string>
+    <string name="add_domain">Add domain</string>
+    <string name="remove_domain">Remove %1$s</string>
+    <string name="invalid_domain">Enter a domain such as example.com</string>
+    <string name="domain_exists">This domain is already allowed</string>
 </resources>

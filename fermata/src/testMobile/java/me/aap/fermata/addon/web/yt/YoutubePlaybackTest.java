@@ -204,8 +204,12 @@ public class YoutubePlaybackTest {
 
 		@Override
 		public void loadUrl(String value) {
-			if (!value.startsWith("javascript:")) url = value;
-			else if (value.contains("v.pause()")) pauseRequested = true;
+			url = value;
+		}
+
+		@Override
+		protected void runScript(String value) {
+			if (value.contains("v.pause()")) pauseRequested = true;
 		}
 	}
 }

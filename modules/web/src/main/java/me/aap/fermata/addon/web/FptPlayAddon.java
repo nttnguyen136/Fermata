@@ -16,7 +16,7 @@ public class FptPlayAddon extends WebBrowserAddon {
 	private static final AddonInfo INFO = FermataAddon.findAddonInfo(FptPlayAddon.class.getName());
 
 	public FptPlayAddon() {
-		super("fpt_play", HOME);
+		super("fpt_play", HOME, "fptplay.vn");
 	}
 
 	@Override

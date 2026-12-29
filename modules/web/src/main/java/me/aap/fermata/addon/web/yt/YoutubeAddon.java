@@ -60,9 +60,8 @@ public class YoutubeAddon extends WebBrowserAddon implements PreferenceStore.Lis
 	private static final Pref<BooleanSupplier> YT_PAUSE_ON_LEAVE = Pref.b("YT_PAUSE_ON_LEAVE", !AUTO);
 	private boolean ignorePrefChange;
 
-	@Override
-	public String getHomeUrl() {
-		return YoutubeUrls.HOME;
+	public YoutubeAddon() {
+		super("web", YoutubeUrls.HOME, "youtube.com", "youtu.be");
 	}
 
 	@IdRes
@@ -251,7 +250,7 @@ public class YoutubeAddon extends WebBrowserAddon implements PreferenceStore.Lis
 		PreferenceStore ps = getPreferenceStore();
 		if (!ps.getBooleanPref(YT_RESUME_LAST)) return null;
 		String url = ps.getStringPref(YT_LAST_VIDEO_URL);
-		if (!YoutubeUrls.isVideoUrl(url)) return null;
+		if (!allowsUrl(url) || !YoutubeUrls.isVideoUrl(url)) return null;
 		long time = ps.getLongPref(YT_LAST_VIDEO_TIME);
 		long left = SystemClock.elapsedRealtime() - Math.max(0L, System.currentTimeMillis() - time);
 		if (car && !isRecentInCar(left)) return null;
@@ -267,7 +266,7 @@ public class YoutubeAddon extends WebBrowserAddon implements PreferenceStore.Lis
 	}
 
 	void saveLastVideo(@Nullable String url, int posSec) {
-		if (!getPreferenceStore().getBooleanPref(YT_RESUME_LAST) || !YoutubeUrls.isVideoUrl(url)) return;
+		if (!getPreferenceStore().getBooleanPref(YT_RESUME_LAST) || !allowsUrl(url) || !YoutubeUrls.isVideoUrl(url)) return;
 		try (PreferenceStore.Edit e = getPreferenceStore().editPreferenceStore()) {
 			e.setStringPref(YT_LAST_VIDEO_URL, url);
 			e.setIntPref(YT_LAST_VIDEO_POS, posSec);

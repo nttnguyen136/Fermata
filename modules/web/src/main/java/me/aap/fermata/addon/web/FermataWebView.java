@@ -133,7 +133,7 @@ public class FermataWebView extends WebView
 		s.setLoadWithOverviewMode(true);
 		s.setJavaScriptEnabled(true);
 		s.setMediaPlaybackRequiresUserGesture(false);
-		s.setJavaScriptCanOpenWindowsAutomatically(true);
+		updateNavigation();
 
 		addJavascriptInterface(createJsInterface(), FermataJsInterface.NAME);
 		if (chromeClient.fixedNavigation) installVideoControls();
@@ -144,6 +144,21 @@ public class FermataWebView extends WebView
 
 		setDesktopMode(addon, false);
 		setForceDark(addon, false);
+	}
+
+	private void updateNavigation() {
+		webClient.navigation = addon.blocking() ? addon.navigation() : null;
+		getSettings().setJavaScriptCanOpenWindowsAutomatically(webClient.navigation == null);
+	}
+
+	@Override
+	public void loadUrl(@NonNull String url) {
+		if (!disposed && addon != null && addon.allowsUrl(url)) super.loadUrl(url);
+	}
+
+	// Internal playback scripts must never be accepted as navigation input.
+	protected void runScript(String script) {
+		if (!disposed) super.loadUrl(script);
 	}
 
 	private void installVideoControls() {
@@ -195,10 +210,6 @@ public class FermataWebView extends WebView
 		return shorts != null && shorts.active;
 	}
 
-	protected final boolean isDisposed() {
-		return disposed;
-	}
-
 	protected FermataWebView replacement(ViewGroup surface) {
 		var next = new FermataWebView(getContext());
 		next.init(addon, new FermataWebClient(), new FermataChromeClient(next, surface));
@@ -239,6 +250,12 @@ public class FermataWebView extends WebView
 		WebBrowserAddon a = getAddon();
 		if (a == null) return;
 
+		if (prefs.contains(WebBrowserAddon.BLOCK_EXTERNAL) || prefs.contains(WebBrowserAddon.EXCEPTIONS)) {
+			updateNavigation();
+			if (webClient.navigation != null && getUrl() != null && !webClient.navigation.allows(getUrl())) {
+				loadUrl(a.getHomeUrl());
+			}
+		}
 		if (prefs.contains(a.getDesktopVersionPref())) {
 			setDesktopMode(a, true);
 		} else if (prefs.contains(a.getUserAgentPref())) {
@@ -542,7 +559,7 @@ public class FermataWebView extends WebView
 
 	protected void submitForm() {
 		if (!BuildConfig.AUTO) return;
-		loadUrl("""
+		runScript("""
 				javascript:
 				var ae = document.activeElement;
 				if (ae.form != null) {

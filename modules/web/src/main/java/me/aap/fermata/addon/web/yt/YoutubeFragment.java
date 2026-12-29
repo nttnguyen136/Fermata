@@ -88,7 +88,7 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 				// Fresh start, e.g. the process was killed after Android Auto disconnected
 				v = addon.getLastVideo(a.isCarActivity());
 				if (v != null) {
-					Log.i("Resuming the last video: ", v.url());
+					Log.i("Resuming the last video");
 					// A car screen opening shouldn't start playing by itself: it's ready to resume
 					if (a.isCarActivity()) v = new YoutubeWebView.Video(v.url(), v.position(), false, v.left());
 				}
@@ -106,9 +106,9 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 	public void onSaveInstanceState(@NonNull Bundle state) {
 		super.onSaveInstanceState(state);
 		String url = getUrl();
-		if (url != null) state.putString("url", url);
 		WebBrowserAddon addon = getAddon();
 		if (addon == null) return;
+		if (url != null && addon.allowsUrl(url)) state.putString("url", url);
 		MainActivityDelegate a = MainActivityDelegate.getActivityDelegate(getContext()).peek();
 		if (a == null) return;
 

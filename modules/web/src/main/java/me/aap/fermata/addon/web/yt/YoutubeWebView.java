@@ -145,13 +145,6 @@ public class YoutubeWebView extends FermataWebView {
 				super.swipeAction(direction);
 	}
 
-	@Override
-	public void loadUrl(@NonNull String url) {
-		if (isDisposed()) return;
-		Log.d("Loading URL: " + url);
-		super.loadUrl(url);
-	}
-
 	// A page opened directly, e.g. a resumed video, has no history to go back to: going back still
 	// leads to YouTube's home, as from any page reached from it
 	@Override
@@ -251,6 +244,10 @@ public class YoutubeWebView extends FermataWebView {
 	 */
 	void reopen(Video v) {
 		String url = v.url();
+		if (!getAddon().allowsUrl(url)) {
+			loadUrl(YoutubeUrls.HOME);
+			return;
+		}
 		if (YoutubeUrls.isVideoUrl(url)) {
 			reopening = v;
 			url = YoutubeUrls.withStartTime(url, v.position());
@@ -274,7 +271,7 @@ public class YoutubeWebView extends FermataWebView {
 		// YouTube may also start a video that the page opens by itself muted, in its muted autoplay mode:
 		// unmute it through the player too, or it would play muted, without taking the audio focus, as
 		// soon as it's resumed, and the player's first tap would only unmute it.
-		loadUrl("javascript:var v = " + VIDEO_JS + ";\n" +
+		runScript("javascript:var v = " + VIDEO_JS + ";\n" +
 				"var p = document.querySelector('#movie_player') ||\n" +
 				"  document.querySelector('.html5-video-player');\n" +
 				(v.playing() ? "" : "try { if ((p != null) && p.pauseVideo) p.pauseVideo(); } catch (e) {}\n" +
@@ -315,7 +312,7 @@ public class YoutubeWebView extends FermataWebView {
 
 	protected void submitForm() {
 		if (!me.aap.fermata.BuildConfig.AUTO) return;
-		loadUrl("javascript:\n" +
+		runScript("javascript:\n" +
 				"var e = new KeyboardEvent('keydown',\n" +
 				"{ code: 'Enter', key: 'Enter', keyCode: 13, view: window, bubbles: true });\n" +
 				"document.activeElement.dispatchEvent(e);\n" +
@@ -539,7 +536,7 @@ public class YoutubeWebView extends FermataWebView {
 		// the option. A refused request falls back to the next one. Only the click can't tell, so whether
 		// full screen started is checked after a while.
 		// Ignore hidden previews inserted before the current player after a fullscreen exit.
-		loadUrl("javascript:(function() {\n" +
+		runScript("javascript:(function() {\n" +
 				"  clearTimeout(window.__fermataFullscreenTimer);\n" +
 				"  if (window.SumicarShort?.active || document.fullscreenElement) return;\n" +
 				"  function visible(v) {\n" +
@@ -577,16 +574,21 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	void play() {
-		loadUrl("javascript:var v = " + VIDEO_JS + "; if (v != null) v.play();");
+		runScript("javascript:var v = " + VIDEO_JS + "; if (v != null) v.play();");
+	}
+
+	void skipVideoAd() {
+		runScript("javascript:if (document.querySelectorAll('.ad-showing').length > 0) {" +
+				"var video = " + VIDEO_JS + "; if (video != null) video.currentTime = video.duration; }");
 	}
 
 	void pause() {
-		loadUrl("javascript:var v = " + VIDEO_JS + "; if (v != null) v.pause();");
+		runScript("javascript:var v = " + VIDEO_JS + "; if (v != null) v.pause();");
 	}
 
 	void stop() {
 		// Not a position to save for "Resume last video": the listeners skip the progress of this reset
-		loadUrl("javascript:var v = " + VIDEO_JS + ";\n" +
+		runScript("javascript:var v = " + VIDEO_JS + ";\n" +
 				"if (v != null) { v.fermataStopped = true; v.currentTime = 0; v.pause(); }");
 	}
 
@@ -631,7 +633,7 @@ public class YoutubeWebView extends FermataWebView {
 
 	FutureSupplier<String> getVideoQualities() {
 		Promise<String> p = js.getResultPromise();
-		loadUrl("javascript:\n" +
+		runScript("javascript:\n" +
 				"function retryGetVideoQualities(attempt, openMenu) {\n" +
 				"  if (attempt < 10) setTimeout(getVideoQualities, 100, attempt + 1, openMenu);\n" +
 				"  else " + JS_EVENT + '(' + JS_VIDEO_QUALITIES + ", null);\n" +
@@ -664,7 +666,7 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	void setVideoQuality(int idx) {
-		loadUrl("javascript:\n" +
+		runScript("javascript:\n" +
 				"function retrySetVideoQuality(idx, attempt, openMenu) {\n" +
 				"  if (attempt < 10) setTimeout(setVideoQuality, 100, idx, attempt + 1, openMenu);\n" +
 				"  return false;\n" +
@@ -693,7 +695,7 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	void setHighestVideoQuality() {
-		loadUrl("javascript:\n" +
+		runScript("javascript:\n" +
 				"(function() {\n" +
 				CLEAR_HIGHEST_VIDEO_QUALITY_JS +
 				"  clearFermataQ();\n" +
@@ -734,7 +736,7 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	void clearHighestVideoQuality() {
-		loadUrl("javascript:\n" +
+		runScript("javascript:\n" +
 				"(function() {\n" +
 				CLEAR_HIGHEST_VIDEO_QUALITY_JS +
 				"  clearFermataQ();\n" +
@@ -791,7 +793,7 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	void setSpeed(float speed) {
-		loadUrl("javascript:var v = " + VIDEO_JS + "; if (v != null) v.playbackRate =" +
+		runScript("javascript:var v = " + VIDEO_JS + "; if (v != null) v.playbackRate =" +
 				" " +
 				speed + ";");
 	}

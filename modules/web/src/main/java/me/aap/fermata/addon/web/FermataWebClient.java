@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.URLUtil;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 
 import androidx.annotation.NonNull;
@@ -27,6 +28,20 @@ import me.aap.utils.log.Log;
  */
 public class FermataWebClient extends WebViewClientCompat {
 	BooleanConsumer loading;
+	volatile WebNavigation navigation;
+
+	@Override
+	public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+		// WebView skips shouldOverrideUrlLoading for form POSTs. A 204 leaves the document intact.
+		WebNavigation policy = navigation;
+		if (policy == null || !request.isForMainFrame()) return null;
+		String url = request.getUrl().toString();
+		// loadDataWithBaseURL uses an internal data: request before committing the base URL.
+		if (URLUtil.isNetworkUrl(url) && !policy.allowsRequest(url)) {
+			return new WebResourceResponse("text/plain", "UTF-8", 204, "No Content", null, null);
+		}
+		return null;
+	}
 
 	@Override
 	public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
@@ -38,6 +53,11 @@ public class FermataWebClient extends WebViewClientCompat {
 	@Override
 	public void onPageStarted(WebView view, String url, Bitmap favicon) {
 		var web = (FermataWebView) view;
+		if (navigation != null && !navigation.allowsRequest(url)) {
+			view.stopLoading();
+			return;
+		}
+		if (navigation != null) navigation.pageStarted(url);
 		web.cancelInputCheck();
 		if (web.shorts != null) web.shorts.reset();
 		var chrome = web.getWebChromeClient();
@@ -54,8 +74,8 @@ public class FermataWebClient extends WebViewClientCompat {
 	@Override
 	public void onPageFinished(WebView view, String url) {
 		FermataWebView v = (FermataWebView) view;
-		if (v.disposed) return;
-		if (URLUtil.isNetworkUrl(url)) v.recoveryUrl = url;
+		if (v.disposed || (navigation != null && !navigation.allowsRequest(url))) return;
+		if (URLUtil.isNetworkUrl(url) && (navigation == null || navigation.allows(url))) v.recoveryUrl = url;
 		FutureSupplier<MainActivityDelegate> f =
 				MainActivityDelegate.getActivityDelegate(v.getContext());
 		f.onSuccess(a -> a.setContentLoading(Completed.completedVoid()));
@@ -80,17 +100,26 @@ public class FermataWebClient extends WebViewClientCompat {
 	public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
 		super.doUpdateVisitedHistory(view, url, isReload);
 		FermataWebView web = (FermataWebView) view;
-		if (web.disposed) return;
-		if (URLUtil.isNetworkUrl(url)) web.recoveryUrl = url;
+		if (web.disposed || (navigation != null && !navigation.allowsRequest(url))) return;
+		if (URLUtil.isNetworkUrl(url) && (navigation == null || navigation.allows(url))) web.recoveryUrl = url;
 		web.urlChanged(url);
 		if (web.shorts != null) web.shorts.refresh.run();
 	}
 
 	@Override
-	public boolean shouldOverrideUrlLoading(@NonNull WebView view,
+	public final boolean shouldOverrideUrlLoading(@NonNull WebView view,
 																					@NonNull WebResourceRequest request) {
+		if (!request.isForMainFrame()) return false;
+		if (navigation != null) {
+			return !navigation.navigate(view.getUrl(), request.getUrl().toString(),
+					request.hasGesture() || request.isRedirect());
+		}
+		return routeLink(view, request);
+	}
+
+	protected boolean routeLink(WebView view, WebResourceRequest request) {
 		// Keep TikTok's app-launch links out of the system intent resolver.
-		if (request.isForMainFrame() && ((FermataWebView) view).getAddon() instanceof TikTokAddon &&
+		if (((FermataWebView) view).getAddon() instanceof TikTokAddon &&
 				!URLUtil.isNetworkUrl(request.getUrl().toString())) return true;
 		if (isYoutubeUri(request.getUrl())) {
 			try {
@@ -111,8 +140,10 @@ public class FermataWebClient extends WebViewClientCompat {
 
 	public static boolean isYoutubeUri(Uri uri) {
 		String host = uri.getHost();
-		return ((host != null) && ((host.endsWith("youtube.com") && !host.endsWith("tv.youtube.com")) ||
-				host.equals("youtu.be")));
+		if (host == null) return false;
+		host = WebNavigation.normalize(host);
+		return WebNavigation.matches(host, "youtube.com", "youtu.be") &&
+				!WebNavigation.matches(host, "tv.youtube.com");
 	}
 
 	@Override

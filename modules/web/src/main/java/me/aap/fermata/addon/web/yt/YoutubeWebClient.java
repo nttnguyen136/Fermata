@@ -16,7 +16,7 @@ import me.aap.utils.log.Log;
 public class YoutubeWebClient extends FermataWebClient {
 
 	@Override
-	public boolean shouldOverrideUrlLoading(@NonNull WebView view, @NonNull WebResourceRequest request) {
+	protected boolean routeLink(@NonNull WebView view, @NonNull WebResourceRequest request) {
 		if (!isYoutubeUri(request.getUrl())) {
 			MainActivityDelegate a = MainActivityDelegate.get(view.getContext());
 

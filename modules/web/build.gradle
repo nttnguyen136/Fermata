@@ -25,7 +25,6 @@ ext {
                     icon       : 'tv',
                     class      : 'me.aap.fermata.addon.web.FptPlayAddon',
                     order      : 4,
-                    hasSettings: false,
                     enabled    : false
             ],
             [
@@ -33,7 +32,6 @@ ext {
                     icon       : 'tiktok',
                     class      : 'me.aap.fermata.addon.web.TikTokAddon',
                     order      : 5,
-                    hasSettings: false,
                     enabled    : false
             ]
     ]

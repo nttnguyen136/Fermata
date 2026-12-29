@@ -35,10 +35,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.google.android.play.core.appupdate.testing.FakeAppUpdateManager;
 
+import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
@@ -48,6 +51,7 @@ import me.aap.fermata.action.Key;
 import me.aap.fermata.addon.AddonManager;
 import me.aap.fermata.media.service.PlaybackEvent;
 import me.aap.utils.pref.PreferenceStore;
+import me.aap.utils.pref.SharedPreferenceStore;
 import me.aap.fermata.ui.activity.MainActivity;
 import me.aap.fermata.ui.activity.PlayUpdates;
 import me.aap.fermata.ui.fragment.FloatingMenu;
@@ -60,9 +64,60 @@ public class PhoneNavigationTest {
 	private static final String FIRST_PAGE = "https://sumicar.test/first";
 	private static final String SECOND_PAGE = "https://sumicar.test/second";
 
+	private static final List<Runnable> restoreDomains = new ArrayList<>();
+
 	@BeforeClass
 	public static void markSuiteStart() {
 		android.util.Log.i("SumicarVideo", "suite_started");
+		// Local HTML fixtures use reserved .test hosts, including during renderer recovery.
+		for (String name : new String[]{"web", "fpt_play", "tiktok"}) {
+			var store = SharedPreferenceStore.create(getInstrumentation().getTargetContext(), name);
+			var key = PreferenceStore.Pref.sa("DOMAIN_EXCEPTIONS");
+			var saved = store.getStringArrayPref(key);
+			restoreDomains.add(() -> store.applyStringArrayPref(key, saved));
+			store.applyStringArrayPref(key, new String[]{"sumicar.test", "short-menu.test"});
+		}
+	}
+
+	@AfterClass
+	public static void restoreDomains() {
+		restoreDomains.forEach(Runnable::run);
+		restoreDomains.clear();
+	}
+
+	@Test
+	public void blocksExternalNavigationInAppTabs() {
+		WebTestSupport.withActivity(scenario -> {
+			await(scenario, a -> visibleWebView(a) != null, "opens WebView");
+			for (int tab : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.tiktok_fragment}) {
+				scenario.onActivity(a -> shortcut(a, tab));
+				await(scenario, a -> selected(a, tab) && visibleWebView(a) != null, "opens app tab");
+				commitLocalDocument(scenario);
+				String target = tab == R.id.youtube_fragment ? "https://fakeyoutube.com/" : "https://youtube.com/";
+				scenario.onActivity(a -> {
+					WebView web = visibleWebView(a);
+					web.stopLoading();
+					loadPage(web, FIRST_PAGE, "Ready");
+				});
+				await(scenario, a -> onPage(a, FIRST_PAGE) && "Ready".equals(visibleWebView(a).getTitle()),
+						"loads an allowed exception");
+				scenario.onActivity(a -> {
+					WebView web = visibleWebView(a);
+					web.loadUrl(target);
+					web.evaluateJavascript("""
+							const target = '%s';
+							const link = document.createElement('a');
+							link.href = target;
+							link.click();
+							setTimeout(() => window.open(target, '_blank'), 100);
+							setTimeout(() => location.replace(target), 200);
+							setTimeout(() => document.title = 'Still here', 500);
+							""".formatted(target), null);
+				});
+				await(scenario, a -> selected(a, tab) && onPage(a, FIRST_PAGE) &&
+						"Still here".equals(visibleWebView(a).getTitle()), "keeps the same page and tab");
+			}
+		});
 	}
 
 	@Test
@@ -497,6 +552,15 @@ public class PhoneNavigationTest {
 							""", "text/html", "UTF-8", FIRST_PAGE);
 				});
 				await(scenario, a -> "speed1.25".equals(web[0].getTitle()), "opens test video");
+				// A title change can precede the first frame with a working hit target.
+				AtomicBoolean drawn = new AtomicBoolean();
+				scenario.onActivity(a -> web[0].postVisualStateCallback(0, new WebView.VisualStateCallback() {
+					@Override
+					public void onComplete(long requestId) {
+						web[0].postOnAnimation(() -> drawn.set(true));
+					}
+				}));
+				await(scenario, a -> drawn.get() && web[0].isShown(), "draws the video button");
 				tapCenter(scenario);
 				await(scenario, a -> web[0].isShown(), "shows WebView");
 				Rect button = awaitTouchable(scenario, R.id.web_toggle);
@@ -673,9 +737,9 @@ public class PhoneNavigationTest {
 			scenario.onActivity(a -> {
 				web[0] = visibleWebView(a);
 				// Let WebView commit a local document before replacing the initial network navigation.
-				web[0].loadUrl("about:blank");
+				loadPage(web[0], FIRST_PAGE, "Initial");
 			});
-			await(scenario, a -> "about:blank".equals(web[0].getUrl()) && web[0].getProgress() == 100,
+			await(scenario, a -> "Initial".equals(web[0].getTitle()) && web[0].getProgress() == 100,
 					"finishes the initial navigation");
 			scenario.onActivity(a -> {
 				enableCarWebView(web[0]);
@@ -1003,9 +1067,7 @@ public class PhoneNavigationTest {
 	private static void loadShortVideoSite(ActivityScenario<MainActivity> scenario, String url) {
 		await(scenario, a -> visibleWebView(a) != null && visibleWebView(a).getUrl() != null,
 				"starts initial navigation");
-		// Commit a blank document first so the initial home request cannot race the test page.
-		scenario.onActivity(a -> visibleWebView(a).loadUrl("about:blank"));
-		await(scenario, a -> onPage(a, "about:blank"), "clears initial navigation");
+		commitLocalDocument(scenario);
 		scenario.onActivity(a -> loadPage(visibleWebView(a), url, "Short video menu"));
 	}
 
@@ -1292,10 +1354,8 @@ public class PhoneNavigationTest {
 			});
 			// The shortcut can still be opening home after the selected tab changes.
 			awaitFptHome(scenario);
-			scenario.onActivity(a -> {
-				visibleWebView(a).stopLoading();
-				loadPage(visibleWebView(a), FIRST_PAGE, "FPT home");
-			});
+			commitLocalDocument(scenario);
+			scenario.onActivity(a -> loadPage(visibleWebView(a), FIRST_PAGE, "FPT home"));
 			await(scenario, a -> onPage(a, FIRST_PAGE), "loads FPT home");
 			scenario.onActivity(a -> loadPage(visibleWebView(a), SECOND_PAGE, "FPT video"));
 			await(scenario, a -> onPage(a, SECOND_PAGE) && visibleWebView(a).canGoBack(), "FPT navigation");
@@ -1424,6 +1484,18 @@ public class PhoneNavigationTest {
 			return selected(a, R.id.fpt_play_fragment) && web != null &&
 					"https://fptplay.vn/".equals(web.getUrl());
 		}, "opens FPT Play home before injecting local history");
+	}
+
+	// When replacing a pending network load, WebView may report the first local
+	// document as data:. Wait for that document before building the test history.
+	private static void commitLocalDocument(ActivityScenario<MainActivity> scenario) {
+		scenario.onActivity(a -> {
+			WebView web = visibleWebView(a);
+			web.stopLoading();
+			loadPage(web, "https://sumicar.test/initial", "Initial");
+		});
+		await(scenario, a -> "Initial".equals(visibleWebView(a).getTitle()) &&
+				visibleWebView(a).getProgress() == 100, "commits the initial document");
 	}
 
 	private static void loadPage(WebView web, String url, String title) {

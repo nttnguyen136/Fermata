@@ -16,7 +16,7 @@ public class TikTokAddon extends WebBrowserAddon {
 	private static final AddonInfo INFO = FermataAddon.findAddonInfo(TikTokAddon.class.getName());
 
 	public TikTokAddon() {
-		super("tiktok", HOME);
+		super("tiktok", HOME, "tiktok.com");
 	}
 
 	@Override

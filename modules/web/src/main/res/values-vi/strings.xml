@@ -20,4 +20,12 @@
     <string name="yt_swipe_faster">Tăng tốc độ 0,25×</string>
     <string name="yt_swipe_slower">Giảm tốc độ 0,25×</string>
     <string name="yt_swipe_toggle">Phát hoặc tạm dừng</string>
+    <string name="block_external">Chặn liên kết ngoài</string>
+    <string name="block_external_sub">Chỉ mở trang thuộc ứng dụng này và các tên miền được phép.</string>
+    <string name="domain_exceptions">Tên miền ngoại lệ</string>
+    <string name="domain_hint">Cho phép tên miền và các tên miền phụ của nó.</string>
+    <string name="add_domain">Thêm tên miền</string>
+    <string name="remove_domain">Xóa %1$s</string>
+    <string name="invalid_domain">Nhập tên miền, ví dụ example.com</string>
+    <string name="domain_exists">Tên miền này đã được phép</string>
 </resources>

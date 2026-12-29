@@ -10,6 +10,14 @@ Trên điện thoại và Android Auto, [FermataChromeClient](../modules/web/src
 
 Trên điện thoại và Android Auto, [FloatingMenu](../fermata/src/main/java/me/aap/fermata/ui/fragment/FloatingMenu.java) nhận thao tác **Toàn màn hình**. Thanh điều hướng ẩn vẫn giữ trạng thái chọn YouTube, FPT Play và TikTok. Mục **Cài đặt → Toàn màn hình web** điều khiển nút cứu hộ và việc phục hồi WebView. Tắt nút cứu hộ vẫn cho phép mở toàn màn hình từ menu nổi và thoát bằng Quay lại.
 
+## Chặn liên kết ngoài
+
+Trong **Cài đặt → Tiện ích → YouTube, TikTok hoặc FPT Play**, bật hoặc tắt **Chặn liên kết ngoài** cho từng ứng dụng. Mặc định cả ba đều bật trên điện thoại và Android Auto. Trình duyệt vẫn mở được mọi website. Mục **Tên miền ngoại lệ** nhận tên miền như `example.org`, bao gồm cả tên miền phụ. Tắt chặn vẫn giữ danh sách đã lưu.
+
+[WebNavigation](../modules/web/src/main/java/me/aap/fermata/addon/web/WebNavigation.java) kiểm tra điều hướng khung chính, gồm liên kết, chuyển hướng và biểu mẫu. YouTube cho phép `youtube.com` và `youtu.be`, TikTok cho phép `tiktok.com`, FPT Play cho phép `fptplay.vn`. Trang đăng nhập được mở tạm thời từ ứng dụng qua các đường dẫn xác thực đã khai báo. Khi trở lại ứng dụng, quyền tạm thời hết hiệu lực. Nếu URL đã lưu không còn được phép, ứng dụng mở trang chủ. Khung nhúng, video và tài nguyên vẫn có thể tải từ tên miền khác.
+
+Chạy `python3 scripts/emulator.py test --orientation portrait --tests blocksExternalNavigationInAppTabs` để kiểm tra nhập URL, liên kết, popup và chuyển hướng trên cả ba tab. Bộ kiểm thử thêm hai tên miền cục bộ vào ngoại lệ trong phiên chạy và khôi phục cấu hình sau đó.
+
 ## Video ngắn
 
 [ShortVideoSession](../modules/web/src/main/java/me/aap/fermata/addon/web/ShortVideoSession.java) chỉ mở toàn màn hình trang. Nút Quay lại thoát toàn màn hình mà vẫn giữ chế độ Video ngắn. Khi rời danh sách ở chế độ Tự động, ứng dụng chỉ thu nhỏ trang nếu chính chế độ Video ngắn đã mở rộng trang.
