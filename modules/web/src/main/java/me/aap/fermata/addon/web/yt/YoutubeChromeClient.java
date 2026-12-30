@@ -3,12 +3,18 @@ package me.aap.fermata.addon.web.yt;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.PermissionRequest;
 
+import java.util.Arrays;
+
+import me.aap.fermata.R;
 import me.aap.fermata.addon.web.FermataChromeClient;
+import me.aap.fermata.addon.web.FermataWebClient;
 import me.aap.fermata.addon.web.FermataWebView;
 import me.aap.fermata.media.service.MediaSessionCallback;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.view.VideoView;
+import me.aap.utils.ui.UiUtils;
 
 import static android.support.v4.media.session.PlaybackStateCompat.STATE_PAUSED;
 import static android.support.v4.media.session.PlaybackStateCompat.STATE_PLAYING;
@@ -20,6 +26,27 @@ public class YoutubeChromeClient extends FermataChromeClient {
 
 	public YoutubeChromeClient(FermataWebView web, ViewGroup videoView) {
 		super(web, videoView);
+	}
+
+	@Override
+	public void onPermissionRequest(PermissionRequest request) {
+		var web = getWebView();
+		var a = MainActivityDelegate.get(web.getContext());
+		if (!a.getAppActivity().isCarActivity() ||
+				!Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+			super.onPermissionRequest(request);
+			return;
+		}
+
+		// WebView capture would use the phone. A site request alone must never start recording.
+		var origin = request.getOrigin();
+		request.deny();
+		if (!web.isShown() || !"https".equals(origin.getScheme()) || !FermataWebClient.isYoutubeUri(origin)) return;
+		UiUtils.showQuestion(web.getContext(), R.string.youtube_voice_search,
+				R.string.car_mic_confirm, R.drawable.record_voice).onSuccess(v -> a.post(() -> {
+			if (web.isShown() && a.getActiveFragmentId() == R.id.youtube_fragment)
+				a.startYoutubeVoiceSearch();
+		}));
 	}
 
 	@Override

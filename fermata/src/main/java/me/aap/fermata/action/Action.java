@@ -59,6 +59,10 @@ public enum Action {
 	BACK_OR_EXIT(R.string.action_back_or_exit, a(ActivityDelegate::onBackPressed)),
 	EXIT(R.string.action_exit, a(ActivityDelegate::finish)),
 	NONE(R.string.action_none, m(cb -> {})),
+	YOUTUBE_VOICE_SEARCH(R.string.youtube_voice_search, (cb, activity, timestamp) -> {
+		if (activity != null) activity.startYoutubeVoiceSearch();
+		else if (cb.getAssistant() instanceof MainActivityDelegate a) a.startYoutubeVoiceSearch();
+	}),
 	;
 
 	private static final List<Action> all = unmodifiableList(asList(values()));

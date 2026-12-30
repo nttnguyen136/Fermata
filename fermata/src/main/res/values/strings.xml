@@ -116,6 +116,12 @@
     <string name="preferred_media_scanner_default">Default</string>
     <string name="preferred_media_scanner_system">System</string>
 
+    <string name="youtube_voice_search">Search YouTube by voice</string>
+    <string name="car_mic_confirm">Use the car microphone to search YouTube?</string>
+    <string name="car_mic_permission">Allow microphone access for SumiCar on your phone.</string>
+    <string name="car_mic_unavailable">Car microphone unavailable. Use Android 13 or later with a compatible head unit.</string>
+    <string name="speech_unavailable">Speech recognition unavailable. Check the speech service on your phone.</string>
+    <string name="speech_retry">Could not recognize speech. Please try again.</string>
     <string name="voice_search">Voice search</string>
     <string name="voice_control">Voice control</string>
     <string name="voice_control_fb">Floating button</string>

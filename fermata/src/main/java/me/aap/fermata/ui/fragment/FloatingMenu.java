@@ -30,6 +30,7 @@ public final class FloatingMenu {
 		TIKTOK(R.id.tiktok_fragment, R.drawable.tiktok, R.string.addon_name_tiktok),
 		BROWSER(R.id.web_browser_fragment, R.drawable.web, R.string.addon_name_web_browser),
 		BACK(R.id.nav_back, me.aap.utils.R.drawable.back, R.string.nav_back),
+		YOUTUBE_VOICE_SEARCH(R.id.youtube_voice_search, R.drawable.record_voice, R.string.youtube_voice_search),
 		FULLSCREEN(R.id.nav_fullscreen, R.drawable.fullscreen, R.string.nav_fullscreen),
 		SHORT_VIDEO(R.id.nav_short_video, R.drawable.short_video, R.string.short_video),
 		FOLDERS(R.id.folders_fragment, me.aap.utils.R.drawable.folder, R.string.folders),
@@ -63,7 +64,7 @@ public final class FloatingMenu {
 	}
 
 	static boolean enabled(SharedPreferences p, Action action, boolean car) {
-		return p.getBoolean(action.name(), action.primary() || action == Action.BACK || action == Action.FULLSCREEN ||
+		return p.getBoolean(action.name(), action.primary() || (car && action == Action.YOUTUBE_VOICE_SEARCH) || action == Action.BACK || action == Action.FULLSCREEN ||
 				action == Action.SHORT_VIDEO || action == Action.EXIT ||
 				(!car && (action == Action.BOOKMARKS || action == Action.REFRESH)));
 	}
@@ -162,6 +163,13 @@ public final class FloatingMenu {
 				case BACK -> {
 					if (web && !fragment.isRootPage()) b.addItem(action.id, action.icon, action.label)
 							.setHandler(i -> fragment.onBackPressed());
+				}
+				case YOUTUBE_VOICE_SEARCH -> {
+					if (AddonManager.get().hasAddon(R.id.youtube_fragment))
+						b.addItem(action.id, action.icon, action.label).setHandler(i -> {
+							a.post(a::startYoutubeVoiceSearch);
+							return true;
+						});
 				}
 				case FULLSCREEN -> {
 					if (web) b.addItem(action.id, action.icon, action.label).setHandler(i -> {

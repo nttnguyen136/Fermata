@@ -87,3 +87,12 @@ Thử khi xe đang đỗ hoặc dùng DHU. Mở YouTube trong SumiCar trên cả
 | `YOUTUBE_WEB_PAUSE`, `STALE_PAUSE_IGNORED` | WebView báo tạm dừng hoặc ứng dụng đã bỏ qua kết quả trả về muộn. Xem các sự kiện trước đó để tìm lệnh khởi đầu. |
 
 Bài kiểm tra `carYoutubeNextKeepsPlaying` dùng trang cục bộ với video tạo từ canvas. Bài kiểm tra đợi đồng hồ video mới tiến ít nhất 0,5 giây sau mỗi lần Next, đối chiếu mục đang phát trong phiên media rồi thử tạm dừng thủ công. Cần thử riêng dịch vụ YouTube thật qua DHU hoặc xe.
+
+## Tìm YouTube bằng giọng nói
+
+1. Trên điện thoại Android 13 trở lên, cấp quyền micrô cho SumiCar và kiểm tra dịch vụ nhận dạng giọng nói. Chọn **Cài đặt → Điều khiển bằng giọng nói → Ngôn ngữ** nếu muốn đổi ngôn ngữ nhận dạng. Phím tìm YouTube dùng được cả khi tắt chế độ tự động nhập bằng giọng nói.
+2. Trong **Cài đặt → Menu nổi → Ô tô**, bật hoặc sắp xếp **Tìm YouTube bằng giọng nói**. Mục này mặc định bật trên xe. Để dùng phím cứng, mở **Cài đặt → Tổ hợp phím**, chọn phím và kiểu nhấn rồi gán cùng tác vụ. Phím do Android Auto hoặc đầu xe giữ riêng có thể không gửi sự kiện đến SumiCar.
+3. Khi xe đang đỗ, mở menu nổi trên màn hình chiếu, chọn tác vụ và nói thẳng từ khóa. Thử từ tab YouTube và từ Trình duyệt. Nếu trang YouTube xin quyền dùng micrô, xác nhận trên màn hình xe để tìm bằng SumiCar.
+4. Để xác minh nguồn âm, đặt điện thoại ngoài tầm nghe của người nói và thử nói gần micrô xe. Thử theo chiều ngược lại với từ khóa khác. Kiểm tra hủy, im lặng, từ chối quyền, ngắt kết nối và tìm lần tiếp theo. Khi đang nhập văn bản, nếu nhận dạng lỗi, thử tiếp bằng bàn phím.
+
+Chỉ phiên Android Auto Projection có nguồn âm của đầu xe. Bản Auto độc lập chạy trên thiết bị dùng micrô hệ thống. Android Auto phải cung cấp luồng ghi âm và dịch vụ nhận dạng phải hỗ trợ [EXTRA_AUDIO_SOURCE](https://developer.android.com/reference/android/speech/RecognizerIntent#EXTRA_AUDIO_SOURCE). Dịch vụ bỏ qua tham số này có thể tự mở micrô điện thoại. Bài kiểm tra Waydroid dùng nguồn PCM mô phỏng nên không xác minh được lựa chọn micrô của dịch vụ thực.

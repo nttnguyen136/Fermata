@@ -28,6 +28,8 @@ import me.aap.fermata.FermataApplication;
 import me.aap.fermata.R;
 import me.aap.fermata.media.engine.BitmapCache;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
+import me.aap.fermata.ui.activity.VoiceCommand;
+import me.aap.fermata.auto.CarSpeechTestSupport;
 
 @RunWith(AndroidJUnit4.class)
 public class AutoNavigationTest {
@@ -101,6 +103,32 @@ public class AutoNavigationTest {
 	}
 
 	@Test
+	@androidx.test.filters.SdkSuppress(minSdkVersion = 33)
+	public void carSpeechStreamsPcmAndReleasesRecorder() throws Exception {
+		CarSpeechTestSupport.checkStream();
+	}
+
+	@Test
+	public void youtubeVoiceQueryFromBrowser() {
+		String query = "Đà Lạt & C++ #1";
+		WebTestSupport.withActivity(scenario -> {
+			WebTestSupport.await(scenario, a -> WebTestSupport.visibleWebView(a) != null, "opens WebView");
+			scenario.onActivity(a -> WebTestSupport.shortcut(a, R.id.web_browser_fragment));
+			WebTestSupport.await(scenario, a -> MainActivityDelegate.get(a).getActiveFragmentId() ==
+					R.id.web_browser_fragment && WebTestSupport.visibleWebView(a) != null, "opens browser");
+			scenario.onActivity(a -> MainActivityDelegate.get(a).showFragment(R.id.youtube_fragment,
+					new VoiceCommand(query, VoiceCommand.ACTION_FIND)));
+			WebTestSupport.await(scenario, a -> {
+				var web = WebTestSupport.visibleWebView(a);
+				if (web == null || web.getUrl() == null) return false;
+				Uri url = Uri.parse(web.getUrl());
+				return "/results".equals(url.getPath()) && "www.youtube.com".equals(url.getHost()) &&
+						query.equals(url.getQueryParameter("search_query"));
+			}, "opens encoded YouTube search");
+		});
+	}
+
+	@Test
 	public void standaloneAutoOpensYouTube() {
 		WebTestSupport.withActivity(scenario -> {
 			long deadline = SystemClock.uptimeMillis() + 15_000;
@@ -117,7 +145,7 @@ public class AutoNavigationTest {
 						a.findViewById(R.id.floating_button).performClick();
 						View menu = a.findViewById(R.id.nav_menu_view);
 						for (int id : new int[]{R.id.youtube_fragment, R.id.fpt_play_fragment, R.id.tiktok_fragment, R.id.nav_fullscreen,
-								R.id.web_browser_fragment, R.id.settings_fragment, R.id.nav_exit})
+								R.id.web_browser_fragment, R.id.youtube_voice_search, R.id.settings_fragment, R.id.nav_exit})
 							assertTrue(menu.findViewById(id).isShown());
 						assertNull(menu.findViewById(R.id.folders_fragment));
 						assertNull(menu.findViewById(R.id.bookmarks));

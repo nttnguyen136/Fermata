@@ -119,6 +119,12 @@
     <string name="preferred_media_scanner_default">Mặc định</string>
     <string name="preferred_media_scanner_system">Theo hệ thống</string>
 
+    <string name="youtube_voice_search">Tìm YouTube bằng giọng nói</string>
+    <string name="car_mic_confirm">Dùng micrô xe để tìm kiếm trên YouTube?</string>
+    <string name="car_mic_permission">Hãy cấp quyền micrô cho SumiCar trên điện thoại.</string>
+    <string name="car_mic_unavailable">Không dùng được micrô xe. Cần Android 13 trở lên và đầu xe tương thích.</string>
+    <string name="speech_unavailable">Không có dịch vụ nhận dạng giọng nói. Hãy kiểm tra trên điện thoại.</string>
+    <string name="speech_retry">Không nhận rõ giọng nói. Hãy thử lại.</string>
     <string name="voice_search">Tìm kiếm bằng giọng nói</string>
     <string name="voice_control">Điều khiển bằng giọng nói</string>
     <string name="voice_control_fb">Nút nhấn</string>

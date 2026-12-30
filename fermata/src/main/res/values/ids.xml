@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <item name="youtube_voice_search" type="id" />
     <item name="nav_short_video" type="id" />
     <item name="web_retry" type="id" />
     <item name="web_controls" type="id" />

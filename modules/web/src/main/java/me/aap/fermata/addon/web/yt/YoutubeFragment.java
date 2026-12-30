@@ -78,7 +78,7 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 			YoutubeChromeClient chromeClient = new YoutubeChromeClient(webView, videoView);
 			webView.init(addon, webClient, chromeClient);
 			registerListeners(a);
-			if (openRequestedHome(webView)) {
+			if (openRequestedPage(webView)) {
 				skipResumeSync = !isResumed();
 				return;
 			}
@@ -175,9 +175,9 @@ public class YoutubeFragment extends WebBrowserFragment implements FermataServic
 	@Override
 	public void onHiddenChanged(boolean hidden) {
 		// A shortcut takes precedence over transferring a video from another display.
-		boolean openingHome = homeRequested;
+		boolean openingPage = pendingNavigation != null;
 		super.onHiddenChanged(hidden);
-		if (!hidden && !openingHome) syncPlayback();
+		if (!hidden && !openingPage) syncPlayback();
 	}
 
 	private boolean ownsPlayback(MediaSessionCallback cb) {

@@ -608,7 +608,6 @@ public class SettingsFragment extends MainActivityFragment
 				o.pref = VOICE_CONTROL_LANG;
 				o.store = a.getPrefs();
 				o.formatSubtitle = true;
-				o.visibility = PrefCondition.create(a.getPrefs(), VOICE_CONTROl_ENABLED);
 			});
 		}
 

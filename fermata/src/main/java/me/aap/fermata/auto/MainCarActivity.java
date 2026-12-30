@@ -17,7 +17,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
-import android.os.OperationCanceledException;
 import android.os.SystemClock;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
@@ -132,7 +131,10 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 	public void onStop() {
 		if (findViewById(R.id.cursor) instanceof Cursor cursor) cursor.stop();
 		super.onStop();
-		getActivityDelegate().onSuccess(d -> d.getMediaSessionCallback().onCarScreenLeft());
+		getActivityDelegate().onSuccess(d -> {
+			d.cancelSpeechRecognition();
+			d.getMediaSessionCallback().onCarScreenLeft();
+		});
 	}
 
 	@Override
@@ -217,7 +219,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 					// Starting a new recognition can cancel an older request on this same field.
 					if (destroyed || request != inputRequest) return;
 					stopInput();
-					if (err instanceof OperationCanceledException) {
+					if (err != null && !(err instanceof CancellationException)) {
 						textWatcher = w;
 						editText.addTextChangedListener(w);
 						if (w instanceof OnEditorActionListener)

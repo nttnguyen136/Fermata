@@ -50,7 +50,7 @@ import me.aap.utils.ui.view.ToolBarView;
 @SuppressWarnings("unused")
 public class WebBrowserFragment extends MainActivityFragment
 		implements OverlayMenu.SelectionHandler, MainActivityListener {
-	protected boolean homeRequested;
+	protected Object pendingNavigation;
 
 	@Override
 	public int getFragmentId() {
@@ -77,7 +77,7 @@ public class WebBrowserFragment extends MainActivityFragment
 		FermataChromeClient chromeClient = new FermataChromeClient(webView, fullScreenView);
 		webView.init(addon, webClient, chromeClient);
 		Bundle history = savedInstanceState == null ? null : savedInstanceState.getBundle("webHistory");
-		if (!openRequestedHome(webView)) {
+		if (!openRequestedPage(webView)) {
 			// WebView can restore a page without calling shouldOverrideUrlLoading.
 			if (history != null && !addon.allowsUrl(savedInstanceState.getString("webHistoryUrl"))) {
 				webView.loadUrl(addon.getHomeUrl());
@@ -133,7 +133,7 @@ public class WebBrowserFragment extends MainActivityFragment
 	public void onHiddenChanged(boolean hidden) {
 		super.onHiddenChanged(hidden);
 		if (!hidden) {
-			openRequestedHome(getWebView());
+			openRequestedPage(getWebView());
 			return;
 		}
 		FermataWebView web = getWebView();
@@ -177,19 +177,25 @@ public class WebBrowserFragment extends MainActivityFragment
 
 	@Override
 	public void setInput(Object input) {
-		if (input == FloatingMenu.OPEN_HOME) {
+		if (input == FloatingMenu.OPEN_HOME || input instanceof VoiceCommand) {
 			// showFragment supplies input before creating or showing the target view.
-			homeRequested = true;
-			if (!isHidden()) openRequestedHome(getWebView());
+			pendingNavigation = input;
+			if (!isHidden()) openRequestedPage(getWebView());
 		} else {
 			loadUrl(input.toString());
 		}
 	}
 
-	protected boolean openRequestedHome(FermataWebView web) {
-		if (!homeRequested || web == null || web.getWebChromeClient() == null) return false;
-		homeRequested = false;
-		web.loadUrl(web.getAddon().getHomeUrl());
+	protected boolean openRequestedPage(FermataWebView web) {
+		if (pendingNavigation == null || web == null || web.getWebChromeClient() == null) return false;
+		Object request = pendingNavigation;
+		pendingNavigation = null;
+		if (request instanceof VoiceCommand cmd) {
+			web.getWebChromeClient().exitFullScreen();
+			voiceCommand(cmd);
+		} else {
+			web.loadUrl(web.getAddon().getHomeUrl());
+		}
 		return true;
 	}
 
