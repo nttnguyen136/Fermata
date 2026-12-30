@@ -75,10 +75,10 @@ def disposable_phone(temp):
     command = [sys.executable, "scripts/emulator.py"]
     env = dict(os.environ, XDG_CACHE_HOME=str(temp))
     try:
-        subprocess.run([*command, "start"], env=env, check=True)
+        subprocess.run([*command, "start", "--backend", "avd"], env=env, check=True)
         yield (temp / "sumicar/avds/serial").read_text().strip()
     finally:
-        subprocess.run([*command, "stop"], env=env, check=True)
+        subprocess.run([*command, "stop", "--backend", "avd"], env=env, check=True)
 
 
 def test_release(bundle, code, previous, previous_code):
@@ -104,7 +104,7 @@ def test_release(bundle, code, previous, previous_code):
         results["passed"].append("upgrade and playback")
         write_json(summary, results)
         for flavor, orientation in SUITES.items():
-            subprocess.run([sys.executable, "scripts/emulator.py", "test", "--serial", serial,
+            subprocess.run([sys.executable, "scripts/emulator.py", "test", "--backend", "avd", "--serial", serial,
                             "--flavor", flavor, "--orientation", orientation],
                            env=dict(os.environ, SUMICAR_TEST_REPORTS=str(report)), check=True)
             results["passed"].append(f"{flavor} {orientation}")

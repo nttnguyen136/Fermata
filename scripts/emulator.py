@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manage a dedicated, disposable phone AVD and run SumiCar instrumentation."""
+"""Manage Waydroid or a disposable phone AVD and run SumiCar instrumentation."""
 import argparse
 import contextlib
 import os
@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 import time
+
+import waydroid_device
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk")
@@ -31,7 +33,26 @@ def adb(serial, *args, check=True):
 
 def devices():
     lines = subprocess.check_output([ADB, "devices"], text=True, timeout=15).splitlines()
-    return [line.split()[0] for line in lines if line.startswith("emulator-")]
+    return [fields[0] for line in lines if len(fields := line.split()) >= 2 and fields[1] == "device"]
+
+
+def select_device(backend, serial=None):
+    if backend == "waydroid":
+        local = waydroid_device.address(waydroid_device.wake())
+        matches = []
+        if local in devices() and adb(local, "shell", "getprop", "waydroid.tools_version", check=False):
+            matches.append(local)
+    else:
+        if not serial and STATE.exists():
+            serial = STATE.read_text().strip()
+        matches = [device for device in devices() if device.startswith("emulator-")]
+    if serial:
+        if serial not in matches:
+            raise RuntimeError(f"{serial} is not a connected {backend} device")
+        return serial
+    if len(matches) > 1:
+        raise RuntimeError(f"Multiple {backend} devices. Select one with --serial")
+    return matches[0] if matches else None
 
 
 def free_port():
@@ -141,6 +162,9 @@ def stop():
 def orientation(serial):
     config = adb(serial, "shell", "dumpsys", "window", "displays")
     match = re.search(r"overrideConfig=\{[^\n]*?\b(port|land)\b", config)
+    size = re.search(r"\bcur=(\d+)x(\d+)", config)
+    if not match and size:
+        return "landscape" if int(size[1]) > int(size[2]) else "portrait"
     return {"port": "portrait", "land": "landscape"}.get(match[1]) if match else None
 
 
@@ -177,16 +201,16 @@ def rotate(serial, direction):
 
 
 def test(args):
-    serial = args.serial or os.environ.get("ANDROID_SERIAL")
-    if not serial and STATE.exists():
-        serial = STATE.read_text().strip()
+    serial = select_device(args.backend, args.serial or os.environ.get("ANDROID_SERIAL"))
     if not serial:
-        connected = devices()
-        if len(connected) == 1:
-            serial = connected[0]
-    if not serial or serial not in devices():
-        raise RuntimeError("Start the managed emulator or select a running emulator with --serial")
+        raise RuntimeError(f"Run python3 scripts/emulator.py start --backend {args.backend} first")
     wait_ready(serial)
+    session = waydroid_device.setup(adb, serial) if args.backend == "waydroid" else contextlib.nullcontext()
+    with session:
+        run_tests(args, serial)
+
+
+def run_tests(args, serial):
     directions = ["portrait", "landscape"] if args.orientation == "both" else [args.orientation]
     failed = []
     for direction in directions:
@@ -209,11 +233,14 @@ def test(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("start").add_argument("--image", default=IMAGE)
+    launch = commands.add_parser("start")
+    launch.add_argument("--image")
     commands.add_parser("check-release-space")
     commands.add_parser("check-release-image")
-    commands.add_parser("stop")
+    shutdown = commands.add_parser("stop")
     run = commands.add_parser("test")
+    for command in (launch, shutdown, run):
+        command.add_argument("--backend", choices=("waydroid", "avd"), default="waydroid")
     run.add_argument("--serial")
     run.add_argument("--tests", default="", help="Comma-separated test method names")
     run.add_argument("--flavor", choices=("mobile", "auto"), default="mobile")
@@ -221,7 +248,15 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         if args.command == "start":
-            start(args.image)
+            if args.backend == "avd":
+                start(args.image or IMAGE)
+            elif args.image:
+                parser.error("--image requires --backend avd")
+            else:
+                serial = waydroid_device.start(ADB)
+                select_device("waydroid", serial)
+                wait_ready(serial)
+                print(serial)
         elif args.command == "check-release-space":
             check_release_avd()
         elif args.command == "check-release-image":
@@ -229,7 +264,10 @@ if __name__ == "__main__":
                 raise RuntimeError(f"Install {IMAGE} with sdkmanager")
             print(f"OK    {IMAGE}")
         elif args.command == "stop":
-            stop()
+            if args.backend == "avd":
+                stop()
+            else:
+                waydroid_device.stop(ADB)
         else:
             test(args)
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:

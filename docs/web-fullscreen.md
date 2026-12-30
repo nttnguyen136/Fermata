@@ -55,17 +55,21 @@ Khi chọn **Làm mới**, WebView ghi nhận âm lượng của video đang ph�
 
 ## Chạy kiểm thử trên Linux
 
-Cần JDK 17, Python 3.10+, KVM, Android SDK và công cụ build theo [hướng dẫn phát hành](../RELEASE.md#thiết-lập-máy-linux). Đặt `ANDROID_HOME` nếu SDK nằm ngoài `~/Android/Sdk`. Cài ảnh máy ảo một lần nếu thiếu.
+Trên Linux x86-64, các lệnh kiểm thử cục bộ mặc định dùng [Waydroid](https://docs.waydro.id/) và Android WebView. Cần JDK 17, Python 3.10+, Android SDK có platform-tools, systemd người dùng và Weston. Đặt `ANDROID_HOME` nếu SDK nằm ngoài `~/Android/Sdk`. Máy đã kiểm chứng dùng Waydroid 1.6.3, Android 13 và Weston 14.
+
+Cài Waydroid theo hướng dẫn của bản phân phối và khởi tạo bằng `sudo waydroid init`. Trên máy mới, mở Waydroid với giao diện đồ họa một lần, kết nối `adb connect IP:5555` với IP từ `waydroid status` và cho phép máy tính kiểm thử khi Android hỏi. Dừng phiên đồ họa bằng `waydroid session stop` nếu muốn dùng Weston chạy nền.
 
 ```bash
-sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
 python3 scripts/emulator.py start
 python3 scripts/emulator.py test --orientation both
+python3 scripts/emulator.py test --flavor auto --orientation landscape
 python3 scripts/emulator.py stop
 ```
 
-- `start` kiểm tra dung lượng, chọn cặp cổng trống, tạo máy ảo riêng dưới thư mục cache của người dùng và chờ Android khởi động, mở khóa, sẵn sàng cài APK. Có thể chọn ảnh đã cài với `--image 'system-images;android-36;google_apis_playstore;x86_64'` khi tạo máy mới. Xem `emulator.log` trong `${XDG_CACHE_HOME:-$HOME/.cache}/sumicar/avds/` nếu khởi động lỗi.
-- `test` nhận `--orientation portrait`, `landscape`, `both` hoặc `current`. Dùng `--serial emulator-5554` để chọn máy ảo đang chạy. Công cụ xác nhận hướng hiển thị thực tế và khôi phục cài đặt xoay khi kết thúc. `stop` chỉ dừng và xóa AVD riêng. Dữ liệu trong AVD đó sẽ mất.
+- `start` mở Weston và Waydroid nếu chưa có phiên, tự kết nối ADB và kiểm tra thuộc tính `waydroid.tools_version`. Khi gặp lỗi, xem `journalctl --user -u fermata-weston -u fermata-waydroid`. Lệnh `stop` chỉ dừng phiên do công cụ quản lý và giữ dữ liệu Waydroid. Gradle gỡ bản debug sau kiểm thử.
+- `test` nhận `--orientation portrait`, `landscape`, `both` hoặc `current`. Công cụ tạm dùng 720 × 1280 ở 320 dpi, kiểm tra hướng và khôi phục cấu hình khi kết thúc. Với ADB qua TCP, dùng trình chạy tích hợp của Gradle và kiểm tra đúng serial cùng phiên bản Android trong XML.
+- Nếu Docker chặn truy cập web từ Waydroid, có thể cài tệp thực thi của gói Ubuntu `tinyproxy-bin` vào `~/.local/opt/fermata/tinyproxy`. Khi tệp này có mặt và Android chưa có proxy, `test` dùng proxy trên loopback qua `adb reverse` trong thời gian chạy, rồi gỡ chuyển tiếp và cấu hình tạm. Không cần đổi chính sách tường lửa.
+- Để dùng AVD riêng, cài KVM và chạy `sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'`. Thêm `--backend avd` sau từng lệnh `start`, `test` và `stop`. Có thể chọn ảnh khác với `start --backend avd --image 'system-images;android-36;google_apis_playstore;x86_64'`. Lệnh `stop --backend avd` xóa AVD riêng cùng dữ liệu của nó. Quy trình phát hành vẫn tạo AVD riêng.
 - [CI](../.github/workflows/mobile-checks.yml) chạy cùng lệnh kiểm thử trên AVD của runner. [Trình kiểm tra JUnit](../scripts/test-phone-navigation.py) đối chiếu mọi phương thức `@Test` của [PhoneNavigationTest](../fermata/src/androidTestMobile/java/me/aap/fermata/ui/PhoneNavigationTest.java) với XML mới đúng thiết bị. Thiếu, trùng, bỏ qua hoặc lỗi đều khiến lượt chạy thất bại.
 - Dùng `python3 -m unittest discover -s scripts/tests` để kiểm tra công cụ trên máy phát triển. Xem [kiểm thử Projection](android-auto.md#kiểm-thử-android-auto) cho điện thoại kết nối DHU hoặc xe.
 
@@ -73,7 +77,7 @@ Khi viết test chạm vào nút, dùng `WebTestSupport.awaitTouchable` để ch
 
 ### Tách lỗi phụ thuộc trạng thái
 
-Dùng cùng AVD để chạy riêng một ca, chạy nhóm trong cùng phiên và chạy trọn bộ. Trình chạy kiểm tra tên trước khi build, đối chiếu XML với danh sách yêu cầu và từ chối kết quả thiếu, thừa, trùng, bỏ qua hoặc sai thiết bị. JUnit quyết định thứ tự trong nhóm.
+Dùng cùng thiết bị để chạy riêng một ca, chạy nhóm trong cùng phiên và chạy trọn bộ. Trình chạy kiểm tra tên trước khi build, đối chiếu XML với danh sách yêu cầu và từ chối kết quả thiếu, thừa, trùng, bỏ qua hoặc sai thiết bị. JUnit quyết định thứ tự trong nhóm.
 
 ```bash
 python3 scripts/emulator.py test --orientation portrait --tests reloadRestoresVideoSound

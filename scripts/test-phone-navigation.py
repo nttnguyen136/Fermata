@@ -13,7 +13,7 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 
-from emulator import ADB, ROOT, devices, wait_ready
+from emulator import ADB, ROOT, select_device, wait_ready
 
 FLAVOR = os.environ.get("SUMICAR_FLAVOR", "mobile")
 if FLAVOR not in ("mobile", "auto"):
@@ -86,16 +86,24 @@ def metrics(lines):
     return {"events": counters, "cycles_completed": cycles, "latency_ms": summary}
 
 
+def platform_options(serial):
+    if serial.startswith("emulator-"):
+        return serial, []
+    # The default AGP runner can fail a successful TCP device run. The built-in
+    # platform records the sanitized serial and Android release together.
+    release = subprocess.check_output([ADB, "-s", serial, "shell", "getprop", "ro.build.version.release"],
+                                      text=True, timeout=10).strip()
+    return serial.replace(":", "_") + " - " + release, ["-Pandroid.experimental.androidTest.builtin_test_platform=true"]
+
+
 def run():
-    serial = os.environ.get("ANDROID_SERIAL")
+    requested = os.environ.get("ANDROID_SERIAL")
+    backend = "avd" if requested and requested.startswith("emulator-") else "waydroid"
+    serial = select_device(backend, requested)
     if not serial:
-        available = devices()
-        if len(available) != 1:
-            raise ValueError("Select one emulator with ANDROID_SERIAL")
-        serial = available[0]
-    if serial not in devices():
-        raise ValueError(f"Expected a connected emulator, got {serial}")
+        raise ValueError("Start a test device with scripts/emulator.py start")
     wait_ready(serial)
+    report_device, platform = platform_options(serial)
     expected, options = selection(required_tests(), os.environ.get("SUMICAR_TESTS", ""))
     orientation = os.environ.get("SUMICAR_ORIENTATION", "current")
     if orientation not in ("current", "portrait", "landscape"):
@@ -125,7 +133,7 @@ def run():
         try:
             started = time.time_ns()
             result = subprocess.run(["./gradlew", f":fermata:connected{FLAVOR.title()}DebugAndroidTest",
-                                     "-PABI=x86_64", *options_for_run],
+                                     "-PABI=x86_64", *platform, *options_for_run],
                                     cwd=ROOT, env=dict(os.environ, ANDROID_SERIAL=serial))
         finally:
             logger.terminate()
@@ -143,7 +151,7 @@ def run():
         if file.stat().st_mtime_ns >= started:
             reports.append(shutil.copy2(file, destination / file.name))
     try:
-        validate(reports, serial, expected)
+        validate(reports, report_device, expected)
         result.check_returncode()
         if "fullscreenSurvivesFiftyCycles" in expected and data["cycles_completed"] != 50:
             raise ValueError("Incomplete fullscreen cycles")

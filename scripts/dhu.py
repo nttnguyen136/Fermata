@@ -32,7 +32,9 @@ def environment():
 def phone(serial):
     output = subprocess.check_output([ADB, "devices"], text=True)
     phones = [fields[0] for line in output.splitlines() if len(fields := line.split()) == 2
-              and fields[1] == "device" and not fields[0].startswith("emulator-")]
+              and fields[1] == "device" and not fields[0].startswith("emulator-")
+              and not (fields[0].endswith(":5555") and
+                       adb(fields[0], "shell", "getprop", "waydroid.tools_version", check=False))]
     if serial is None and len(phones) == 1:
         serial = phones[0]
     if serial not in phones or adb(serial, "shell", "getprop", "ro.kernel.qemu") == "1":

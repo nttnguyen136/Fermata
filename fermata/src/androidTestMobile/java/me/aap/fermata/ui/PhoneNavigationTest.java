@@ -104,7 +104,7 @@ public class PhoneNavigationTest {
 				scenario.onActivity(a -> {
 					WebView web = visibleWebView(a);
 					web.loadUrl(target);
-					web.evaluateJavascript("""
+					web.evaluateJavascript(String.format("""
 							const target = '%s';
 							const link = document.createElement('a');
 							link.href = target;
@@ -112,7 +112,7 @@ public class PhoneNavigationTest {
 							setTimeout(() => window.open(target, '_blank'), 100);
 							setTimeout(() => location.replace(target), 200);
 							setTimeout(() => document.title = 'Still here', 500);
-							""".formatted(target), null);
+							""", target), null);
 				});
 				await(scenario, a -> selected(a, tab) && onPage(a, FIRST_PAGE) &&
 						"Still here".equals(visibleWebView(a).getTitle()), "keeps the same page and tab");
@@ -171,7 +171,14 @@ public class PhoneNavigationTest {
 			await(scenario, a -> MainActivityDelegate.get(a).isVideoMode(), "enters fullscreen");
 			// Stall only the local test page. The Android UI must remain interactive.
 			scenario.onActivity(a -> visibleWebView(a).evaluateJavascript(
-					"(()=>{const end=performance.now()+9000; while(performance.now()<end){} })()", null));
+					"""
+					document.title = 'Stalling';
+					const deadline = performance.now() + 9000;
+					while (performance.now() < deadline) {}
+					document.title = 'Recovered';
+					""", null));
+			// The renderer watchdog needs an input event while the page is blocked.
+			await(scenario, a -> "Stalling".equals(visibleWebView(a).getTitle()), "starts renderer stall");
 			tapCenter(scenario);
 			await(scenario, a -> a.findViewById(R.id.web_retry) != null, "offers to reopen stalled page");
 			await(scenario, a -> a.findViewById(R.id.web_retry) == null, "clears prompt after recovery");
@@ -492,8 +499,12 @@ public class PhoneNavigationTest {
 			scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED);
 			await(scenario, a -> a.findViewById(R.id.web_controls) == null, "detaches controls on pause");
 			scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
-			await(scenario, a -> a.findViewById(R.id.web_controls) != null &&
-					a.findViewById(R.id.web_exit).getWidth() > 0, "restores CSS fullscreen");
+			// The first player state arrives asynchronously after the overlay is attached.
+			await(scenario, a -> {
+				TextView speed = a.findViewById(R.id.web_speed);
+				return a.hasWindowFocus() && speed != null && speed.isShown() && speed.length() > 0 &&
+						a.findViewById(R.id.web_exit).getWidth() > 0;
+			}, "restores CSS fullscreen and receives player state");
 			scenario.onActivity(a -> web[0].evaluateJavascript("""
 					document.title = 'busy';
 					setTimeout(() => {
@@ -504,7 +515,7 @@ public class PhoneNavigationTest {
 					""", null));
 			await(scenario, a -> "busy".equals(web[0].getTitle()), "starts busy script");
 			tapBackdrop(scenario);
-			scenario.onActivity(a -> assertTrue(!a.findViewById(R.id.web_panel).isShown()));
+			await(scenario, a -> !a.findViewById(R.id.web_panel).isShown(), "hides controls while busy");
 			tapBackdrop(scenario);
 			tap(awaitTouchable(scenario, R.id.web_exit));
 			await(scenario, a -> !MainActivityDelegate.get(a).isVideoMode() &&
@@ -678,7 +689,7 @@ public class PhoneNavigationTest {
 							setInterval(() => canvas.getContext('2d').fillRect(0, 0, 80, 80), 100);
 							video.onplaying = () => document.title = 'playing';
 							video.play();
-							let exits = 0, enteredAt;
+							let exits = 0, enteredAt, exitRequested = false;
 							// After exit the site switches layouts without the Fullscreen API.
 							player.onclick = () => {
 							  if (!exits) player.requestFullscreen();
@@ -693,6 +704,9 @@ public class PhoneNavigationTest {
 							      document.title = 'expanded';
 							  } else if (enteredAt != null) {
 							    enteredAt = null;
+							    // A viewport resize during entry is not a rescue-button exit.
+							    if (!exitRequested) return;
+							    exitRequested = false;
 							    const button = player.querySelector('button');
 							    button.replaceWith(button.cloneNode(true));
 							    player.style.cssText = "transform:scale(1);transition:all 0.2s";
@@ -717,6 +731,10 @@ public class PhoneNavigationTest {
 					tapBackdrop(scenario);
 					await(scenario, a -> a.findViewById(R.id.web_panel).isShown(), "non-seekable live controls return");
 					String expected = "inline" + (i + 1);
+					AtomicBoolean armed = new AtomicBoolean();
+					scenario.onActivity(a -> web[0].evaluateJavascript("exitRequested = true",
+							result -> armed.set("true".equals(result))));
+					await(scenario, a -> armed.get(), "arms inline playback check");
 					tap(awaitTouchable(scenario, R.id.web_rescue));
 					await(scenario, a -> expected.equals(web[0].getTitle()) && web[0].isShown() &&
 							!MainActivityDelegate.get(a).isVideoMode(), "returns to inline playback");
@@ -1193,10 +1211,10 @@ public class PhoneNavigationTest {
 			await(scenario, a -> a.findViewById(R.id.floating_button).isShown(), "shows menu button");
 			scenario.onActivity(a -> shortcut(a, R.id.settings_fragment));
 			await(scenario, a -> settingsPage(a, R.string.settings), "opens Settings");
-			scenario.onActivity(a -> preference(a, a.getString(R.string.key_bindings)).performClick());
+			clickPreference(scenario, getInstrumentation().getTargetContext().getString(R.string.key_bindings));
 			await(scenario, a -> settingsPage(a, R.string.key_bindings), "opens key bindings");
 			var key = Key.MEDIA_PLAY_PAUSE;
-			scenario.onActivity(a -> preference(a, key.name()).performClick());
+			clickPreference(scenario, key.name());
 			await(scenario, a -> preference(a, a.getString(R.string.key_on_dbl_click)) != null,
 					"shows double click binding");
 			var pref = key.getDblActionPref();
@@ -1226,6 +1244,18 @@ public class PhoneNavigationTest {
 				scenario.onActivity(a -> Key.getPrefs().applyIntPref(pref, original));
 			}
 		});
+	}
+
+	private static void clickPreference(ActivityScenario<MainActivity> scenario, String label) {
+		await(scenario, a -> {
+			RecyclerView list = a.findViewById(me.aap.utils.R.id.prefs_list_view);
+			if (list == null || list.isLayoutRequested() || list.isComputingLayout()) return false;
+			View row = preference(a, label);
+			if (row != null && row.isShown() && row.isEnabled()) return row.performClick();
+			// RecyclerView only binds rows near the viewport, especially on short displays.
+			if (list.canScrollVertically(1)) list.scrollBy(0, Math.max(1, list.getHeight() / 2));
+			return false;
+		}, "clicks preference " + label);
 	}
 
 	private static View preference(MainActivity a, String label) {

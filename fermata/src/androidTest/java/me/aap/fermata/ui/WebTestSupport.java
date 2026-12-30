@@ -17,7 +17,9 @@ import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -33,9 +35,16 @@ final class WebTestSupport {
 		return web != null && String.valueOf(web.getTitle()).startsWith(prefix);
 	}
 
+	private static String readText(InputStream input) throws IOException {
+		var output = new ByteArrayOutputStream();
+		byte[] buffer = new byte[8192];
+		for (int n; (n = input.read(buffer)) != -1; ) output.write(buffer, 0, n);
+		return output.toString(StandardCharsets.UTF_8.name());
+	}
+
 	static String asset(String name) {
 		try (var input = getInstrumentation().getContext().getAssets().open(name)) {
-			return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+			return readText(input);
 		} catch (IOException e) {
 			throw new AssertionError(e);
 		}
@@ -128,10 +137,10 @@ final class WebTestSupport {
 	}
 
 	private static void navigateYouTube(ActivityScenario<MainActivity> scenario, String path) {
-		scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""
+		scenario.onActivity(a -> visibleWebView(a).evaluateJavascript(String.format("""
 				history.pushState({}, '', '%s');
 				window.dispatchEvent(new Event('yt-navigate-finish'));
-				""".formatted(path), null));
+				""", path), null));
 	}
 
 	static void checkFullscreen() {
@@ -147,7 +156,7 @@ final class WebTestSupport {
 			await(scenario, a -> a.findViewById(R.id.web_controls) != null && visibleWebView(a) != null,
 					"expands video from the menu");
 			for (String size : new String[]{"320,180", "180,320", "320,240"}) {
-				scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""
+				scenario.onActivity(a -> visibleWebView(a).evaluateJavascript(String.format("""
 						(() => {
 						  size(%s);
 						  const checkSize = setInterval(() => {
@@ -160,7 +169,7 @@ final class WebTestSupport {
 						    document.title = 'fit-%s';
 						  }, 50);
 						})()
-						""".formatted(size, size), null));
+						""", size, size), null));
 				await(scenario, a -> title(a, "fit-" + size), "fits " + size);
 			}
 			scenario.onActivity(a -> visibleWebView(a).evaluateJavascript("""
@@ -234,7 +243,7 @@ final class WebTestSupport {
 						var fd = getInstrumentation().getUiAutomation().executeShellCommand("screencap -p " + file);
 						try (var stream = new ParcelFileDescriptor.AutoCloseInputStream(fd)) {
 							Log.e("SumicarVideo", "Failure screenshot " + file + " " +
-									new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+									readText(stream));
 						}
 					}
 				} catch (Exception error) {
