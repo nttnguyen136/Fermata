@@ -29,6 +29,7 @@ import me.aap.fermata.R;
 import me.aap.fermata.media.engine.BitmapCache;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.VoiceCommand;
+import me.aap.fermata.ui.activity.YoutubeVoicePanelTestSupport;
 import me.aap.fermata.auto.CarSpeechTestSupport;
 
 @RunWith(AndroidJUnit4.class)
@@ -109,13 +110,42 @@ public class AutoNavigationTest {
 	}
 
 	@Test
-	public void youtubeVoiceQueryFromBrowser() {
-		String query = "Đà Lạt & C++ #1";
+	public void youtubeVoicePanel() {
 		WebTestSupport.withActivity(scenario -> {
 			WebTestSupport.await(scenario, a -> WebTestSupport.visibleWebView(a) != null, "opens WebView");
-			scenario.onActivity(a -> WebTestSupport.shortcut(a, R.id.web_browser_fragment));
-			WebTestSupport.await(scenario, a -> MainActivityDelegate.get(a).getActiveFragmentId() ==
-					R.id.web_browser_fragment && WebTestSupport.visibleWebView(a) != null, "opens browser");
+			scenario.onActivity(a -> {
+				var delegate = MainActivityDelegate.get(a);
+				var web = WebTestSupport.visibleWebView(a);
+				delegate.confirmYoutubeVoiceSearch(web);
+				assertTrue(a.findViewById(R.id.voice_action).isShown());
+				delegate.onBackPressed();
+				assertNull(a.findViewById(R.id.voice_action));
+				delegate.confirmYoutubeVoiceSearch(web);
+				a.findViewById(R.id.voice_cancel).performClick();
+				assertNull(a.findViewById(R.id.voice_action));
+				YoutubeVoicePanelTestSupport.checkListening(a.findViewById(R.id.main_activity));
+			});
+		});
+	}
+
+	@Test
+	public void youtubeVoiceQueryFromBrowser() {
+		checkYoutubeVoiceQuery("Đà Lạt & C++ #1", true);
+	}
+
+	@Test
+	public void youtubeVoiceQueryOnCurrentTab() {
+		checkYoutubeVoiceQuery("Mở nhạc thiếu nhi", false);
+	}
+
+	private void checkYoutubeVoiceQuery(String query, boolean fromBrowser) {
+		WebTestSupport.withActivity(scenario -> {
+			WebTestSupport.await(scenario, a -> WebTestSupport.visibleWebView(a) != null, "opens WebView");
+			if (fromBrowser) {
+				scenario.onActivity(a -> WebTestSupport.shortcut(a, R.id.web_browser_fragment));
+				WebTestSupport.await(scenario, a -> MainActivityDelegate.get(a).getActiveFragmentId() ==
+						R.id.web_browser_fragment && WebTestSupport.visibleWebView(a) != null, "opens browser");
+			}
 			scenario.onActivity(a -> MainActivityDelegate.get(a).showFragment(R.id.youtube_fragment,
 					new VoiceCommand(query, VoiceCommand.ACTION_FIND)));
 			WebTestSupport.await(scenario, a -> {

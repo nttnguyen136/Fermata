@@ -14,7 +14,6 @@ import me.aap.fermata.addon.web.FermataWebView;
 import me.aap.fermata.media.service.MediaSessionCallback;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.view.VideoView;
-import me.aap.utils.ui.UiUtils;
 
 import static android.support.v4.media.session.PlaybackStateCompat.STATE_PAUSED;
 import static android.support.v4.media.session.PlaybackStateCompat.STATE_PLAYING;
@@ -42,11 +41,14 @@ public class YoutubeChromeClient extends FermataChromeClient {
 		var origin = request.getOrigin();
 		request.deny();
 		if (!web.isShown() || !"https".equals(origin.getScheme()) || !FermataWebClient.isYoutubeUri(origin)) return;
-		UiUtils.showQuestion(web.getContext(), R.string.youtube_voice_search,
-				R.string.car_mic_confirm, R.drawable.record_voice).onSuccess(v -> a.post(() -> {
-			if (web.isShown() && a.getActiveFragmentId() == R.id.youtube_fragment)
-				a.startYoutubeVoiceSearch();
-		}));
+		// Dismiss only YouTube's own voice dialog, never an unrelated page prompt.
+		web.evaluateJavascript("""
+				document.querySelector(
+					'ytd-voice-search-dialog-renderer #exit-button button, ' +
+					'ytm-voice-search-dialog-renderer .close-button, ' +
+					'.ytVoiceSearchDialogViewModelCloseButton button')?.click()
+				""", null);
+		if (a.getActiveFragmentId() == R.id.youtube_fragment) a.confirmYoutubeVoiceSearch(web);
 	}
 
 	@Override

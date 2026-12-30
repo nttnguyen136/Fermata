@@ -117,6 +117,10 @@
     <string name="preferred_media_scanner_system">System</string>
 
     <string name="youtube_voice_search">Search YouTube by voice</string>
+    <string name="voice_start">Use microphone</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_prompt">Speak your search terms</string>
+    <string name="voice_searching">Searching…</string>
     <string name="car_mic_confirm">Use the car microphone to search YouTube?</string>
     <string name="car_mic_permission">Allow microphone access for SumiCar on your phone.</string>
     <string name="car_mic_unavailable">Car microphone unavailable. Use Android 13 or later with a compatible head unit.</string>

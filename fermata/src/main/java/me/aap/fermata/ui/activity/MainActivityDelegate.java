@@ -178,6 +178,7 @@ public class MainActivityDelegate extends ActivityDelegate
 	private boolean videoMode;
 	private int brightness = 255;
 	private SpeechListener speechListener;
+	private YoutubeVoicePanel micConfirmation;
 	private VoiceCommandHandler voiceCommandHandler;
 
 	public MainActivityDelegate(AppActivity activity, FermataServiceUiBinder binder) {
@@ -429,7 +430,7 @@ public class MainActivityDelegate extends ActivityDelegate
 		handler.close();
 		getMediaServiceBinder().getMediaSessionCallback().removeAssistant(this);
 		getPrefs().removeBroadcastListener(this);
-		if (speechListener != null) speechListener.destroy();
+		cancelSpeechRecognition();
 
 		for (FermataAddon addon : AddonManager.get().getAddons()) {
 			if (addon instanceof FermataActivityAddon)
@@ -869,9 +870,25 @@ public class MainActivityDelegate extends ActivityDelegate
 			voiceSearch(getCurrentFocus());
 	}
 
+	public void confirmYoutubeVoiceSearch(View web) {
+		if (micConfirmation != null || speechListener != null) return;
+		micConfirmation = new YoutubeVoicePanel(findViewById(R.id.main_activity), this::cancelSpeechRecognition);
+		micConfirmation.confirm(() -> {
+			cancelSpeechRecognition();
+			if (web.isShown() && getActiveFragmentId() == R.id.youtube_fragment) startYoutubeVoiceSearch();
+		});
+	}
+
+	@Override
+	public void onBackPressed() {
+		if (micConfirmation != null || (speechListener != null && speechListener.panel != null)) {
+			cancelSpeechRecognition();
+		} else super.onBackPressed();
+	}
+
 	public void startYoutubeVoiceSearch() {
 		if (!AddonManager.get().hasAddon(R.id.youtube_fragment)) return;
-		startSpeechRecognizer().onSuccess(q -> searchYoutube(q.get(0)));
+		startSpeechRecognizer(null, false, true).onSuccess(q -> searchYoutube(q.get(0)));
 	}
 
 	private void searchYoutube(String query) {
@@ -879,6 +896,10 @@ public class MainActivityDelegate extends ActivityDelegate
 	}
 
 	public void cancelSpeechRecognition() {
+		if (micConfirmation != null) {
+			micConfirmation.close();
+			micConfirmation = null;
+		}
 		if (speechListener != null) speechListener.destroy();
 	}
 
@@ -903,6 +924,11 @@ public class MainActivityDelegate extends ActivityDelegate
 	}
 
 	public FutureSupplier<List<String>> startSpeechRecognizer(String locale, boolean textInput) {
+		return startSpeechRecognizer(locale, textInput, false);
+	}
+
+	private FutureSupplier<List<String>> startSpeechRecognizer(String locale, boolean textInput,
+			boolean youtube) {
 		boolean projected = getAppActivity() instanceof MainCarActivity;
 		if (projected && VERSION.SDK_INT < VERSION_CODES.TIRAMISU) {
 			showAlert(getContext(), R.string.car_mic_unavailable);
@@ -929,7 +955,7 @@ public class MainActivityDelegate extends ActivityDelegate
 			i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
 			i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
 			i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-			speechListener = new SpeechListener(p, textInput);
+			speechListener = new SpeechListener(p, textInput, youtube && getAppActivity().isCarActivity());
 			speechListener.start(i);
 			return p;
 		});
@@ -1298,12 +1324,19 @@ public class MainActivityDelegate extends ActivityDelegate
 		private PlaybackStateCompat playbackState;
 		private CarSpeechInput carInput;
 		private boolean menuShown;
+		private final YoutubeSpeechFallback fallback;
+		private YoutubeVoicePanel panel;
 
-		private SpeechListener(Promise<List<String>> promise, boolean textInput) {
+		private SpeechListener(Promise<List<String>> promise, boolean textInput, boolean youtube) {
 			this.promise = promise;
 			this.textInput = textInput;
 			recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
 			recognizer.setRecognitionListener(this);
+			fallback = youtube ? new YoutubeSpeechFallback(MainActivityDelegate.this::postDelayed, () -> {
+				panel.searching();
+				if (carInput != null) carInput.close();
+				recognizer.stopListening();
+			}, query -> complete(java.util.Collections.singletonList(query))) : null;
 			text = new MaterialTextView(getContext());
 		}
 
@@ -1340,6 +1373,8 @@ public class MainActivityDelegate extends ActivityDelegate
 		void destroy() {
 			if (speechListener != this) return;
 			speechListener = null;
+			if (fallback != null) fallback.cancel();
+			if (panel != null) panel.close();
 			if (carInput != null) carInput.close();
 			recognizer.destroy();
 			if (menuShown) hideActiveMenu();
@@ -1360,7 +1395,12 @@ public class MainActivityDelegate extends ActivityDelegate
 		}
 
 		private void showListeningMenu() {
-			if (speechListener != this || menuShown) return;
+			if (speechListener != this || menuShown || panel != null) return;
+			if (fallback != null) {
+				panel = new YoutubeVoicePanel(findViewById(R.id.main_activity), this::destroy);
+				panel.listen(fallback::finish);
+				return;
+			}
 			menuShown = true;
 			getContextMenu().show(b -> {
 				Context ctx = getContext();
@@ -1420,19 +1460,30 @@ public class MainActivityDelegate extends ActivityDelegate
 				onError(SpeechRecognizer.ERROR_NO_MATCH);
 				return;
 			}
-			promise.complete(r);
+			complete(r);
+		}
+
+		private void complete(List<String> results) {
+			promise.complete(results);
 			destroy();
 		}
 
 		@Override
 		public void onPartialResults(Bundle b) {
+			if (speechListener != this) return;
 			List<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-			if ((r != null) && !r.isEmpty()) text.setText(r.get(0));
+			if (r == null || r.isEmpty() || r.get(0) == null || r.get(0).trim().isEmpty()) return;
+			if (panel != null) {
+				panel.partial(r.get(0));
+				fallback.partial(r.get(0));
+			} else text.setText(r.get(0));
 		}
 
 		@Override
 		public void onError(int error) {
 			if (speechListener != this) return;
+			if (fallback != null && (error == SpeechRecognizer.ERROR_NO_MATCH ||
+					error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && fallback.submitPartial()) return;
 			String msg = "Speech recognition failed with error code " + error;
 			Log.e(msg);
 			promise.completeExceptionally(new IOException(msg));
