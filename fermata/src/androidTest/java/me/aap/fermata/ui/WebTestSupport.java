@@ -50,7 +50,7 @@ final class WebTestSupport {
 		}
 	}
 
-	private static void player(ActivityScenario<MainActivity> scenario) {
+	static void player(ActivityScenario<MainActivity> scenario) {
 		String html = asset("player.html");
 		await(scenario, a -> visibleWebView(a) != null, "opens WebView");
 		scenario.onActivity(a -> {
@@ -68,10 +68,17 @@ final class WebTestSupport {
 		await(scenario, a -> title(a, "muted/"), "plays muted video and preview");
 	}
 
-	private static void unmute(ActivityScenario<MainActivity> scenario) {
+	static void unmute(ActivityScenario<MainActivity> scenario) {
 		scenario.onActivity(a -> visibleWebView(a).evaluateJavascript(
 				"video.volume = 0.5; video.muted = false", null));
 		await(scenario, a -> title(a, "audible-0.5/"), "enables sound on main player");
+	}
+
+	// Do not restore the synthetic audio stream into the next test's browser tab.
+	static void closePlayer(ActivityScenario<MainActivity> scenario) {
+		scenario.onActivity(a -> visibleWebView(a).loadUrl("about:blank"));
+		await(scenario, a -> "about:blank".equals(visibleWebView(a).getUrl()) &&
+				visibleWebView(a).getProgress() == 100, "unloads test player");
 	}
 
 	static void checkSound() {
@@ -90,6 +97,7 @@ final class WebTestSupport {
 				await(scenario, a -> title(a, state) && !before[0].equals(visibleWebView(a).getTitle()) &&
 						visibleWebView(a).getProgress() == 100, "reload keeps video " + state);
 			}
+			closePlayer(scenario);
 		});
 	}
 
@@ -187,6 +195,7 @@ final class WebTestSupport {
 					if (getComputedStyle(video).objectFit === 'cover') document.title = 'inline-restored';
 					""", null));
 			await(scenario, a -> title(a, "inline-restored"), "restores inline player styling");
+			closePlayer(scenario);
 		});
 	}
 

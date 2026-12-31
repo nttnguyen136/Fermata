@@ -8,13 +8,15 @@ import android.widget.TextView;
 
 import me.aap.fermata.R;
 
-final class YoutubeVoicePanel {
+final class VoicePanel {
 	private final View panel;
 	private final TextView transcript, status, action;
 	private boolean searching;
+	private Runnable finish;
+	private WebVoice destination;
 
-	YoutubeVoicePanel(ViewGroup root, Runnable cancel) {
-		panel = LayoutInflater.from(root.getContext()).inflate(R.layout.youtube_voice_panel, root, false);
+	VoicePanel(ViewGroup root, Runnable cancel) {
+		panel = LayoutInflater.from(root.getContext()).inflate(R.layout.voice_panel, root, false);
 		transcript = panel.findViewById(R.id.voice_transcript);
 		status = panel.findViewById(R.id.voice_status);
 		action = panel.findViewById(R.id.voice_action);
@@ -22,25 +24,50 @@ final class YoutubeVoicePanel {
 		root.addView(panel);
 	}
 
+	void destination(WebVoice site) {
+		destination = site;
+		TextView title = panel.findViewById(R.id.voice_title);
+		var ctx = panel.getContext();
+		if (site != null) title.setText(ctx.getString(R.string.voice_title, ctx.getString(site.label)));
+	}
+
+	void error(int message, Runnable retry) {
+		transcript.setText(message);
+		action.setText(R.string.voice_retry);
+		confirm(retry);
+	}
+
 	void confirm(Runnable start) {
 		action.setOnClickListener(v -> start.run());
 		action.requestFocus();
 	}
 
+	void prepare(Runnable keyboard) {
+		int prompt = destination == null ? R.string.voice_prompt : R.string.voice_example;
+		transcript.setText(keyboard == null ? prompt : R.string.voice_dictate);
+		status.setText(R.string.voice_ready);
+		status.setVisibility(View.VISIBLE);
+		if (keyboard == null) action.setVisibility(View.GONE);
+		else {
+			action.setText(R.string.voice_keyboard);
+			action.setOnClickListener(v -> keyboard.run());
+		}
+	}
+
 	void listen(Runnable finish) {
+		if (searching) return;
 		panel.findViewById(R.id.voice_mic).setBackgroundTintList(
 				ColorStateList.valueOf(panel.getContext().getColor(R.color.nav_accent)));
-		transcript.setText(R.string.voice_prompt);
 		status.setText(R.string.voice_listening);
 		status.setVisibility(View.VISIBLE);
-		action.setText(R.string.search);
-		action.setVisibility(View.GONE);
-		action.setOnClickListener(v -> finish.run());
+		this.finish = finish;
 	}
 
 	void partial(String query) {
 		transcript.setText(query);
 		if (searching) return;
+		action.setText(R.string.voice_submit);
+		action.setOnClickListener(v -> finish.run());
 		action.setVisibility(View.VISIBLE);
 		status.setText(R.string.voice_listening);
 	}

@@ -29,7 +29,7 @@ import me.aap.fermata.R;
 import me.aap.fermata.media.engine.BitmapCache;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.VoiceCommand;
-import me.aap.fermata.ui.activity.YoutubeVoicePanelTestSupport;
+import me.aap.fermata.ui.activity.VoicePanelTestSupport;
 import me.aap.fermata.auto.CarSpeechTestSupport;
 
 @RunWith(AndroidJUnit4.class)
@@ -116,15 +116,59 @@ public class AutoNavigationTest {
 			scenario.onActivity(a -> {
 				var delegate = MainActivityDelegate.get(a);
 				var web = WebTestSupport.visibleWebView(a);
-				delegate.confirmYoutubeVoiceSearch(web);
+				delegate.confirmWebVoice(web);
 				assertTrue(a.findViewById(R.id.voice_action).isShown());
 				delegate.onBackPressed();
 				assertNull(a.findViewById(R.id.voice_action));
-				delegate.confirmYoutubeVoiceSearch(web);
+				delegate.confirmWebVoice(web);
 				a.findViewById(R.id.voice_cancel).performClick();
 				assertNull(a.findViewById(R.id.voice_action));
-				YoutubeVoicePanelTestSupport.checkListening(a.findViewById(R.id.main_activity));
+				VoicePanelTestSupport.checkListening(a.findViewById(R.id.main_activity));
 			});
+		});
+	}
+
+	@Test
+	public void voiceControlsMainVideoWithMutedPreview() {
+		WebTestSupport.withActivity(scenario -> {
+			WebTestSupport.player(scenario);
+			WebTestSupport.unmute(scenario);
+			scenario.onActivity(a -> {
+				WebTestSupport.visibleWebView(a).evaluateJavascript("""
+						video.onpause = () => document.title = 'voice-paused';
+						video.onplay = () => document.title = 'voice-resumed';
+						""", null);
+				VoicePanelTestSupport.command(MainActivityDelegate.get(a), "Tạm dừng");
+			});
+			WebTestSupport.await(scenario, a -> "voice-paused".equals(WebTestSupport.visibleWebView(a).getTitle()),
+					"pauses main video");
+			scenario.onActivity(a -> VoicePanelTestSupport.command(MainActivityDelegate.get(a), "Tiếp tục"));
+			WebTestSupport.await(scenario, a -> "voice-resumed".equals(WebTestSupport.visibleWebView(a).getTitle()),
+					"resumes main video");
+			WebTestSupport.closePlayer(scenario);
+		});
+	}
+
+	@Test
+	public void sharedVoiceRoutesToWebTabs() {
+		WebTestSupport.withActivity(scenario -> {
+			WebTestSupport.await(scenario, a -> WebTestSupport.visibleWebView(a) != null, "opens WebView");
+			String[][] cases = {
+					{"Mở nhạc thiếu nhi", "www.youtube.com", "search_query", "nhạc thiếu nhi"},
+					{"Tìm du lịch trên TikTok", "www.tiktok.com", "q", "du lịch"},
+					{"Đà Lạt & C++ #1", "www.tiktok.com", "q", "đà lạt & c++ #1"},
+					{"FPT Play bóng đá", "fptplay.vn", "k", "bóng đá"},
+					{"Tìm thời tiết trên Google", "www.google.com", "q", "thời tiết"}
+			};
+			for (var test : cases) {
+				scenario.onActivity(a -> VoicePanelTestSupport.command(MainActivityDelegate.get(a), test[0]));
+				WebTestSupport.await(scenario, a -> {
+					var web = WebTestSupport.visibleWebView(a);
+					if (web == null || web.getUrl() == null) return false;
+					Uri url = Uri.parse(web.getUrl());
+					return test[1].equals(url.getHost()) && test[3].equals(url.getQueryParameter(test[2]));
+				}, test[0]);
+			}
 		});
 	}
 

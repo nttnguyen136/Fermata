@@ -26,6 +26,7 @@ import me.aap.fermata.R;
 import me.aap.fermata.addon.AddonManager;
 import me.aap.fermata.media.service.PlaybackEvent;
 import me.aap.fermata.ui.fragment.FavoritesFragment;
+import me.aap.fermata.ui.fragment.FloatingMenu;
 import me.aap.fermata.ui.fragment.MainActivityFragment;
 import me.aap.fermata.ui.fragment.MediaLibFragment;
 import me.aap.utils.log.Log;
@@ -107,6 +108,22 @@ class VoiceCommandHandler {
 
 		AddonManager amgr = AddonManager.get();
 
+		var active = activity.getActiveMainActivityFragment();
+		var target = WebVoice.parse(cmd);
+		if (target != null && amgr.hasAddon(target.site().id)) {
+			activity.showFragment(target.site().id, target.query().isEmpty() ? FloatingMenu.OPEN_HOME :
+					new VoiceCommand(target.query(), VoiceCommand.ACTION_FIND));
+			return true;
+		}
+
+		if (active != null && active.supportsWebMenu()) {
+			if (aPlay.matcher(cmd).matches() || cmd.equals("phát") || cmd.equals("tiếp tục") || cmd.equals("resume"))
+				return active.controlWebMedia(true);
+			if (aPause.matcher(cmd).matches() || aStop.matcher(cmd).matches() ||
+					cmd.equals("tạm dừng") || cmd.equals("dừng"))
+				return active.controlWebMedia(false);
+		}
+
 		if (aPlay.matcher(cmd).matches()) {
 			activity.getMediaSessionCallback().play().thenRun(activity::goToCurrent);
 			return true;
@@ -158,7 +175,9 @@ class VoiceCommandHandler {
 			if (location == null) {
 				MainActivityFragment f = activity.getActiveMainActivityFragment();
 				if ((f == null) || !f.isVoiceCommandsSupported()) return false;
-				f.voiceCommand(vcmd);
+				if (f.supportsWebMenu()) {
+					f.setInput(new VoiceCommand(WebVoice.stripVerb(cmd), action));
+				} else f.voiceCommand(vcmd);
 				return true;
 			}
 
@@ -237,8 +256,9 @@ class VoiceCommandHandler {
 		int start = -1;
 
 		try (SharedTextBuilder b = SharedTextBuilder.get()) {
-			for (int i = 0, n = cmd.codePointCount(0, cmd.length()); i < n; i++) {
+			for (int i = 0; i < cmd.length();) {
 				int c = cmd.codePointAt(i);
+				i += Character.charCount(c);
 
 				if (Character.isWhitespace(c)) {
 					if (start == -1) continue;

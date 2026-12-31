@@ -9,8 +9,6 @@ import static android.util.Base64.URL_SAFE;
 import static android.view.KeyEvent.KEYCODE_BACK;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
-import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD;
 import static android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
 import static android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED;
@@ -32,7 +30,6 @@ import static me.aap.utils.async.Completed.failed;
 import static me.aap.utils.function.ResultConsumer.Cancel.isCancellation;
 import static me.aap.utils.ui.UiUtils.ID_NULL;
 import static me.aap.utils.ui.UiUtils.showAlert;
-import static me.aap.utils.ui.UiUtils.toIntPx;
 import static me.aap.utils.ui.activity.ActivityListener.FRAGMENT_CONTENT_CHANGED;
 
 import android.Manifest;
@@ -45,7 +42,6 @@ import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
-import android.content.res.TypedArray;
 import android.net.Uri;
 import android.os.Build.VERSION;
 import android.os.Build.VERSION_CODES;
@@ -56,10 +52,7 @@ import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.support.v4.media.session.PlaybackStateCompat;
-import android.text.TextUtils;
 import android.util.Base64;
-import android.util.DisplayMetrics;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -69,15 +62,11 @@ import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StyleRes;
-import androidx.appcompat.widget.AppCompatImageView;
-import androidx.appcompat.widget.LinearLayoutCompat;
-import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.ContentLoadingProgressBar;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.material.textview.MaterialTextView;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -178,7 +167,8 @@ public class MainActivityDelegate extends ActivityDelegate
 	private boolean videoMode;
 	private int brightness = 255;
 	private SpeechListener speechListener;
-	private YoutubeVoicePanel micConfirmation;
+	private int speechRequest;
+	private VoicePanel voiceDialog;
 	private VoiceCommandHandler voiceCommandHandler;
 
 	public MainActivityDelegate(AppActivity activity, FermataServiceUiBinder binder) {
@@ -417,6 +407,7 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	@Override
 	protected void onActivityPause() {
+		if (speechListener != null || voiceDialog != null) cancelSpeechRecognition();
 		super.onActivityPause();
 		for (FermataAddon addon : AddonManager.get().getAddons()) {
 			if (addon instanceof FermataActivityAddon)
@@ -867,54 +858,61 @@ public class MainActivityDelegate extends ActivityDelegate
 	public void startVoiceAssistant() {
 		ActivityFragment f = getActiveFragment();
 		if (!(f instanceof MainActivityFragment) || !((MainActivityFragment) f).startVoiceAssistant())
-			voiceSearch(getCurrentFocus());
+			voiceSearch(f instanceof MainActivityFragment m && m.supportsWebMenu() ? null : getCurrentFocus());
 	}
 
-	public void confirmYoutubeVoiceSearch(View web) {
-		if (micConfirmation != null || speechListener != null) return;
-		micConfirmation = new YoutubeVoicePanel(findViewById(R.id.main_activity), this::cancelSpeechRecognition);
-		micConfirmation.confirm(() -> {
+	private VoicePanel voicePanel(Runnable cancel) {
+		var panel = new VoicePanel(findViewById(R.id.main_activity), cancel);
+		panel.destination(WebVoice.forTab(getActiveFragmentId()));
+		return panel;
+	}
+
+	public void confirmWebVoice(View web) {
+		if (voiceDialog != null || speechListener != null) return;
+		int tab = getActiveFragmentId();
+		voiceDialog = voicePanel(this::cancelSpeechRecognition);
+		voiceDialog.confirm(() -> {
 			cancelSpeechRecognition();
-			if (web.isShown() && getActiveFragmentId() == R.id.youtube_fragment) startYoutubeVoiceSearch();
+			if (web.isShown() && getActiveFragmentId() == tab) startVoiceAssistant();
 		});
 	}
 
 	@Override
 	public void onBackPressed() {
-		if (micConfirmation != null || (speechListener != null && speechListener.panel != null)) {
+		if (voiceDialog != null || speechListener != null) cancelSpeechRecognition();
+		else super.onBackPressed();
+	}
+
+	private void retryVoice(int message) {
+		voiceDialog = voicePanel(this::cancelSpeechRecognition);
+		voiceDialog.error(message, () -> {
 			cancelSpeechRecognition();
-		} else super.onBackPressed();
-	}
-
-	public void startYoutubeVoiceSearch() {
-		if (!AddonManager.get().hasAddon(R.id.youtube_fragment)) return;
-		startSpeechRecognizer(null, false, true).onSuccess(q -> searchYoutube(q.get(0)));
-	}
-
-	private void searchYoutube(String query) {
-		showFragment(R.id.youtube_fragment, new VoiceCommand(query.trim(), VoiceCommand.ACTION_FIND));
+			startVoiceAssistant();
+		});
 	}
 
 	public void cancelSpeechRecognition() {
-		if (micConfirmation != null) {
-			micConfirmation.close();
-			micConfirmation = null;
+		speechRequest++;
+		if (voiceDialog != null) {
+			voiceDialog.close();
+			voiceDialog = null;
 		}
 		if (speechListener != null) speechListener.destroy();
 	}
 
 	private void voiceSearch(View focus) {
+		int tab = getActiveFragmentId();
 		startSpeechRecognizer().onSuccess(q -> {
+			if (tab != getActiveFragmentId()) return;
 			if (focus instanceof EditText) {
 				((EditText) focus).setText(q.get(0));
 				focus.requestFocus();
-			} else if (getAppActivity().isInputActive()) {
+			} else if (WebVoice.forTab(tab) == null && getAppActivity().isInputActive()) {
 				getAppActivity().setTextInput(q.get(0));
 			} else {
 				VoiceCommandHandler h = voiceCommandHandler;
 				if (h == null) h = voiceCommandHandler = new VoiceCommandHandler(this);
-				if (!h.handle(q) && getAppActivity().isCarActivity() &&
-						getActiveFragmentId() == R.id.youtube_fragment) searchYoutube(q.get(0));
+				if (!h.handle(q)) retryVoice(R.string.voice_unknown);
 			}
 		});
 	}
@@ -924,14 +922,12 @@ public class MainActivityDelegate extends ActivityDelegate
 	}
 
 	public FutureSupplier<List<String>> startSpeechRecognizer(String locale, boolean textInput) {
-		return startSpeechRecognizer(locale, textInput, false);
-	}
-
-	private FutureSupplier<List<String>> startSpeechRecognizer(String locale, boolean textInput,
-			boolean youtube) {
+		cancelSpeechRecognition();
+		int request = speechRequest;
 		boolean projected = getAppActivity() instanceof MainCarActivity;
 		if (projected && VERSION.SDK_INT < VERSION_CODES.TIRAMISU) {
-			showAlert(getContext(), R.string.car_mic_unavailable);
+			if (textInput) showAlert(getContext(), R.string.car_mic_unavailable);
+			else retryVoice(R.string.car_mic_unavailable);
 			return failed(new UnsupportedOperationException("External speech input requires Android 13"));
 		}
 		FutureSupplier<int[]> check = projected ?
@@ -942,11 +938,15 @@ public class MainActivityDelegate extends ActivityDelegate
 			else return failed(new IllegalStateException("Audio recording permission is not granted"));
 		}).onFailure(err -> {
 			Log.e(err, "Failed to request RECORD_AUDIO permission");
-			showAlert(getContext(), projected ? R.string.car_mic_permission : R.string.err_no_audio_record_perm);
+			if (request != speechRequest) return;
+			int message = projected ? R.string.car_mic_permission : R.string.err_no_audio_record_perm;
+			if (textInput) showAlert(getContext(), message);
+			else retryVoice(message);
 		}).then(v -> {
-			cancelSpeechRecognition();
+			if (request != speechRequest) return failed(new java.util.concurrent.CancellationException());
 			if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
-				showAlert(getContext(), R.string.speech_unavailable);
+				if (textInput) showAlert(getContext(), R.string.speech_unavailable);
+				else retryVoice(R.string.speech_unavailable);
 				return failed(new IllegalStateException("No speech recognition service"));
 			}
 			Promise<List<String>> p = new Promise<>();
@@ -955,7 +955,7 @@ public class MainActivityDelegate extends ActivityDelegate
 			i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
 			i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
 			i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-			speechListener = new SpeechListener(p, textInput, youtube && getAppActivity().isCarActivity());
+			speechListener = new SpeechListener(p, textInput);
 			speechListener.start(i);
 			return p;
 		});
@@ -1256,6 +1256,14 @@ public class MainActivityDelegate extends ActivityDelegate
 		}
 
 		private void migratePrefs() {
+			for (var key : Key.getAll()) {
+				for (var pref : java.util.Arrays.asList(key.getActionPref(), key.getLongActionPref(),
+						key.getDblActionPref())) {
+					if (getIntPref(pref) == Action.YOUTUBE_VOICE_SEARCH.ordinal())
+						applyIntPref(pref, Action.ACTIVATE_VOICE_CTRL.ordinal());
+				}
+			}
+
 			// Rename old prefs
 			var oldTheme = Pref.i("THEME", THEME_DARK);
 			var oldScale = Pref.f("MEDIA_ITEM_SCALE", 1f);
@@ -1320,24 +1328,26 @@ public class MainActivityDelegate extends ActivityDelegate
 		private final Promise<List<String>> promise;
 		private final boolean textInput;
 		private final SpeechRecognizer recognizer;
-		private final MaterialTextView text;
+		private final VoicePanel panel;
 		private PlaybackStateCompat playbackState;
 		private CarSpeechInput carInput;
-		private boolean menuShown;
-		private final YoutubeSpeechFallback fallback;
-		private YoutubeVoicePanel panel;
+		private final SpeechFallback fallback;
 
-		private SpeechListener(Promise<List<String>> promise, boolean textInput, boolean youtube) {
+		private SpeechListener(Promise<List<String>> promise, boolean textInput) {
 			this.promise = promise;
 			this.textInput = textInput;
 			recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
 			recognizer.setRecognitionListener(this);
-			fallback = youtube ? new YoutubeSpeechFallback(MainActivityDelegate.this::postDelayed, () -> {
+			panel = voicePanel(this::destroy);
+			fallback = new SpeechFallback(MainActivityDelegate.this::postDelayed, () -> {
 				panel.searching();
 				if (carInput != null) carInput.close();
 				recognizer.stopListening();
-			}, query -> complete(java.util.Collections.singletonList(query))) : null;
-			text = new MaterialTextView(getContext());
+			}, query -> complete(java.util.Collections.singletonList(query)));
+			panel.prepare(textInput ? () -> {
+				release();
+				promise.completeExceptionally(new OperationCanceledException());
+			} : null);
 		}
 
 		void start(Intent i) {
@@ -1356,13 +1366,13 @@ public class MainActivityDelegate extends ActivityDelegate
 			try {
 				if (getAppActivity() instanceof MainCarActivity car && VERSION.SDK_INT >= 33) {
 					carInput = new CarSpeechInput(car);
-					showListeningMenu();
+					panel.listen(fallback::finish);
 					carInput.start(i, () -> post(() -> onError(SpeechRecognizer.ERROR_AUDIO)));
-					postDelayed(() -> {
-						if (speechListener == this) onError(SpeechRecognizer.ERROR_SPEECH_TIMEOUT);
-					}, 15000);
 				}
 				recognizer.startListening(i);
+				postDelayed(() -> {
+					if (speechListener == this) onError(SpeechRecognizer.ERROR_SPEECH_TIMEOUT);
+				}, 15000);
 			} catch (Exception e) {
 				Log.e(e, "Could not start recognition");
 				onError(e instanceof SecurityException ? SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS :
@@ -1371,13 +1381,17 @@ public class MainActivityDelegate extends ActivityDelegate
 		}
 
 		void destroy() {
+			release();
+			promise.cancel();
+		}
+
+		private void release() {
 			if (speechListener != this) return;
 			speechListener = null;
-			if (fallback != null) fallback.cancel();
-			if (panel != null) panel.close();
+			fallback.cancel();
+			panel.close();
 			if (carInput != null) carInput.close();
 			recognizer.destroy();
-			if (menuShown) hideActiveMenu();
 			MediaSessionCallback cb = getMediaSessionCallback();
 			PlaybackStateCompat state = cb.getPlaybackState();
 			if ((playbackState != null) && (state.getState() == PlaybackStateCompat.STATE_PAUSED)) {
@@ -1386,70 +1400,11 @@ public class MainActivityDelegate extends ActivityDelegate
 				}
 			}
 			playbackState = null;
-			promise.cancel();
 		}
 
 		@Override
 		public void onReadyForSpeech(Bundle params) {
-			showListeningMenu();
-		}
-
-		private void showListeningMenu() {
-			if (speechListener != this || menuShown || panel != null) return;
-			if (fallback != null) {
-				panel = new YoutubeVoicePanel(findViewById(R.id.main_activity), this::destroy);
-				panel.listen(fallback::finish);
-				return;
-			}
-			menuShown = true;
-			getContextMenu().show(b -> {
-				Context ctx = getContext();
-				DisplayMetrics dm = getResources().getDisplayMetrics();
-				int size = Math.min(dm.heightPixels, dm.widthPixels) / 3;
-				LinearLayoutCompat layout = new LinearLayoutCompat(ctx);
-				layout.setOrientation(LinearLayoutCompat.VERTICAL);
-				AppCompatImageView img = new AppCompatImageView(ctx);
-				TypedArray ta = ctx.getTheme()
-						.obtainStyledAttributes(new int[]{com.google.android.material.R.attr.colorOnSecondary});
-				int imgColor = ta.getColor(0, 0);
-				ta.recycle();
-				img.setMinimumWidth(size);
-				img.setMinimumHeight(size);
-				img.setImageResource(R.drawable.record_voice);
-				img.setImageTintList(ColorStateList.valueOf(imgColor));
-				text.setMaxLines(5);
-				text.setGravity(Gravity.CENTER);
-				text.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-				ta = ctx.getTheme().obtainStyledAttributes(new int[]{android.R.attr.textColorSecondary});
-				text.setTextColor(ColorStateList.valueOf(ta.getColor(0, 0)));
-				ta.recycle();
-				text.setLayoutParams(new LinearLayoutCompat.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
-				layout.setLayoutParams(new ConstraintLayout.LayoutParams(size, WRAP_CONTENT));
-				b.setView(layout);
-				b.setCloseHandlerHandler(m -> {
-					menuShown = false;
-					destroy();
-				});
-				layout.addView(img);
-				layout.addView(text);
-
-				if (textInput) {
-					int kbSize = size / 5;
-					int margin = toIntPx(getContext(), 1);
-					LinearLayoutCompat.LayoutParams lp = new LinearLayoutCompat.LayoutParams(kbSize, kbSize);
-					AppCompatImageView kb = new AppCompatImageView(ctx);
-					lp.gravity = Gravity.CENTER;
-					lp.setMargins(0, margin, 0, margin);
-					kb.setLayoutParams(lp);
-					kb.setImageResource(R.drawable.keyboard);
-					kb.setImageTintList(ColorStateList.valueOf(imgColor));
-					layout.setOnClickListener(v -> {
-						promise.completeExceptionally(new OperationCanceledException());
-						destroy();
-					});
-					layout.addView(kb);
-				}
-			});
+			if (speechListener == this) panel.listen(fallback::finish);
 		}
 
 		@Override
@@ -1464,8 +1419,8 @@ public class MainActivityDelegate extends ActivityDelegate
 		}
 
 		private void complete(List<String> results) {
+			release();
 			promise.complete(results);
-			destroy();
 		}
 
 		@Override
@@ -1473,29 +1428,33 @@ public class MainActivityDelegate extends ActivityDelegate
 			if (speechListener != this) return;
 			List<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
 			if (r == null || r.isEmpty() || r.get(0) == null || r.get(0).trim().isEmpty()) return;
-			if (panel != null) {
-				panel.partial(r.get(0));
-				fallback.partial(r.get(0));
-			} else text.setText(r.get(0));
+			panel.listen(fallback::finish);
+			panel.partial(r.get(0));
+			fallback.partial(r.get(0));
 		}
 
 		@Override
 		public void onError(int error) {
 			if (speechListener != this) return;
-			if (fallback != null && (error == SpeechRecognizer.ERROR_NO_MATCH ||
+			if ((error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_AUDIO)
+					&& fallback.stoppedWithError()) return;
+			if ((error == SpeechRecognizer.ERROR_NO_MATCH ||
 					error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && fallback.submitPartial()) return;
 			String msg = "Speech recognition failed with error code " + error;
 			Log.e(msg);
+			release();
 			promise.completeExceptionally(new IOException(msg));
-			destroy();
 			boolean car = getAppActivity() instanceof MainCarActivity;
 			int message = switch (error) {
 				case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
 						car ? R.string.car_mic_permission : R.string.err_no_audio_record_perm;
 				case SpeechRecognizer.ERROR_AUDIO -> car ? R.string.car_mic_unavailable : R.string.speech_retry;
+				case SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> R.string.voice_network;
+				case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+						R.string.voice_language;
 				default -> R.string.speech_retry;
 			};
-			showAlert(getContext(), message);
+			if (!textInput) retryVoice(message);
 		}
 
 		@Override

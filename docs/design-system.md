@@ -39,7 +39,7 @@ Trên điện thoại và giao diện xe, dành toàn bộ chiều cao cho nội
 
 | Cấu hình | Mục bật mặc định |
 |---|---|
-| Ô tô | YouTube, FPT Play, TikTok, Trình duyệt, Quay lại, Toàn màn hình, Video ngắn, Thoát và Cài đặt |
+| Ô tô | YouTube, FPT Play, TikTok, Trình duyệt, Điều khiển bằng giọng nói, Quay lại, Toàn màn hình, Video ngắn, Thoát và Cài đặt |
 | Điện thoại | Các mục trên cùng Dấu trang và Làm mới |
 
 Trong tab web, chạm **Video ngắn** để bật hoặc tắt cho tên miền hiện tại. Nhấn giữ để mở **Cài đặt → Video ngắn** và chọn lại **Tự động**. Điện thoại và ô tô lưu lựa chọn riêng. Khi chế độ này hoạt động, biểu tượng được tô màu. Các nút chuyển video hiện mặc định trên ô tô, có thể kéo sang vị trí khác và tự ẩn sau 3 giây. Chạm trang để hiện lại.

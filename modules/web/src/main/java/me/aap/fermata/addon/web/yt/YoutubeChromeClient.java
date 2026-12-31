@@ -3,13 +3,8 @@ package me.aap.fermata.addon.web.yt;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.webkit.PermissionRequest;
 
-import java.util.Arrays;
-
-import me.aap.fermata.R;
 import me.aap.fermata.addon.web.FermataChromeClient;
-import me.aap.fermata.addon.web.FermataWebClient;
 import me.aap.fermata.addon.web.FermataWebView;
 import me.aap.fermata.media.service.MediaSessionCallback;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
@@ -25,30 +20,6 @@ public class YoutubeChromeClient extends FermataChromeClient {
 
 	public YoutubeChromeClient(FermataWebView web, ViewGroup videoView) {
 		super(web, videoView);
-	}
-
-	@Override
-	public void onPermissionRequest(PermissionRequest request) {
-		var web = getWebView();
-		var a = MainActivityDelegate.get(web.getContext());
-		if (!a.getAppActivity().isCarActivity() ||
-				!Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
-			super.onPermissionRequest(request);
-			return;
-		}
-
-		// WebView capture would use the phone. A site request alone must never start recording.
-		var origin = request.getOrigin();
-		request.deny();
-		if (!web.isShown() || !"https".equals(origin.getScheme()) || !FermataWebClient.isYoutubeUri(origin)) return;
-		// Dismiss only YouTube's own voice dialog, never an unrelated page prompt.
-		web.evaluateJavascript("""
-				document.querySelector(
-					'ytd-voice-search-dialog-renderer #exit-button button, ' +
-					'ytm-voice-search-dialog-renderer .close-button, ' +
-					'.ytVoiceSearchDialogViewModelCloseButton button')?.click()
-				""", null);
-		if (a.getActiveFragmentId() == R.id.youtube_fragment) a.confirmYoutubeVoiceSearch(web);
 	}
 
 	@Override

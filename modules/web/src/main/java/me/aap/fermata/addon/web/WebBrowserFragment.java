@@ -1,6 +1,5 @@
 package me.aap.fermata.addon.web;
 
-import static android.os.Build.*;
 import static me.aap.fermata.addon.web.FermataWebClient.isYoutubeUri;
 import static me.aap.fermata.util.Utils.dynCtx;
 
@@ -19,9 +18,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import me.aap.fermata.BuildConfig;
@@ -30,11 +26,11 @@ import me.aap.fermata.addon.web.yt.YoutubeFragment;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.MainActivityListener;
 import me.aap.fermata.ui.activity.VoiceCommand;
+import me.aap.fermata.ui.activity.WebVoice;
 import me.aap.fermata.ui.fragment.FloatingMenu;
 import me.aap.fermata.ui.fragment.MainActivityFragment;
 import me.aap.utils.function.BooleanConsumer;
 import me.aap.utils.function.Supplier;
-import me.aap.utils.log.Log;
 import me.aap.utils.pref.BasicPreferenceStore;
 import me.aap.utils.pref.PreferenceSet;
 import me.aap.utils.pref.PreferenceStore;
@@ -468,19 +464,23 @@ public class WebBrowserFragment extends MainActivityFragment
 			}
 		}
 
-		try {
-			var encoded =
-					(VERSION.SDK_INT >= VERSION_CODES.TIRAMISU) ? URLEncoder.encode(q,
-							StandardCharsets.UTF_8) :
-							URLEncoder.encode(q, "UTF-8");
-			var u = getSearchUrl() + encoded;
-			loadUrl(u);
-		} catch (UnsupportedEncodingException ex) {
-			Log.e(ex, "Failed to encode query ", q);
-		}
+		loadUrl(getSearchUrl() + Uri.encode(q));
 	}
 
 	protected String getSearchUrl() {
-		return "https://www.google.com/search?q=";
+		var site = WebVoice.forTab(getFragmentId());
+		return (site == null ? WebVoice.BROWSER : site).searchUrl;
+	}
+
+	@Override
+	public boolean controlWebMedia(boolean play) {
+		var web = getWebView();
+		if (web == null) return false;
+		if (getActivityDelegate().getMediaSessionCallback().routeWebCommand(play ? "play" : "pause")) return true;
+		web.evaluateJavascript("window.__sumicarVideo?.voicePlayback(" + play + ")", result -> {
+			if (web.isShown() && !"true".equals(result))
+				UiUtils.showAlert(web.getContext(), me.aap.fermata.R.string.voice_no_video);
+		});
+		return true;
 	}
 }

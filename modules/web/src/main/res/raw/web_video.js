@@ -323,8 +323,18 @@
     restore();
   }
 
+  let voicePaused;
   window.__sumicarVideo = {
     open: playingOnly => open(document, playingOnly), command,
+    voicePlayback(play) {
+      const previous = play && voicePaused?.isConnected && voicePaused.paused && voicePaused;
+      const video = session?.video || findVideo(document, true) || previous || findVideo(document, false);
+      if (!video) return false;
+      voicePaused = play ? null : video;
+      if (play) video.play().catch(() => {});
+      else video.pause();
+      return true;
+    },
     playingSound, restoreSound
   };
   if (location.hostname === 'youtube.com' || location.hostname.endsWith('.youtube.com')) {

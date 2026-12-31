@@ -49,8 +49,10 @@ public enum Action {
 	VOLUME_UP(R.string.action_vol_up, new VolumeHandler(ADJUST_RAISE)),
 	VOLUME_DOWN(R.string.action_vol_down, new VolumeHandler(ADJUST_LOWER)),
 	VOLUME_MUTE_UNMUTE(R.string.action_vol_mute_unmute, new VolumeHandler(ADJUST_TOGGLE_MUTE)),
-	ACTIVATE_VOICE_CTRL(R.string.action_activate_voice_ctrl,
-			m(cb -> cb.getAssistant().startVoiceAssistant())),
+	ACTIVATE_VOICE_CTRL(R.string.voice_control, (cb, activity, timestamp) -> {
+		if (activity != null) activity.startVoiceAssistant();
+		else cb.getAssistant().startVoiceAssistant();
+	}),
 	MENU(R.string.action_menu, a(a -> a.getNavBarMediator().showMenu(a))),
 	CP_MENU(R.string.action_cp_menu, a(a -> {
 		var cp = a.getControlPanel();
@@ -59,13 +61,11 @@ public enum Action {
 	BACK_OR_EXIT(R.string.action_back_or_exit, a(ActivityDelegate::onBackPressed)),
 	EXIT(R.string.action_exit, a(ActivityDelegate::finish)),
 	NONE(R.string.action_none, m(cb -> {})),
-	YOUTUBE_VOICE_SEARCH(R.string.youtube_voice_search, (cb, activity, timestamp) -> {
-		if (activity != null) activity.startYoutubeVoiceSearch();
-		else if (cb.getAssistant() instanceof MainActivityDelegate a) a.startYoutubeVoiceSearch();
-	}),
+	// Keep the saved ordinal from builds 308/309. New bindings use ACTIVATE_VOICE_CTRL.
+	YOUTUBE_VOICE_SEARCH(R.string.voice_control, ACTIVATE_VOICE_CTRL.handler),
 	;
 
-	private static final List<Action> all = unmodifiableList(asList(values()));
+	private static final List<Action> all = unmodifiableList(asList(values()).subList(0, YOUTUBE_VOICE_SEARCH.ordinal()));
 
 	@StringRes
 	private final int name;
@@ -78,6 +78,7 @@ public enum Action {
 
 	@Nullable
 	public static Action get(int ordinal) {
+		if (ordinal == YOUTUBE_VOICE_SEARCH.ordinal()) return ACTIVATE_VOICE_CTRL;
 		return (ordinal >= 0) && (ordinal < all.size()) ? all.get(ordinal) : null;
 	}
 

@@ -420,6 +420,34 @@ public class FermataChromeClient extends WebChromeClient {
 		Map<String, String> perms = new HashMap<>();
 		String[] resources = request.getResources();
 
+		var web = getWebView();
+		// Chromium can deliver a permission request after the originating tab has closed.
+		var a = MainActivityDelegate.getActivityDelegate(web.getContext()).peek();
+		if (web.disposed || !web.isAttachedToWindow() || a == null) {
+			request.deny();
+			return;
+		}
+		var origin = request.getOrigin();
+		boolean youtube = FermataWebClient.isYoutubeUri(origin);
+		if ((a.getAppActivity().isCarActivity() || BuildConfig.STANDALONE_AUTO || youtube) &&
+				Arrays.asList(resources).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+			// Never give a projected page the phone microphone or start recording without a tap.
+			request.deny();
+			if (!web.isShown() || !"https".equals(origin.getScheme()) || origin.getHost() == null || web.getUrl() == null ||
+					!origin.getHost().equalsIgnoreCase(android.net.Uri.parse(web.getUrl()).getHost())) return;
+			if (youtube) {
+				// Dismiss only YouTube's own voice dialog, never an unrelated page prompt.
+				web.evaluateJavascript("""
+						document.querySelector(
+							'ytd-voice-search-dialog-renderer #exit-button button, ' +
+							'ytm-voice-search-dialog-renderer .close-button, ' +
+							'.ytVoiceSearchDialogViewModelCloseButton button')?.click()
+						""", null);
+			}
+			a.confirmWebVoice(web);
+			return;
+		}
+
 		for (String p : resources) {
 			switch (p) {
 				case PermissionRequest.RESOURCE_AUDIO_CAPTURE ->
@@ -437,8 +465,6 @@ public class FermataChromeClient extends WebChromeClient {
 			request.deny();
 			return;
 		}
-
-		MainActivityDelegate a = MainActivityDelegate.get(getWebView().getContext());
 
 		if (BuildConfig.AUTO && a.isCarActivityNotMirror()) {
 			// Activity.checkPermissions() is not supported by AA

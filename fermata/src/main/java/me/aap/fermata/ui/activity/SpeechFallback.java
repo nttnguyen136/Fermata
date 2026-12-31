@@ -4,7 +4,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /** Main-thread fallback for recognizers that keep waiting for the external audio stream to end. */
-final class YoutubeSpeechFallback {
+final class SpeechFallback {
 	private final BiConsumer<Runnable, Integer> schedule;
 	private final Runnable stop;
 	private final Consumer<String> submit;
@@ -12,7 +12,7 @@ final class YoutubeSpeechFallback {
 	private int revision;
 	private boolean finishing;
 
-	YoutubeSpeechFallback(BiConsumer<Runnable, Integer> schedule, Runnable stop, Consumer<String> submit) {
+	SpeechFallback(BiConsumer<Runnable, Integer> schedule, Runnable stop, Consumer<String> submit) {
 		this.schedule = schedule;
 		this.stop = stop;
 		this.submit = submit;
@@ -35,6 +35,10 @@ final class YoutubeSpeechFallback {
 		stop.run();
 		// Prefer the final transcript when the service responds to stopListening.
 		schedule.accept(this::submitPartial, 1000);
+	}
+
+	boolean stoppedWithError() {
+		return finishing && submitPartial();
 	}
 
 	boolean submitPartial() {

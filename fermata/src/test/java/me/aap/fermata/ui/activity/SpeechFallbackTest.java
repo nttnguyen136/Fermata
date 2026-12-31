@@ -7,11 +7,11 @@ import org.junit.Test;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 
-public class YoutubeSpeechFallbackTest {
+public class SpeechFallbackTest {
 	private final ArrayDeque<Runnable> timers = new ArrayDeque<>();
 	private final ArrayList<String> queries = new ArrayList<>();
 	private int stops;
-	private final YoutubeSpeechFallback speech = new YoutubeSpeechFallback(
+	private final SpeechFallback speech = new SpeechFallback(
 			(task, delay) -> timers.add(task), () -> stops++, queries::add);
 
 	@Test
@@ -60,5 +60,15 @@ public class YoutubeSpeechFallbackTest {
 		while (!timers.isEmpty()) timers.remove().run();
 		assertEquals(1, queries.size());
 		assertEquals("nhạc thiếu nhi", queries.get(0));
+	}
+
+	@Test
+	public void onlyUseAudioErrorAfterExplicitStop() {
+		speech.partial("nhạc");
+		assertFalse(speech.stoppedWithError());
+		speech.finish();
+		assertTrue(speech.stoppedWithError());
+		while (!timers.isEmpty()) timers.remove().run();
+		assertEquals(1, queries.size());
 	}
 }

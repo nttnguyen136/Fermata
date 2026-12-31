@@ -119,12 +119,11 @@
     <string name="preferred_media_scanner_default">Mặc định</string>
     <string name="preferred_media_scanner_system">Theo hệ thống</string>
 
-    <string name="youtube_voice_search">Tìm YouTube bằng giọng nói</string>
     <string name="voice_start">Dùng micrô</string>
     <string name="voice_listening">Đang nghe…</string>
-    <string name="voice_prompt">Hãy nói từ khóa cần tìm</string>
-    <string name="voice_searching">Đang tìm kiếm…</string>
-    <string name="car_mic_confirm">Dùng micrô xe để tìm kiếm trên YouTube?</string>
+    <string name="voice_prompt">Nói lệnh hoặc từ khóa</string>
+    <string name="voice_searching">Đang xử lý…</string>
+    <string name="car_mic_confirm">Dùng điều khiển giọng nói của SumiCar?</string>
     <string name="car_mic_permission">Hãy cấp quyền micrô cho SumiCar trên điện thoại.</string>
     <string name="car_mic_unavailable">Không dùng được micrô xe. Cần Android 13 trở lên và đầu xe tương thích.</string>
     <string name="speech_unavailable">Không có dịch vụ nhận dạng giọng nói. Hãy kiểm tra trên điện thoại.</string>
@@ -374,4 +373,16 @@
     <string name="nav_fullscreen">Toàn màn hình</string>
     <string name="playback_diagnostics">Chẩn đoán phát video</string>
     <string name="playback_diagnostics_info">Giữ tối đa 100 sự kiện trong bộ nhớ của phiên này. Dừng ghi sẽ xóa nhật ký.</string>
+    <string name="voice_google">Google</string>
+    <string name="voice_ready">Đang bật micrô…</string>
+    <string name="voice_submit">Xong</string>
+    <string name="voice_retry">Thử lại</string>
+    <string name="voice_keyboard">Bàn phím</string>
+    <string name="voice_dictate">Đọc nội dung cần nhập</string>
+    <string name="voice_no_video">Không tìm thấy video trên trang này</string>
+    <string name="voice_network">Kiểm tra kết nối Internet</string>
+    <string name="voice_language">Ngôn ngữ nhận dạng chưa khả dụng</string>
+    <string name="voice_example">Nói “Tạm dừng” hoặc tên video</string>
+    <string name="voice_title">Giọng nói · %1$s</string>
+    <string name="voice_unknown">Chưa hiểu lệnh này</string>
 </resources>
